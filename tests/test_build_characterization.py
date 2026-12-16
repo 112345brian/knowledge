@@ -26,10 +26,10 @@ CORE_ORDER = ["ingest/seed_sources.py", "ingest/literature_sources.py", "ingest/
               "ingest/seed_subject_hierarchy.py", "ingest/seed_general_facts.py", "ingest/apply_fact_revisions.py",
               "ingest/link_entities.py", "ingest/link_source_relations.py"]
 FULL_ORDER = ["ingest/seed_sources.py", "ingest/literature_sources.py", "client/measurements.py", "ingest/facts.py",
-              "client/link_fact_measurements.py", "client/seed_claims.py", "ingest/seed_subject_hierarchy.py",
+              "client/link_fact_measurements.py", "ingest/seed_subject_hierarchy.py",
               "client/concerts.py", "client/music_ratings.py", "client/scrobbles.py", "client/seed_artist_members.py",
-              "ingest/seed_general_facts.py", "ingest/apply_fact_revisions.py", "ingest/link_entities.py",
-              "ingest/link_source_relations.py"]
+              "ingest/seed_general_facts.py", "client/seed_claims.py", "ingest/apply_fact_revisions.py",
+              "ingest/link_entities.py", "ingest/link_source_relations.py"]
 
 
 def _json(path, value):

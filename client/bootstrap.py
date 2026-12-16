@@ -10,6 +10,7 @@ Domain ring declaration only: it builds values from `client_registry`, does no I
 from client_registry import ClientRegistry, ClientSource, Input, Step, Tool
 
 AFTER_FACTS = "ingest/facts.py"
+AFTER_GENERAL_FACTS = "ingest/seed_general_facts.py"      # claims may cite general facts, so they load last
 AFTER_SUBJECTS = "ingest/seed_subject_hierarchy.py"
 
 _MUSIC_TABLES = ("artists", "artist_members", "venues", "festivals", "concert_attendances", "albums", "tracks",
@@ -55,5 +56,5 @@ def register(registry: ClientRegistry) -> None:
         report_tables=_MEASUREMENT_TABLES, report_after=_MEASUREMENT_REPORT_AFTER,
         data_files=("measurements_snapshot.json", "measurements_config.json"),
         personal_fact_keys=("measurement_metric_link",)))
-    registry.add(ClientSource("claims", steps=(Step("client/seed_claims.py", after=AFTER_FACTS, order=20),),
+    registry.add(ClientSource("claims", steps=(Step("client/seed_claims.py", after=AFTER_GENERAL_FACTS),),
                               data_files=("claims.json",)))

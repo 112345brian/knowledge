@@ -46,14 +46,6 @@
   "writes_after_last_commit": false,
   "wrote": true
  },
- "client/seed_claims.py": {
-  "lines": [
-   "[seed_claims] inserted 1 claims"
-  ],
-  "commits": 1,
-  "writes_after_last_commit": false,
-  "wrote": true
- },
  "ingest/seed_subject_hierarchy.py": {
   "lines": [
    "[seed_subject_hierarchy] 1 subjects now have a parent (subjects.json)",
@@ -105,6 +97,14 @@
  "ingest/seed_general_facts.py": {
   "lines": [
    "[seed_general_facts] inserted 3, skipped 0 (bad shape)"
+  ],
+  "commits": 1,
+  "writes_after_last_commit": false,
+  "wrote": true
+ },
+ "client/seed_claims.py": {
+  "lines": [
+   "[seed_claims] inserted 1 claims"
   ],
   "commits": 1,
   "writes_after_last_commit": false,
