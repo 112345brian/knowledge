@@ -29,6 +29,7 @@ import queries
 import review
 import rules_edit
 import scripts
+import source_page_store
 import subjects
 
 
@@ -128,6 +129,10 @@ class Container:
     @cached_property
     def mcp_capture(self):
         return mcp_moded_store.ModedCapture(self.add_fact, self.mcp_session)
+
+    @cached_property
+    def mcp_source_pages(self):
+        return source_page_store.SourcePages(self.mcp_session)
 
     @cached_property
     def queries(self):

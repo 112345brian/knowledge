@@ -57,8 +57,14 @@ class FakeLookup:
         return self.rows
 
 
-def deps(capture=None, lookup=None):
-    return mcp_service.McpDeps(capture=capture or FakeCapture(), lookup=lookup or FakeLookup(), session=SimpleNamespace(session_id=SESSION))
+class NoPages:
+    def read(self, url):
+        raise AssertionError(f"no page should be read: {url}")
+
+
+def deps(capture=None, lookup=None, source_pages=None):
+    return mcp_service.McpDeps(capture=capture or FakeCapture(), lookup=lookup or FakeLookup(), session=SimpleNamespace(session_id=SESSION),
+                               source_pages=source_pages or NoPages())
 
 
 def rpc(method, params=None, id_=1, **extra):
@@ -331,7 +337,7 @@ def test_unknown_tool_is_a_protocol_error_and_calls_nothing():
 
 # ------------------------------------------------------------------ no I/O in the core
 
-CORE = ("mcp_rules.py", "mcp_port.py", "mcp_service.py")
+CORE = ("quote_check_rules.py", "mcp_rules.py", "mcp_port.py", "mcp_service.py")
 FORBIDDEN_IMPORTS = {"sys", "os", "io", "sqlite3", "subprocess", "socket", "pathlib", "shutil", "tempfile", "uuid",
                      "secrets", "random", "time", "datetime", "threading", "logging", "urllib", "http", "select"}
 FORBIDDEN_CALLS = {"print", "open", "input", "exit", "quit", "eval", "exec", "__import__"}

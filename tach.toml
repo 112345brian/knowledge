@@ -880,7 +880,7 @@ depends_on = ["script_runner_port", "clock_port", "locations"]
 [[modules]]
 path = "container"            # COMPOSITION ROOT of the application: one object that wires every use case for one Locations
 layer = "composition"
-depends_on = ["add_fact", "mcp_moded_store", "modes", "building", "entities", "facts_batch", "lifecycle", "migrate_memory", "paths", "queries", "review", "rules_edit", "scripts", "subjects", "clock", "local_inputs", "local_datafiles", "docs", "db_export", "db_snapshot"]
+depends_on = ["add_fact", "mcp_moded_store", "source_page_store", "modes", "building", "entities", "facts_batch", "lifecycle", "migrate_memory", "paths", "queries", "review", "rules_edit", "scripts", "subjects", "clock", "local_inputs", "local_datafiles", "docs", "db_export", "db_snapshot"]
 
 [[modules]]
 path = "docs"                  # COMPOSITION ROOT: binds the generated-docs use case to repository files
@@ -1190,12 +1190,22 @@ depends_on = ["mcp_service", "wiring"]
 [[modules]]
 path = "mcp_service"        # USE CASE: one JSON-RPC message in, one reply out, through ports only
 layer = "application"
-depends_on = ["fact_reads_port", "mcp_port", "mcp_rules"]
+depends_on = ["fact_reads_port", "mcp_port", "mcp_rules", "quote_check_rules"]
 
 [[modules]]
 path = "mcp_rules"          # DOMAIN SERVICE: MCP tool catalog, argument checks and reply wording (pure)
 layer = "domain_services"
 depends_on = ["fact_rules", "new_fact"]
+
+[[modules]]
+path = "quote_check_rules"  # DOMAIN SERVICE: is a quote in its source word for word (pure)
+layer = "domain_services"
+depends_on = []
+
+[[modules]]
+path = "source_page_store"  # INFRASTRUCTURE: reads the web page a fact cites, https and public addresses only
+layer = "infrastructure"
+depends_on = ["mcp_port", "modes", "quote_check_rules"]
 
 [[modules]]
 path = "mcp_port"           # DOMAIN SERVICE: the ports of the MCP use case (record a fact, look facts up)

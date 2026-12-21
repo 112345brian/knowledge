@@ -7,7 +7,7 @@ CLI `knowledge.py add-facts`, MCP tool `add_facts` from #2).
 
 This protocol covers facts the user stated in conversation. Claims Claude researched, with a source quote, follow the
 [`knowledge-record`](../skills/knowledge-record/SKILL.md) skill instead: they are added without asking, one `add_fact`
-call each, and stay `pending` until the user approves them.
+call each, and stay `pending` until the user approves them unless the server finds the quote in its source.
 
 ## Flow
 

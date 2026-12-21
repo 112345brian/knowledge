@@ -8,7 +8,7 @@ from add_fact_port import AddFact
 from client_registry import ClientSources
 from datafiles_port import DataFiles
 from fact_reads_port import FactReads
-from mcp_port import FactCapture, FactLookup, Session
+from mcp_port import FactCapture, FactLookup, Session, SourcePages
 from fact_ingest_port import Identity
 from inputs_port import Inputs
 from reviews_port import Reviews
@@ -44,6 +44,7 @@ import sqlite3
 import add_fact_store
 import add_fact
 import mcp
+import source_page_store
 import queries
 import build
 import client_registry
@@ -147,6 +148,7 @@ notes_target: NotesFiles = export_store.DirNotes("")
 add_fact_port: AddFact = add_fact.compose(None, None)
 fact_capture: FactCapture = add_fact.compose(None, None)
 session: Session = mcp.RunSession("s")
+source_pages: SourcePages = source_page_store.SourcePages(None)
 fact_lookup: FactLookup = queries.compose(None, None)
 client_sources: ClientSources = client_bootstrap.registry()
 datafiles: DataFiles = local_datafiles

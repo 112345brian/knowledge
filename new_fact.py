@@ -11,7 +11,7 @@ __arbor__ = {"ring": "domain_services"}
 
 import re
 import unicodedata
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import List, Optional
 
 import privacy  # noqa: F401  (the AddResult.privacy annotation)
@@ -66,6 +66,9 @@ class NewFact:
     # Review state (#6). Ad hoc facts start 'pending' and become active via review.approve; a caller
     # that already showed the fact to the user passes 'active'. Always written to the entry.
     status: str = "pending"
+    # What an automatic check established about the source ("quote found word for word at ..."). It asks for the fact
+    # to skip review; `settle_auto_approval` decides, once the stored visibility is known. Never written as a key.
+    auto_approval: Optional[str] = None
 
 
 @dataclass
@@ -137,6 +140,17 @@ def check_fact(fact):
     elif fact.source_quote and not fact.source_citekey and fact.captured_via is None:
         errors.append("--source-locator/--source-quote given without --source-citekey")
     return errors
+
+
+def settle_auto_approval(fact, visibility):
+    """(fact, note): `fact` made active and labelled when its source was checked and it is neither private, personal
+    nor the user's own claim; otherwise unchanged (pending), with a note when a check was made but does not count."""
+    if not isinstance(fact.auto_approval, str) or not fact.auto_approval.strip():
+        return fact, None
+    if visibility != "normal" or fact.is_personal is not False or fact.is_original_claim:
+        return fact, "its quote was checked, but a private, personal or original claim still waits for a person to approve it"
+    label = f"Auto-approved: {fact.auto_approval.strip()}"
+    return replace(fact, status="active", notes=f"{fact.notes}\n{label}" if fact.notes else label), None
 
 
 def build_entry(fact, visibility, source_key, now_iso, origin_sha256=None):

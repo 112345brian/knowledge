@@ -18,7 +18,8 @@ class RunSession:
     session_id: str
 
 
-def compose(add_fact_api, queries_api, session_id):
+def compose(add_fact_api, queries_api, session_id, source_pages):
     """`handle_line(line)` wired to these use cases; each is checked against its port at startup."""
-    deps = mcp_service.McpDeps(capture=add_fact_api, lookup=queries_api, session=RunSession(session_id))
+    deps = mcp_service.McpDeps(capture=add_fact_api, lookup=queries_api, session=RunSession(session_id),
+                              source_pages=source_pages)
     return bind_all(mcp_service, deps, ("handle_line",))

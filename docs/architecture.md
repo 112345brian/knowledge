@@ -224,6 +224,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `revisions_store` | infrastructure | infrastructure | Adapter for the fact revision log (#30): the entry files, the log file and its lock, the clock and the db. |
 | `script_runner` | infrastructure | infrastructure | Starts the standalone scripts (build.py and the client tools) as child processes: the adapter behind `script_runner_port`. |
 | `snapshot_store` | infrastructure | infrastructure | Adapters of snapshots and of the in-place table restore: SQLite's online backup API and one transaction. |
+| `source_page_store` | infrastructure | infrastructure | Reads the web page a fact cites, so its quote can be checked (`mcp_port.SourcePages`). |
 | `source_repository_store` | infrastructure | infrastructure | SQLite adapter for `build_repositories_port.SourceRepository`: the sources, publishers, authors, identifiers, relations and vault_files… |
 | `source_status_store` | infrastructure | infrastructure | Adapter for the source-status audit (#41): the SQL behind `knowledge.py audit-source-status`. |
 | `sql_runner_store` | infrastructure | infrastructure | Adapter for `sql_runner_port.SqlRunner`: executes scripts and statements against a sqlite file. |
@@ -299,6 +300,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `privacy` | domain_services | domain service | Deterministic privacy rules (issue #31). |
 | `privacy_rules_port` | domain_services | domain service | Port for reading and editing the persisted privacy rules (the CLI services' side). |
 | `private_git_port` | domain_services | domain service | Application boundary for Git operations on the private data repository. |
+| `quote_check_rules` | domain_services | domain service | Whether a quote appears word for word in its source (domain: pure, no input or output). |
 | `review_reads_port` | domain_services | domain service | Read port for the pending review queue and current fact states. |
 | `review_rules` | domain_services | domain service | Review of pending facts (#6), the rules: result types and the pure decisions behind the queue. |
 | `reviews_port` | domain_services | domain service | Port exposing review operations to lifecycle use cases. |

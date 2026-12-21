@@ -4,9 +4,9 @@ What the tools are called, what arguments they accept, how arguments become a `N
 outcome of a write becomes a reply, and the JSON-RPC envelopes. Everything is data in, data out: `mcp_service`
 orchestrates it through the ports and `mcp_server` is the only code that touches stdin and stdout.
 
-The server owns provenance and review state: `captured_via` is always "mcp", the fact always starts `pending`
-(a person approves it in the inbox or with `knowledge.py approve`), and visibility defaults to private. A caller
-cannot set any of those, and an argument the schema does not list is refused rather than ignored.
+The server owns provenance and review state: `captured_via` is always "mcp", and the fact starts `pending` (a person
+approves it in the inbox or with `knowledge.py approve`) unless the server itself found its quote word for word at
+`source_url` and it is a normal, non-personal fact. Visibility defaults to private. A caller cannot set any of those, and an argument the schema does not list is refused rather than ignored.
 """
 
 __arbor__ = {"ring": "domain_services"}
@@ -37,7 +37,9 @@ INSTRUCTIONS = (
     "Personal knowledge repository. To record research: first call search_facts to see what is already known, "
     "then add_fact once per claim. Every fact needs the words that justified it (source_quote), an honest "
     "trust_level, and freshness (recheck_by, or no_decay with a recheck_rationale). New facts are stored "
-    "private and pending: a person reviews them before they count. Search sees only the last built database, so "
+    "private and pending: a person reviews them before they count. The exception: for a public, non-personal claim give "
+    "source_url, is_personal=false and visibility=normal; if the server finds source_quote word for word on that page, "
+    "the fact is approved automatically. Search sees only the last built database, so "
     "a fact added now appears there after the next rebuild. Never put an unverified claim at trust 'verified'."
 )
 
@@ -65,12 +67,14 @@ _ADD_FACT_PROPS = {
     "trust_rationale": _prop("string", "Why this trust level.", maxLength=MAX_TEXT),
     "notes": _prop("string", "Free notes.", maxLength=MAX_TEXT),
     "source_citekey": _prop("string", "A citekey that already exists in the sources table."),
+    "source_url": _prop("string", "https link to the page that contains source_quote word for word. The server reads it to "
+                        "check the quote (PubMed and PMC links work; PDFs do not).", maxLength=2000),
     "source_locator": _prop("string", "Page, section or URL fragment inside the source."),
     "is_original_claim": _prop("boolean", "True if this is a conclusion of the user's, not something a source states."),
     "is_personal": _prop("boolean", "False if the fact is not about the user personally (default true)."),
 }
 _ADD_FACT_REQUIRED = ("statement", "subject", "trust_level", "source_quote")
-_STRING_FIELDS = tuple(k for k, v in _ADD_FACT_PROPS.items() if v["type"] == "string")
+_STRING_FIELDS = tuple(k for k, v in _ADD_FACT_PROPS.items() if v["type"] == "string" and k != "source_url")
 _BOOL_FIELDS = tuple(k for k, v in _ADD_FACT_PROPS.items() if v["type"] == "boolean")
 
 _SEARCH_PROPS = {
@@ -86,7 +90,8 @@ _TOOLS = (
     ("search_facts", "Search the built knowledge database. Use it before add_fact to avoid duplicates.",
      _SEARCH_PROPS, ("terms",)),
     ("list_subjects", "List the subjects that exist, to file a new fact under an existing one.", _SUBJECTS_PROPS, ()),
-    ("add_fact", "Record one researched fact. It is stored private and pending until a person approves it.",
+    ("add_fact", "Record one researched fact. It waits for a person to approve it, unless it is normal, not personal and its "
+     "quote is found word for word at source_url.",
      _ADD_FACT_PROPS, _ADD_FACT_REQUIRED),
 )
 TOOL_NAMES = tuple(t[0] for t in _TOOLS)
@@ -199,6 +204,21 @@ def parse_add_fact(arguments, default_session_id):
     return (None, errors) if errors else (fact, [])
 
 
+def auto_approval_blocker(fact, source_url):
+    """Why `fact` must wait for a person whatever its source says, or None when its quote is worth checking."""
+    if source_url is None:
+        return "no source_url was given to check the quote against"
+    if fact.is_personal:
+        return "it is marked personal"
+    if fact.visibility != "normal":
+        return "it is private"
+    if fact.is_original_claim:
+        return "it is an original claim, not something a source states"
+    if fact.trust_level == "verified":
+        return "only a person can confirm trust level 'verified'"
+    return None
+
+
 def parse_search(arguments):
     """((terms, filters), []) or (None, problems)."""
     problems = _shape_problems("search_facts", arguments)
@@ -222,8 +242,8 @@ def problems_result(problems):
     return tool_result("Refused, nothing was written or read:\n- " + "\n- ".join(problems), is_error=True)
 
 
-def add_fact_result(outcome):
-    """The reply for a `RecordResult` (add_fact_service). Every way it can end is spelled out, so none is lost."""
+def add_fact_result(outcome, waits=None):
+    """The reply for a `RecordResult` (add_fact_service); `waits` is why the fact was not auto-approved. Every way it can end is spelled out, so none is lost."""
     if outcome.refused is not None:
         return tool_result(f"Refused, nothing was written: {outcome.refused}", is_error=True)
     added = outcome.added
@@ -231,8 +251,12 @@ def add_fact_result(outcome):
     if added is None or not added.ok:
         errors = list(added.errors) if added is not None else ["no result from the write"]
         return tool_result("Refused, nothing was written:\n- " + "\n- ".join(errors + notes), is_error=True)
-    lines = [f"Stored fact {(added.entry or {}).get('source_key', '?')} as {(added.entry or {}).get('visibility', 'private')} and pending review "
+    entry = added.entry or {}
+    state = "auto-approved (its quote is in the source word for word)" if entry.get("status") == "active" else "pending review"
+    lines = [f"Stored fact {entry.get('source_key', '?')} as {entry.get('visibility', 'private')} and {state} "
              f"({added.total} facts in the file). It appears in search after the next rebuild."]
+    if waits is not None:
+        lines.append(f"Not auto-approved: {waits}.")
     if added.privacy is not None and added.privacy.raised_above_request:
         lines.append(f"Stored as private although normal was requested: {added.privacy.explain()}")
     lines += notes

@@ -108,6 +108,8 @@ files = [
     "mcp_rules.py",
     "mcp_server.py",
     "mcp_service.py",
+    "quote_check_rules.py",
+    "source_page_store.py",
     "memory_files_port.py",
     "migrate_memory.py",
     "migrate_memory_service.py",
@@ -241,6 +243,7 @@ source_modules = [
     "kn.fact_reads_port",
     "kn.fact_reads_store",
     "kn.mcp_moded_store",
+    "kn.source_page_store",
     "kn.queries",
     "kn.mcp",
     "kn.queries_service",
@@ -304,6 +307,7 @@ source_modules = [
     "kn.add_fact_port",
     "kn.mcp_port",
     "kn.mcp_rules",
+    "kn.quote_check_rules",
     "kn.privacy_rules_port",
     "kn.revisions_port",
     "kn.review_reads_port",
@@ -486,6 +490,7 @@ source_modules = [
     "kn.fact_reads_port",
     "kn.fact_reads_store",
     "kn.mcp_moded_store",
+    "kn.source_page_store",
     "kn.queries",
     "kn.mcp",
     "kn.queries_service",
@@ -551,6 +556,7 @@ source_modules = [
     "kn.add_fact_port",
     "kn.mcp_port",
     "kn.mcp_rules",
+    "kn.quote_check_rules",
     "kn.privacy_rules_port",
     "kn.revisions_port",
     "kn.review_reads_port",
@@ -830,6 +836,7 @@ forbidden_modules = [
     "kn.fact_reads_port",
     "kn.fact_reads_store",
     "kn.mcp_moded_store",
+    "kn.source_page_store",
     "kn.queries",
     "kn.mcp",
     "kn.queries_service",
@@ -839,6 +846,7 @@ forbidden_modules = [
     "kn.add_fact_port",
     "kn.mcp_port",
     "kn.mcp_rules",
+    "kn.quote_check_rules",
     "kn.add_fact_service",
     "kn.add_fact_store",
     "kn.apply_fact_revisions",
@@ -1095,6 +1103,7 @@ source_modules = [
     "kn.add_fact_port",
     "kn.mcp_port",
     "kn.mcp_rules",
+    "kn.quote_check_rules",
     "kn.privacy_rules_port",
     "kn.revisions_port",
     "kn.revision_apply_rules",
@@ -1328,6 +1337,7 @@ forbidden_modules = [
     "kn.fact_queries",
     "kn.fact_reads_store",
     "kn.mcp_moded_store",
+    "kn.source_page_store",
     "kn.leak_scan_store",
     "kn.normal_db_store",
     "kn.sql_runner_store",
@@ -1395,7 +1405,7 @@ may_import = ["model", "domain_services"]
 
 [tool.arborescent.ring.infrastructure]
 may_import = ["model", "domain_services", "application"]
-external = ["os", "pathlib", "platform", "pydantic", "pydantic_settings", "shutil", "sqlite3", "subprocess", "tempfile", "tomllib"]
+external = ["os", "pathlib", "platform", "pydantic", "pydantic_settings", "shutil", "socket", "sqlite3", "subprocess", "tempfile", "tomllib", "urllib"]
 os_branching = true
 forbid = []        # adapters: environment, processes, sleeping and dynamic loading are their job
 

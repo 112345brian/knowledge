@@ -6,7 +6,7 @@ database refuses a write before anything is touched. `normal` hides private fact
 normal mode does; `private` sees everything; `off` raises `modes.ModeOff` on every read and write, which the MCP
 use case reports as a tool error.
 
-Writes are otherwise unchanged: an MCP fact is always stored private and pending, and a person reviews it.
+Writes are otherwise unchanged: the visibility and review rules of an MCP fact are in `mcp_rules` and `new_fact`.
 """
 
 __arbor__ = {"ring": "infrastructure"}

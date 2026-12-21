@@ -43,7 +43,7 @@ from ids_port import Ids
 from inputs_port import Inputs
 from lifecycle_reads_port import LifecycleReads
 from locations import Locations
-from mcp_port import FactCapture, FactLookup, Session
+from mcp_port import FactCapture, FactLookup, Session, SourcePages
 from memory_files_port import MemoryFiles
 from normal_db_port import LeakScan, NormalSink, NormalSource
 from private_git_port import PrivateGit
@@ -100,7 +100,7 @@ PORT_PROTOCOLS = {
     "outputs": BuildOutputs,
     "export_reads": ExportReads, "export_files": ExportFiles, "import_target": ImportTarget,
     "export_scope": ExportScope, "snapshots": Snapshots, "table_restore": TableRestore, "snapshot_reads": ExportReads, "notes_source": NotesFiles, "notes_target": NotesFiles,
-    "docs_files": DocsFiles, "capture": FactCapture, "lookup": FactLookup, "session": Session,
+    "docs_files": DocsFiles, "capture": FactCapture, "lookup": FactLookup, "session": Session, "source_pages": SourcePages,
 }
 
 

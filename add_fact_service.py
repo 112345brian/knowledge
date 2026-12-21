@@ -66,7 +66,7 @@ def resolve_privacy(deps, fact, data_path, db_path):
     return privacy.resolve_visibility(fact.subject, fact.statement, fact.visibility,
                                       rules.with_context(parents=parents, known_subjects=known),
                                       extra_text=(fact.notes, fact.trust_rationale, fact.recheck_rationale,
-                                                  fact.source_quote, fact.source_locator, fact.applies_to))
+                                                  fact.source_quote, fact.source_locator, fact.applies_to, fact.auto_approval))
 
 
 def canonicalize_subject(deps, fact, data_path):
@@ -97,6 +97,8 @@ def append_fact(deps, fact, data_path=None, db_path=None, refuse_repeat=False):
         resolution = resolve_privacy(deps, fact, data_path, db_path)
     except (privacy.PrivacyRulesError, DataFileError) as e:
         return AddResult(ok=False, errors=[str(e)], notes=notes)
+    fact, waits = new_fact.settle_auto_approval(fact, resolution.visibility)
+    notes = notes + ([waits] if waits else [])
     entry = build_entry(deps, fact, visibility=resolution.visibility)
     try:
         total, rejected = deps.facts_file.append_records(

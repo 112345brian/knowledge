@@ -13,8 +13,9 @@ __arbor__ = {"ring": "application"}
 from dataclasses import dataclass
 
 import mcp_rules as rules
+import quote_check_rules
 from fact_reads_port import DatabaseNotFound, FactQueryError
-from mcp_port import FactCapture, FactLookup, Session
+from mcp_port import FactCapture, FactLookup, Session, SourcePages, SourceUnreadable
 
 
 @dataclass(frozen=True)
@@ -23,6 +24,7 @@ class McpDeps:
     capture: FactCapture
     lookup: FactLookup
     session: Session
+    source_pages: SourcePages
 
 
 def handle_line(deps, line):
@@ -68,10 +70,29 @@ def _call(deps, id_, params):
         return rules.result_message(id_, rules.tool_result(f"{name} failed: {type(e).__name__}: {e}", True))
 
 
+def _check_quote(deps, fact, source_url):
+    """Mark `fact` as checked when its quote is in the source word for word; else the reason it waits for a person."""
+    waits = rules.auto_approval_blocker(fact, source_url)
+    if waits is not None:
+        return waits
+    try:
+        waits = quote_check_rules.quote_problem(fact.source_quote, deps.source_pages.read(source_url))
+    except SourceUnreadable as e:
+        return str(e)
+    except Exception as e:   # a check that breaks is a check that did not pass; the fact itself is still worth keeping
+        return f"the check failed ({type(e).__name__}: {e})"
+    if waits is None:
+        fact.auto_approval = f"quote found word for word at {source_url}"
+    return waits
+
+
 def _run_tool(deps, name, arguments):
     if name == "add_fact":
         fact, problems = rules.parse_add_fact(arguments, deps.session.session_id)
-        return rules.problems_result(problems) if problems else rules.add_fact_result(deps.capture.record_fact(fact))
+        if problems:
+            return rules.problems_result(problems)
+        waits = _check_quote(deps, fact, arguments.get("source_url"))
+        return rules.add_fact_result(deps.capture.record_fact(fact), waits)
     if name == "search_facts":
         parsed, problems = rules.parse_search(arguments)
         if problems:

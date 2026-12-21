@@ -11,7 +11,8 @@ with a CLI for ingesting, reviewing, searching, and auditing them.
 - **Backed up and restorable:** deterministic text exports, verified snapshots, and an in-place restore of chosen
   tables (`knowledge.py db ...`; see [Backup, export and restore](#backup-export-and-restore)).
 - **Usable from Claude:** a local MCP server and three skills let Claude search the base before answering and record
-  the sourced facts it researches, pending your approval (see [Using it from Claude](#using-it-from-claude)).
+  the sourced facts it researches; those whose quote it finds in the source are approved automatically, the rest
+  wait for you (see [Using it from Claude](#using-it-from-claude)).
 
 ## Contents
 
@@ -237,7 +238,8 @@ mobile apps cannot reach it.
   Its tools are `search_facts`, `list_subjects` and `add_fact`; details are in [docs/mcp.md](docs/mcp.md).
 - **`mcp_mode`** in the config file decides what the server may do: `normal` (the default) shows only `normal` facts on
   non-private subjects; `private` shows everything; `off` refuses every call. A fact added through the server is
-  always stored private and pending until you approve it.
+  stored private and pending until you approve it, unless the server finds its quote word for word in the source and it is
+  neither private nor personal.
 - **Skills:** `knowledge-recall` (search before answering), `knowledge-record` (save sourced claims from
   research without asking each time, and report them) and `knowledge-freshness` (find facts past their recheck date). Install them as described in
   [docs/skills.md](docs/skills.md).
