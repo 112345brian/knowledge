@@ -17,8 +17,8 @@ The `knowledge` MCP server, and search results that carry `recheck_by`. If resul
 2. `search_facts` (by subject, or by the topic the user cares about) and compare each fact's `recheck_by` with today. Group the results: overdue, due within about two weeks, fine, and no-decay.
 3. Present overdue and soon-due facts: statement, subject, recheck date, trust.
 4. For the ones the user wants re-checked, research each from the original source where possible (the recorded source quote and locator say where it came from), then:
-   - still true: tell the user, and offer to record a new fact with a later `recheck_by` through `knowledge-record`;
-   - changed: show old and new side by side; offer to record the new claim. Do not edit or delete the old one; a person supersedes facts with the CLI (`knowledge.py`).
+   - still true: tell the user, and ask before recording it again with a later `recheck_by` through `knowledge-record`, since the old fact stays;
+   - changed: show old and new side by side; ask before recording the new claim through `knowledge-record`, since it conflicts with a recorded fact. Do not edit or delete the old one; a person supersedes facts with the CLI (`knowledge.py`).
 5. If the user wants every stale fact across the whole base, give them the CLI: `knowledge.py audit-claims` lists claims whose premises are past `recheck_by`.
 
 ## Do not

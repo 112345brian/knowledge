@@ -2,11 +2,16 @@
 
 `mcp_server.py` lets Claude research a topic and add what it finds to the knowledge repository.
 
-Register it as a local stdio server (use the absolute path of your checkout):
+Register it as a local stdio server for every folder you work in (use absolute paths for `uv` and for your checkout):
 
 ```bash
-claude mcp add knowledge -- uv run --project /path/to/knowledge python /path/to/knowledge/mcp_server.py
+claude mcp add --scope user knowledge -- /path/to/uv run --project /path/to/knowledge python /path/to/knowledge/mcp_server.py
 ```
+
+- Without `--scope user` the server is registered for the current folder only.
+- `command -v uv` prints the path of `uv`. A bare `uv` fails in apps that do not start from a login shell, because it is not on their `PATH`.
+- `claude mcp get knowledge`, run from another folder, shows whether it connects. Sessions already open see the server after a restart.
+- The server runs the code that is checked out at that path, whatever branch it is on.
 
 ## Tools
 

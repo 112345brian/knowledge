@@ -11,7 +11,7 @@ with a CLI for ingesting, reviewing, searching, and auditing them.
 - **Backed up and restorable:** deterministic text exports, verified snapshots, and an in-place restore of chosen
   tables (`knowledge.py db ...`; see [Backup, export and restore](#backup-export-and-restore)).
 - **Usable from Claude:** a local MCP server and three skills let Claude search the base before answering and record
-  researched facts with your agreement (see [Using it from Claude](#using-it-from-claude)).
+  the sourced facts it researches, pending your approval (see [Using it from Claude](#using-it-from-claude)).
 
 ## Contents
 
@@ -232,13 +232,14 @@ A local MCP server (`mcp_server.py`) and three skills let Claude use the base in
 machine: the server is a stdio child of your own client, never a network service, so claude.ai on the web and the
 mobile apps cannot reach it.
 
-- **Register the server** (Claude Code): `claude mcp add knowledge -- uv run --project /path/to/knowledge python /path/to/knowledge/mcp_server.py`.
+- **Register the server** (Claude Code): `claude mcp add --scope user knowledge -- /path/to/uv run --project /path/to/knowledge python /path/to/knowledge/mcp_server.py`.
+  `--scope user` makes it available in every folder.
   Its tools are `search_facts`, `list_subjects` and `add_fact`; details are in [docs/mcp.md](docs/mcp.md).
 - **`mcp_mode`** in the config file decides what the server may do: `normal` (the default) shows only `normal` facts on
   non-private subjects; `private` shows everything; `off` refuses every call. A fact added through the server is
   always stored private and pending until you approve it.
-- **Skills:** `knowledge-recall` (search before answering), `knowledge-record` (save a researched claim, only with your
-  agreement) and `knowledge-freshness` (find facts past their recheck date). Install them as described in
+- **Skills:** `knowledge-recall` (search before answering), `knowledge-record` (save sourced claims from
+  research without asking each time, and report them) and `knowledge-freshness` (find facts past their recheck date). Install them as described in
   [docs/skills.md](docs/skills.md).
 
 ## How the build works
