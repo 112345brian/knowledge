@@ -300,9 +300,15 @@ class FakeFactsFile:
     def canonical_subject(self, data_path, subject):
         return subject, [], None
 
-    def append_record(self, path, record):
-        self.records.append(record)
-        return len(self.records)
+    def append_records(self, path, records, reject=None):
+        rejected = []
+        for i, record in enumerate(records):
+            reason = reject(self.records, record) if reject is not None else None
+            if reason:
+                rejected.append((i, reason))
+            else:
+                self.records.append(record)
+        return len(self.records), rejected
 
 
 class FakeRules:
@@ -434,7 +440,7 @@ def test_verify_checks_that_the_calls_the_protocol_allows_are_accepted():
 
     class Records(dict):               # append_records(path, records, reject): the protocol's reject has a default
         pass
-    names = ("read_array", "append_record", "citekey_problem", "subject_tree", "file_subjects", "data_dir_of",
+    names = ("read_array", "citekey_problem", "subject_tree", "file_subjects", "data_dir_of",
              "file_sha256", "canonical_subject")
     ok = type("FF", (), {n: (lambda self, *a, **k: None) for n in names})()
     ok.append_records = lambda path, records, reject=None: None

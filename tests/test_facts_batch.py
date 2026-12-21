@@ -345,10 +345,10 @@ def test_mode_off_refuses_the_whole_call_and_private_mode_defaults_requests_priv
 
 # ------------------------------------------------------------------ add_fact helper + pinned behavior
 
-def test_append_records_is_one_write_with_an_in_lock_reject_hook_and_append_record_is_unchanged(fb):
+def test_append_records_is_one_write_with_an_in_lock_reject_hook(fb):
     w = fb
     p = os.path.join(w.env.data_dir, "x.json")
-    assert add_fact_store.append_record(p, {"n": 0}) == 1
+    assert add_fact_store.append_records(p, [{"n": 0}]) == (1, [])
     total, rej = add_fact_store.append_records(p, [{"n": 1}, {"n": 1}, {"n": 2}], reject=lambda ex, r: "dup" if r in ex else None)
     assert total == 3 and rej == [(1, "dup")]
     before = digest(p)

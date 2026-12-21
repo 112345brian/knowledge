@@ -22,7 +22,7 @@ Record nothing for chit-chat, opinions or conclusions you formed yourself, or th
 ## Steps
 
 1. Split the material into single-sentence claims, each self-contained (no "it", "the above"). One `add_fact` call per claim.
-2. For each claim call `search_facts` first. If it is already recorded, do not add it again; tell the user. If a recorded fact conflicts, do not add the new claim on your own: show both and ask. An empty search does not prove the claim is new: pending facts, and private ones in `normal` mode, are not shown, and `add_fact` does not refuse a repeat. So never add a claim twice in one conversation, and if the user has probably had it recorded before, ask first.
+2. For each claim call `search_facts` first. If it is already recorded, do not add it again; tell the user. If a recorded fact conflicts, do not add the new claim on your own: show both and ask. An empty search does not prove the claim is new: pending facts, and private ones in `normal` mode, are not shown. `add_fact` refuses the same statement under the same subject, but not a rewording, so do not reword a claim to get it in.
 3. `list_subjects` to reuse an existing subject (lowercase kebab-case). Only invent a new subject when none fits.
 4. Call `add_fact` with:
    - `statement`, `subject`;
@@ -31,7 +31,7 @@ Record nothing for chit-chat, opinions or conclusions you formed yourself, or th
    - freshness: either `recheck_by` (a YYYY-MM-DD for perishable facts; pick a sensible interval from how fast the topic changes) or `no_decay: true` with a `recheck_rationale` (history, definitions).
    - `source_locator` (page, section, URL fragment) when you have one.
 5. Leave `visibility` unset unless the user says otherwise. The server stores new facts private and pending, and a privacy rule may keep them private even if you ask for normal.
-6. Always tell the user what you added, in the same reply as the answer: each statement with its subject and trust level, and that it is pending their approval. Report each result as it came back: stored, refused, or stored-but-not-committed. A refusal means nothing was written; fix the named problem or tell the user.
+6. Always tell the user what you added, in the same reply as the answer: each statement with its subject and trust level, and that it is pending their approval. Report each result as it came back: stored, refused, or stored-but-not-committed. A refusal means nothing was written; fix the named problem or tell the user. "Already recorded" is not a problem to fix: say it is there and move on.
 
 ## Do not
 

@@ -6,12 +6,10 @@ the facts file and the mode, resolves privacy, writes through `add_fact_store` a
 
 __arbor__ = {"ring": "domain_services"}
 
-import re
-import unicodedata
 from dataclasses import asdict, dataclass, field
 from typing import List, Optional
 
-from new_fact import NewFact
+from new_fact import NewFact, find_duplicate, norm
 
 MAX_BATCH = 1000
 DEFAULT_TRUST = "unverified"   # a fact the user stated in chat: not independently verified
@@ -69,10 +67,6 @@ class BatchResult:
         return d
 
 
-def norm(text):
-    return re.sub(r"\s+", " ", unicodedata.normalize("NFC", text)).strip().casefold()
-
-
 def parse_item(raw):
     """(item_fields, errors). item_fields is None when the item is not usable at all."""
     if not isinstance(raw, dict):
@@ -121,8 +115,4 @@ def existing_keys(entries):
 
 def duplicate_reason(existing, entry):
     """The reason `entry` repeats one of `existing` (the file's records), or None. Runs inside the lock."""
-    key = (entry["subject"], norm(entry["statement"]))
-    for e in existing:
-        if isinstance(e, dict) and isinstance(e.get("statement"), str) and (e.get("subject"), norm(e["statement"])) == key:
-            return "already present (same subject and statement)"
-    return None
+    return "already present (same subject and statement)" if find_duplicate(existing, entry) is not None else None
