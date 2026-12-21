@@ -19,14 +19,14 @@ KNOWLEDGE = os.path.join(REPO, "knowledge.py")
 
 # Calls that write a private data file or commit one. Method names on the write ports (facts_file_port,
 # revisions_port, privacy_rules_port, the private_edit_store flow, private_git_port).
-WRITE_SEAMS = {"append_record", "append_records", "append_revision", "save_rules", "edit_file", "edit_files",
+WRITE_SEAMS = {"append_records", "append_revision", "save_rules", "edit_file", "edit_files",
                "commit_private_change"}
 # Calls that read facts for a driving adapter (fact_reads_port): the points where an access would be logged.
 READ_SEAMS = {"search_facts", "list_facts", "get_fact", "get_history", "fact_as_of", "list_pending"}
 
 # module -> the seams it calls. A module that gains or loses a call fails the test until this table says so.
 WRITERS = {
-    "add_fact_service.py": {"append_record", "commit_private_change"},
+    "add_fact_service.py": {"append_records", "commit_private_change"},
     "facts_batch_service.py": {"append_records", "commit_private_change"},
     "migrate_memory_service.py": {"commit_private_change"},
     "lifecycle_service.py": {"append_revision", "commit_private_change"},
@@ -84,7 +84,7 @@ def test_the_set_of_modules_that_write_private_files_is_pinned():
 
 def test_pipeline_and_client_steps_never_call_the_cli_write_seams():
     """Build steps and client tools load files; they never go through the commit-per-write seams."""
-    found = _scan({"commit_private_change", "append_record", "append_records", "append_revision"})
+    found = _scan({"commit_private_change", "append_records", "append_revision"})
     assert [k for k in found if k.startswith(("ingest/", "client/"))] == []
 
 

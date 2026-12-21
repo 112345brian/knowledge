@@ -34,4 +34,4 @@ The server decides what you may see. Do not repeat private facts into places oth
 
 ## Next
 
-If the answer needed fresh research and you found something worth keeping, offer `knowledge-record`; if a fact you relied on is past its recheck date, mention `knowledge-freshness`.
+If the answer needed fresh research and you found a durable, sourced claim, record it with `knowledge-record` (no need to ask first) and tell the user what you added; if a fact you relied on is past its recheck date, mention `knowledge-freshness`.

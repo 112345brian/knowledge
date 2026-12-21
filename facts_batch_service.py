@@ -51,6 +51,7 @@ from typing import List, Optional
 
 import facts_batch_rules
 import modes
+import new_fact
 import privacy
 from facts_batch_rules import (BatchResult, DEFAULT_CAPTURED_VIA, DEFAULT_TRUST, ITEM_KEYS, ItemResult,  # noqa: F401  (re-exported by the facade)
                                MAX_BATCH)
@@ -70,7 +71,7 @@ class FactsBatchDeps:
     add_fact: AddFact
     locations: Locations
 
-_norm = facts_batch_rules.norm
+_norm = new_fact.norm
 _parse_item = facts_batch_rules.parse_item
 
 

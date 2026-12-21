@@ -5,7 +5,7 @@ Three Claude skills teach Claude to use the knowledge base in conversation. They
 | Skill (`skills/<name>/`) | What it does |
 | --- | --- |
 | `knowledge-recall` | Search before answering anything the base may already know; cite trust level and recheck date; "not recorded" is not "false". |
-| `knowledge-record` | Search, then `add_fact` once per claim with a source quote, honest trust and freshness. Only when the user asks or agrees. |
+| `knowledge-record` | Search, then `add_fact` once per claim with a source quote, honest trust and freshness. Sourced claims from research are added without asking and always reported; what the user says about themselves needs their request or agreement. |
 | `knowledge-freshness` | Compare each fact's `recheck_by` with today and offer to re-verify what is past it. |
 
 Search and list rows carry `recheck_by` for this. Visibility and mode stay the server's decision (`mcp_mode` in the config file, default `normal`: private facts are not returned): the skills never filter private facts themselves.
@@ -28,7 +28,7 @@ If you manage `~/.claude/skills` with a dotfiles tool, put the folders in its so
 {
   "mcpServers": {
     "knowledge": {
-      "command": "uv",
+      "command": "/path/to/uv",
       "args": ["run", "--project", "/path/to/knowledge", "python", "/path/to/knowledge/mcp_server.py"]
     }
   }

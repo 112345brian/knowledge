@@ -79,9 +79,11 @@ def canonicalize_subject(deps, fact, data_path):
     return notes, error
 
 
-def append_fact(deps, fact, data_path=None, db_path=None):
+def append_fact(deps, fact, data_path=None, db_path=None, refuse_repeat=False):
     """Validate and append one fact. Returns an AddResult; never prints or exits. The stored
-    visibility is the most restrictive of the request, the subject tag and the keyword list (#31)."""
+    visibility is the most restrictive of the request, the subject tag and the keyword list (#31).
+    `refuse_repeat` refuses a fact whose subject and statement are already in the file, checked under the write lock.
+    It is off by default for migrate-memory, which tells facts apart by file key, not by statement."""
     data_path = deps.locations.data_path if data_path is None else data_path
     db_path = deps.locations.db_path if db_path is None else db_path
     errors, notes = validate_fact(deps, fact, db_path)
@@ -97,11 +99,14 @@ def append_fact(deps, fact, data_path=None, db_path=None):
         return AddResult(ok=False, errors=[str(e)], notes=notes)
     entry = build_entry(deps, fact, visibility=resolution.visibility)
     try:
-        total = deps.facts_file.append_record(data_path, entry)
+        total, rejected = deps.facts_file.append_records(
+            data_path, [entry], reject=new_fact.repeat_reason if refuse_repeat else None)
     except DataFileError as e:
         return AddResult(ok=False, errors=[str(e)], notes=notes)
     except OSError as e:
         return AddResult(ok=False, errors=[f"could not write {data_path}: {e}"], notes=notes)
+    if rejected:
+        return AddResult(ok=False, errors=[reason for _, reason in rejected], notes=notes)
     return AddResult(ok=True, notes=notes, entry=entry, total=total, privacy=resolution)
 
 
@@ -126,7 +131,7 @@ class RecordResult:
 
 def record_fact(deps, fact, data_path=None, db_path=None, allow_dirty=False):
     """Append one fact and, when the data file lives in a git repo, commit only that file. The tree must be
-    clean first (unless allow_dirty). A non-git data dir (a throwaway test layout) is written without
+    clean first (unless allow_dirty). A fact already in the file is refused (`added.ok` is False). A non-git data dir (a throwaway test layout) is written without
     committing. Returns a RecordResult; never prints or exits."""
     data_path = deps.locations.data_path if data_path is None else data_path
     out = RecordResult(data_dir=deps.facts_file.data_dir_of(data_path))
@@ -137,7 +142,7 @@ def record_fact(deps, fact, data_path=None, db_path=None, allow_dirty=False):
     except deps.git.PrivateGitError as e:
         out.refused = str(e)
         return out
-    out.added = append_fact(deps, fact, data_path=data_path, db_path=db_path)
+    out.added = append_fact(deps, fact, data_path=data_path, db_path=db_path, refuse_repeat=True)
     if not out.added.ok or out.repo is None:
         return out
     out.message = f"add-fact: {fact.subject} ({fact.trust_level})"

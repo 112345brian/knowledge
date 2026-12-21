@@ -52,21 +52,11 @@ def atomic_write_json(path, items):
         raise
 
 
-def append_record(path, record):
-    """Append one record to a JSON array file: locked, read inside the lock, written to a temp
-    file and swapped in with os.replace, so a crash leaves the old file or the new one, never half.
-    Generic on purpose -- other append-only JSON files reuse it. Returns the new total."""
-    with locks.file_lock(locks.lock_path(path)):
-        items = read_array(path)
-        items.append(record)
-        atomic_write_json(path, items)
-    return len(items)
-
-
 def append_records(path, records, reject=None):
     """Append several records to a JSON array file in ONE locked read-modify-write (one atomic
-    swap), for batch callers (facts_batch.add_facts, #32). Same lock, read and write as
-    append_record, so it serialises with add_fact and with other batches.
+    swap): the single add and the batch (facts_batch.add_facts, #32) both use it, so they serialise.
+    Written to a temp file and swapped in with os.replace, so a crash leaves the old file or the new
+    one, never half.
 
     `reject(existing, record)`, if given, runs INSIDE the lock for each record in order
     (`existing` already holds the file's records plus the records accepted earlier in this call)

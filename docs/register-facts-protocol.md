@@ -5,6 +5,10 @@ anything unprompted. The user says `register facts`; Claude lists what it would 
 the user's edits, then writes once with a single `add_facts` call (library `facts_batch.add_facts`,
 CLI `knowledge.py add-facts`, MCP tool `add_facts` from #2).
 
+This protocol covers facts the user stated in conversation. Claims Claude researched, with a source quote, follow the
+[`knowledge-record`](../skills/knowledge-record/SKILL.md) skill instead: they are added without asking, one `add_fact`
+call each, and stay `pending` until the user approves them.
+
 ## Flow
 
 1. The user says `register facts` (or accepts Claude's offer at the end of a long conversation).

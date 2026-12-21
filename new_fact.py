@@ -10,6 +10,7 @@ seed_general_facts.py expects. The time and the fresh source_key are passed in. 
 __arbor__ = {"ring": "domain_services"}
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from typing import List, Optional
 
@@ -180,3 +181,30 @@ def build_entry(fact, visibility, source_key, now_iso, origin_sha256=None):
             entry["session_id"] = fact.session_id
         entry["captured_at"] = fact.captured_at or now_iso
     return entry
+
+
+def norm(text):
+    """A statement as it is compared: Unicode-composed, whitespace collapsed, case ignored."""
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFC", text)).strip().casefold()
+
+
+def find_duplicate(existing, entry):
+    """The record in `existing` (the facts file's array) with `entry`'s subject and statement, or None."""
+    key = (entry["subject"], norm(entry["statement"]))
+    for e in existing:
+        if isinstance(e, dict) and isinstance(e.get("statement"), str) and (e.get("subject"), norm(e["statement"])) == key:
+            return e
+    return None
+
+
+def repeat_reason(existing, entry):
+    """Why a single add refuses `entry` as a repeat, or None. It names the recorded fact's key and nothing else of
+    it: the caller may not be allowed to read that fact."""
+    found = find_duplicate(existing, entry)
+    if found is None:
+        return None
+    key = found.get("source_key")
+    if not isinstance(key, str):
+        return "this fact is already recorded (same subject and statement)"
+    return (f"this fact is already recorded as {key} (same subject and statement); to change its recheck date, trust "
+            f"or notes, a person edits that one: knowledge.py edit {key}")
