@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import Any, Iterable, List, Set, Tuple
 
 MIN_MARKER_LEN = 6  # shorter derived strings are too generic to be a meaningful marker
+GENERIC_LOCATORS = frozenset({"abstract"})  # a whole locator that names no source and is an everyday word
 
 
 def variants(marker):
@@ -47,6 +48,11 @@ def leaks_in_cell(cell, where, markers):
     folded = unicodedata.normalize("NFC", cell).lower()
     return [(label, marker, where) for label, marker in markers.items()
             if any(unicodedata.normalize("NFC", v) in folded for v in variants(marker))]
+
+
+def is_generic_locator(locator):
+    """Whether the whole locator is an everyday word that identifies nothing ("Abstract")."""
+    return isinstance(locator, str) and locator.strip().lower() in GENERIC_LOCATORS
 
 
 def add_marker(markers, label, value, legit, shareable=False):
@@ -98,7 +104,8 @@ def markers_from(material):
         add(f"private fact {fid} source_quote", quote, True)
         add(f"private fact {fid} trust_rationale", rat, True)
     for fid, loc, quote in material.private_citations:
-        add(f"private fact {fid} citation locator", loc, True)
+        if not is_generic_locator(loc):
+            add(f"private fact {fid} citation locator", loc, True)
         add(f"private fact {fid} citation quote", quote, True)
     for (st,) in material.private_revisions:
         add("private revision statement", st, True)

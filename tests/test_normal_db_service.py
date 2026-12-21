@@ -232,3 +232,18 @@ def test_a_private_entity_is_dropped_by_the_rules_even_when_the_source_lists_it(
     d2 = deps(flagged)
     svc.build_normal_db(d2, "/full.db", "/out/y.db", privacy.Rules())
     assert d2.sink.content["entities"].rows == []
+
+
+@pytest.mark.parametrize("locator", ["Abstract", "abstract", " ABSTRACT "])
+def test_a_locator_that_only_names_the_abstract_is_not_a_marker(locator):
+    assert leak_rules.markers_from(material(private_citations=[(3, locator, None)])) == {}
+
+
+@pytest.mark.parametrize("locator", ["Abstract, line 4471", "Abstract of the Velthorn letter", "Table 4471"])
+def test_a_locator_that_says_more_than_abstract_is_still_a_marker(locator):
+    assert list(leak_rules.markers_from(material(private_citations=[(3, locator, None)])).values()) == [locator]
+
+
+def test_the_abstract_exception_covers_the_locator_only():
+    quote = "abstract"
+    assert list(leak_rules.markers_from(material(private_citations=[(3, None, quote), (4, "", None)])).values()) == [quote]

@@ -195,6 +195,42 @@ def test_old_normal_revision_with_a_now_listed_name_is_dropped(tmp_path):
     assert leak_test.scan(local_buildfiles, path, ["Wibblesnort"]) == []
 
 
+def _revise(c, fact_id, revision, statement, visibility):
+    key = c.execute("SELECT source_key FROM facts WHERE id = ?", (fact_id,)).fetchone()[0] or f"k-{fact_id}"
+    c.execute("INSERT INTO fact_revisions (fact_id, source_key, revision, changed_at, changed_via, statement, trust_level, "
+              "status, visibility) VALUES (?, ?, ?, '2026-03-01T00:00:00+00:00', 'cli', ?, 'high', 'active', ?)",
+              (fact_id, key, revision, statement, visibility))
+
+
+def test_a_private_fact_made_normal_and_then_edited_still_builds(tmp_path):
+    old = "Quorlbeet needs 4 g per kg a day"
+    def p(c):
+        _revise(c, 1, 90, old, "private")
+        _revise(c, 1, 91, old, "normal")         # set-visibility normal: this very text was made shareable
+        _revise(c, 1, 92, old + " of body weight", "normal")
+    path, _ = normal_db.build_normal_atomic(local_buildfiles, _full(tmp_path, p), str(tmp_path), rules())
+    assert q(path, "SELECT COUNT(*) FROM fact_revisions WHERE statement LIKE 'Quorlbeet%'") == [(2,)]
+
+
+def test_wording_that_was_only_ever_private_is_still_a_leak(tmp_path):
+    old = "Quorlbeet was taken for a private reason"
+    def p(c):
+        _revise(c, 1, 90, old, "private")
+        _revise(c, 1, 91, "Quorlbeet is a vegetable", "normal")
+        c.execute("UPDATE facts SET trust_rationale = ? WHERE id = 1", (f"see: {old}.",))
+    with pytest.raises(normal_db.NormalDbError, match="leak test failed"):
+        normal_db.build_normal_atomic(local_buildfiles, _full(tmp_path, p), str(tmp_path), rules())
+
+
+def test_text_made_normal_in_one_fact_is_still_a_leak_when_another_fact_keeps_it_private(tmp_path):
+    text = "Quorlbeet needs 4 g per kg a day"
+    def p(c):
+        _revise(c, 1, 90, text, "normal")
+        _revise(c, 2, 90, text, "private")
+    with pytest.raises(normal_db.NormalDbError, match="leak test failed"):
+        normal_db.build_normal_atomic(local_buildfiles, _full(tmp_path, p), str(tmp_path), rules())
+
+
 def test_superseded_by_a_private_fact_is_nulled(tmp_path):
     def p(c):
         c.execute("UPDATE facts SET superseded_by_fact_id = 3, status = 'superseded' WHERE id = 1")

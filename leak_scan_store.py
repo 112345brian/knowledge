@@ -52,7 +52,10 @@ def private_material(full_path):
             private_citations=q("SELECT fs.fact_id, fs.locator, fs.quote FROM fact_sources fs JOIN facts f ON f.id = fs.fact_id "
                                 f"WHERE {private_fact}"),
             private_revisions=q("SELECT r.statement FROM fact_revisions r JOIN facts f ON f.id = r.fact_id "
-                                f"WHERE r.visibility != 'normal' OR {private_fact}"),
+                                # wording the same fact also has in a normal revision was made shareable: not a leak
+                                f"WHERE {private_fact} OR (r.visibility != 'normal' AND NOT EXISTS (SELECT 1 FROM "
+                                "fact_revisions n WHERE n.fact_id = r.fact_id AND n.visibility = 'normal' "
+                                "AND n.statement = r.statement))"),
             claims=q("SELECT id, statement, notes FROM claims"),
             vault_paths=q("SELECT path FROM vault_files"),
             origin_paths=q("SELECT origin_path FROM sources"),
