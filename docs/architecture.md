@@ -170,7 +170,6 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `source_readers` | pipeline | ETL adapter (driving, batch) | Composed source readers: objects that yield normalized `SourceRecord`s from manual_sources.json and from the vault's citation notes, so… |
 | `add_fact` | composition | composition root | Composition root for the single-fact use case: binds `add_fact_service` to the real adapters (the facts file, the privacy rules, git, the… |
 | `autobuild` | composition | composition root | Composition root for the background rebuild (tach layer `composition`): binds `autobuild_service` to the data folder and the real rebuild… |
-| `build_composition` | composition | composition root | Composition root of the build: opens a session and binds the ordered pipeline to it. |
 | `building` | composition | composition root | Composition root of the database rebuild: binds `build_service` to its adapters and owns the session factory and the step registry. |
 | `client_bootstrap` | composition | composition root | Composition: the one place the base looks for the client's registration, and the only place that does. |
 | `container` | composition | composition root | The composition root of the whole application: one object that wires every use case for one `Locations` and one `Clock`. |
@@ -268,7 +267,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `build_records` | domain_services | domain service | The plain values a build step and the build repositories exchange: the core's (sources, subjects, facts, revisions, privacy and entities. |
 | `build_repositories_port` | domain_services | domain service | Ports a build step uses to read and write the database being built: one repository per aggregate. |
 | `build_rules` | domain_services | domain service | Build pipeline rules, domain: no file, no db, no clock. |
-| `build_steps_port` | domain_services | domain service | The shape of a build step once it is bound to its dependencies: `run() -> StepResult`. |
+| `build_steps_port` | domain_services | domain service | What a build step reports: its `StepResult`, and the diagnostics it emits while it works. |
 | `claims_audit` | domain_services | domain service | Stale-premise audit for claims (#1). |
 | `claims_rules` | domain_services | domain service | Claim normalization and the premise-matching policy for seeding claims (#44). |
 | `client_registry` | domain_services | domain service | What the build knows about optional client sources, as data the client hands it: domain, no file, no db. |

@@ -26,7 +26,6 @@ NOT_YET_DESCRIBED = frozenset(
     "add_fact_service",
     "add_fact_store",
     "build",
-    "build_composition",
     "build_files_port",
     "build_info_store",
     "build_port",

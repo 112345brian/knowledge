@@ -753,9 +753,9 @@ layer = "domain_services"
 depends_on = ["build_records", "entity_rules", "privacy", "subject_rules"]
 
 [[modules]]
-path = "build_steps_port"   # DOMAIN SERVICE: the bound-step shape (run() -> StepResult), diagnostics, vault reader
+path = "build_steps_port"   # DOMAIN SERVICE: what a step reports (StepResult) and its diagnostics
 layer = "domain_services"
-depends_on = ["build_repositories_port", "inputs_port", "locations"]
+depends_on = []
 
 [[modules]]
 path = "identity_rules"     # DOMAIN SERVICE: byline split, identifier warning (pure)
@@ -766,11 +766,6 @@ depends_on = []
 path = "identity_service"   # APPLICATION SERVICE: the one definition of source and subject identity
 layer = "application"
 depends_on = ["acquisition_rules", "build_records", "build_repositories_port", "build_steps_port", "identity_rules", "inputs_port", "subject_rules"]
-
-[[modules]]
-path = "build_composition"  # COMPOSITION ROOT: opens a build session and binds the ordered pipeline to it
-layer = "composition"
-depends_on = ["build_repositories_port", "build_steps_port"]
 
 [[modules]]
 path = "queries"           # COMPOSITION ROOT: binds queries_service to fact_reads_store

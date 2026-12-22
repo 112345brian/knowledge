@@ -1,27 +1,22 @@
-"""The foundation's contracts: the ports are SQL-free and typed, the fakes satisfy them, a session and a bound
-pipeline behave as documented, and the results the pipeline returns cannot be silently dropped.
+"""The foundation's contracts: the ports are SQL-free and typed, the fakes satisfy them, and a session and a step
+result behave as documented.
 
-`tests/fake_build_repositories.py` is the in-memory world a lane builds its step tests on; this file is the
-template a lane copies: a step is a frozen `*Deps` plus a `run() -> StepResult`.
+`tests/fake_build_repositories.py` is the in-memory world step tests are built on.
 """
 import ast
 import dataclasses
 import inspect
 import os
 import typing
-from dataclasses import dataclass
-from typing import Tuple
 
 import pytest
 
-import build_composition as comp
 import build_records as r
 import build_repositories_port as ports
 import build_steps_port as steps
 import wiring
-from fake_build_repositories import (CollectingDiagnostics, FakeInputs, FakeSessionOpener, FakeState,
+from fake_build_repositories import (CollectingDiagnostics, FakeState,
                                      fake_session)
-from locations import Locations
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPOSITORIES = {n: p for n, p in ports.REPOSITORY_PORTS.items() if n != "unit_of_work"}
@@ -143,7 +138,7 @@ def test_fake_unit_of_work_counts_commits_in_the_operation_log():
     assert state.commits == 2 and state.operations[-2:] == [("commit",), ("commit",)]
 
 
-# ------------------------------------------------------------------------------ step result and the runner
+# ------------------------------------------------------------------------------ step result
 
 def test_step_result_needs_exactly_one_bracketed_headline():
     ok = steps.StepResult("s", ("  WARNING", "[s] did it", "  detail"), {"n": 1})
@@ -151,169 +146,3 @@ def test_step_result_needs_exactly_one_bracketed_headline():
     for bad in ((), ("[s] a", "[s] b"), ("[other] a",)):
         with pytest.raises(ValueError):
             steps.StepResult("s", bad, {})
-
-
-@dataclass(frozen=True)
-class ExampleDeps:
-    """A step's own dependencies: only the ports it uses, plus the values it reads. (Template for a lane.)"""
-    sources: ports.SourceRepository
-    unit_of_work: ports.UnitOfWork
-    diagnostics: steps.Diagnostics
-    locations: Locations
-
-
-class ExampleStep:
-    name = "example"
-
-    def __init__(self, deps: ExampleDeps, keys: Tuple[str, ...]):
-        self._d = deps
-        self._keys = keys
-
-    def run(self) -> steps.StepResult:
-        added = skipped = 0
-        for key in self._keys:
-            if self._d.sources.find(key) is not None:
-                self._d.diagnostics.emit(f"  WARNING -- {key} exists")
-                skipped += 1
-                continue
-            self._d.sources.add(r.NewSource(key, key, "primary"))
-            added += 1
-        self._d.unit_of_work.commit()
-        return steps.StepResult("example", (f"[example] added {added}, skipped {skipped}",), {"added": added, "skipped": skipped})
-
-
-def _locations():
-    return Locations(knowledge_db_dir="/db", private_data_dir="/data")
-
-
-def _registry(keys=("a", "b", "a")):
-    def factory(session, env):
-        deps = ExampleDeps(session.sources, session.unit_of_work, env.diagnostics, env.locations)
-        return ExampleStep(deps, keys)
-    return {"ingest/example.py": factory}
-
-
-def test_a_bound_step_runs_against_fakes_and_reports_through_its_result():
-    state = FakeState()
-    diag = CollectingDiagnostics()
-    env = steps.StepEnvironment(_locations(), FakeInputs(), diag)
-    binder = comp.PipelineBinder(_registry())
-    bound = binder.bind(fake_session(state), ["ingest/example.py"], env)
-    out = []
-    results = comp.run_pipeline(bound, out.append)
-    assert results[0].counts == {"added": 2, "skipped": 1}      # "a" repeated: the second is found, warned, skipped
-    assert out == ["[example] added 2, skipped 1"]
-    assert diag.lines == ["  WARNING -- a exists"]
-    assert state.commits == 1
-
-
-def test_warnings_are_emitted_while_the_step_runs_and_lines_after_it_returns():
-    diag = CollectingDiagnostics()
-    env = steps.StepEnvironment(_locations(), FakeInputs(), diag)
-    seen = []
-
-    class Twice:
-        name = "t"
-
-        def run(self):
-            diag.emit("  WARNING -- mid-run")
-            seen.append(list(diag.lines))
-            return steps.StepResult("t", ("[t] done",), {})
-    printed = []
-
-    def emit(line):
-        printed.append(line)
-    comp.run_pipeline([steps.BoundStep("ingest/t.py", Twice())], emit)
-    assert seen == [["  WARNING -- mid-run"]] and printed == ["[t] done"]
-    assert env.diagnostics is diag
-
-
-def test_the_binder_follows_the_given_order_and_refuses_an_unbound_step():
-    env = steps.StepEnvironment(_locations(), FakeInputs(), CollectingDiagnostics())
-    binder = comp.PipelineBinder({**_registry(), "ingest/other.py": _registry(("z",))["ingest/example.py"]})
-    session = fake_session()
-    assert [b.path for b in binder.bind(session, ["ingest/other.py", "ingest/example.py"], env)] == \
-        ["ingest/other.py", "ingest/example.py"]
-    assert binder.unbound(["ingest/example.py", "client/missing.py"]) == ["client/missing.py"]
-    with pytest.raises(comp.UnboundSteps) as e:
-        binder.bind(session, ["ingest/example.py", "client/missing.py"], env)
-    assert e.value.paths == ("client/missing.py",)
-
-
-def test_a_failing_step_is_wrapped_with_its_stage_and_stops_the_pipeline():
-    class Boom:
-        name = "boom"
-
-        def run(self):
-            raise ValueError("bad input")
-
-    class Never:
-        name = "never"
-        ran = False
-
-        def run(self):
-            Never.ran = True
-            return steps.StepResult("never", ("[never] x",), {})
-    printed = []
-    with pytest.raises(steps.StepError) as e:
-        comp.run_pipeline([steps.BoundStep("ingest/boom.py", Boom()), steps.BoundStep("ingest/never.py", Never())],
-                          printed.append)
-    assert (e.value.stage, str(e.value), type(e.value.cause)) == ("ingest/boom.py", "ingest/boom.py: bad input", ValueError)
-    assert printed == [] and Never.ran is False
-
-
-def test_a_keyboard_interrupt_is_not_a_step_failure():
-    class Stop:
-        name = "stop"
-
-        def run(self):
-            raise KeyboardInterrupt
-    with pytest.raises(KeyboardInterrupt):
-        comp.run_pipeline([steps.BoundStep("ingest/stop.py", Stop())], lambda line: None)
-
-
-def test_session_factory_opens_closes_and_closes_on_error():
-    opener = FakeSessionOpener()
-    factory = comp.BuildSessionFactory(opener)
-    with factory.open("/tmp/build.db") as session:
-        session.unit_of_work.commit()
-    with pytest.raises(RuntimeError):
-        with factory.open("/tmp/second.db"):
-            raise RuntimeError("step failed")
-    assert opener.opened == ["/tmp/build.db", "/tmp/second.db"] and opener.closed == 2
-    assert opener.state.commits == 1
-
-
-def test_error_message_shape_matches_the_build_driver_error():
-    import build
-    legacy = build.BuildError("ingest/facts.py", ValueError("x"))
-    new = steps.StepError("ingest/facts.py", ValueError("x"))
-    assert (str(legacy), legacy.stage, type(legacy.cause)) == (str(new), new.stage, type(new.cause))
-
-
-# -------------------------------------------------- results are never silently dropped (caller scan)
-
-def test_no_caller_discards_a_pipeline_result_or_a_step_result():
-    """`run_pipeline` returns the StepResults and `StepResult.lines` are what the runner prints; a caller that
-    calls it as a bare statement, or a bound step's `.run()` outside the runner, would lose the output."""
-    offenders = []
-    for folder in ("", "ingest", "client"):
-        base = os.path.join(REPO, folder)
-        for name in sorted(os.listdir(base)):
-            if not name.endswith(".py") or name in ("build_composition.py",):
-                continue
-            tree = ast.parse(open(os.path.join(base, name), encoding="utf-8").read())
-            for node in ast.walk(tree):
-                if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
-                    fn = ast.unparse(node.value.func)
-                    if fn.split(".")[-1] == "run_pipeline":
-                        offenders.append(f"{name}:{node.lineno}: result of {fn}() is discarded")
-    assert offenders == []
-
-
-def test_the_composition_runner_uses_every_result_it_gets():
-    tree = ast.parse(open(os.path.join(REPO, "build_composition.py"), encoding="utf-8").read())
-    fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "run_pipeline")
-    discarded = [n.lineno for n in ast.walk(fn) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)
-                 and ast.unparse(n.value.func).endswith(".run")]
-    assert discarded == []

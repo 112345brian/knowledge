@@ -11,10 +11,10 @@ architecture.md, the pinned lists in `tests/test_architecture.py`) is a separate
 | Concern | Owner | Where |
 | --- | --- | --- |
 | What a step decides: skip an item, validate, normalize, which subject/source/artist a name means, what to print | application and domain rules | the step itself, `identity_service`, `identity_rules`, `*_ingest_rules`, `measurement_rules`, `revisions`, `privacy`, ... |
-| What persistence is asked to do, in the knowledge base's words | ports | `build_repositories_port` (build database), `build_steps_port.VaultReader` (vault database), `inputs_port.Inputs` (files) |
+| What persistence is asked to do, in the knowledge base's words | ports | `build_repositories_port` (build database), `client/vault_reader_port` (vault database), `inputs_port.Inputs` (files) |
 | The values exchanged | plain frozen records | `build_records` (plus the model's `Subject`, `Entity`, `privacy.Rules`) |
-| SQL, files, fingerprints and the sqlite connection | infrastructure (the adapters a lane adds) | `*_store`, `local_*`, a `SessionOpener` |
-| Which adapter backs which port; one session per build; step order and binding | composition root | `build_composition` |
+| SQL, files, fingerprints and the sqlite connection | infrastructure (the adapters a lane adds) | `*_store`, `local_*`, the session adapter |
+| Which adapter backs which port; one session per build; step order and binding | composition root | `building` |
 | The ingest order, schema, build_info, printing, `BuildError`, swapping the file | pipeline driver | `build.py`, `build_rules` |
 
 The rule of thumb for a lane: if a line of the legacy step is an `if`, a loop condition, a message or a name
@@ -56,31 +56,16 @@ Adapter obligations (an adapter that breaks one fails the characterization or go
 * A document reader (`read_file`, `load_rules`, `read_log`) returns `None`/empty for an absent file and raises for
   a corrupt one, exactly like the store it delegates to.
 
-## Steps: `run() -> StepResult`
+## Step results
 
 `build_steps_port`:
 
 * `StepResult(step, lines, counts, skipped)`: `lines` are the output lines in print order, with exactly one
   `[step] ...` line; `counts` are the named tallies behind them.
 * `Diagnostics.emit(line)`: a warning raised *while the step works* goes here immediately (so a step that later
-  fails has already shown it). Everything after the step's last write is `StepResult.lines`; the runner emits
-  them after `run()` returns. Together that reproduces today's print order exactly.
-* `StepEnvironment(locations, inputs, diagnostics, vault=None)` is all a step factory gets besides the session.
-* `StepError(stage, cause)` has `build.BuildError`'s attributes and message shape; the driver maps one to the
-  other.
+  fails has already shown it). Everything after the step's last write is `StepResult.lines`.
 
-A step is a frozen `*Deps` of only the ports it uses plus a class with `run()`. The template is
-`ExampleDeps` / `ExampleStep` in `tests/test_build_contracts.py`.
-
-`build_composition`:
-
-* `BuildSessionFactory(opener).open(target)` yields a `BuildSession`; the `SessionOpener` (infrastructure, added
-  by the lane or integration owner) connects, applies the schema, sets `foreign_keys`, and closes.
-* `PipelineBinder(registry).bind(session, paths, environment)` binds `build_rules.steps_for(sources)` in that
-  order. A path with no registry entry raises `UnboundSteps` (a partial pipeline is never built silently), so a
-  lane registers its factory and the driver switches over when every step is bound.
-* `run_pipeline(bound, emit)` runs in order, emits each result's lines, wraps `Exception` as `StepError(path,
-  cause)`, and returns the results (a test fails if a caller discards them).
+The pipeline itself is `build_service` with `building.Registry`, which runs each step file's `run(con, ctx)`.
 
 ## Frozen identity operations
 

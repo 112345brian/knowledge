@@ -318,22 +318,6 @@ def fake_session(state: Optional[FakeState] = None) -> BuildSession:
                         privacy=FakePrivacy(s), entities=FakeEntities(s), unit_of_work=FakeUnitOfWork(s))
 
 
-class FakeSessionOpener:
-    """A SessionOpener (build_composition) over a FakeState; records what it was asked to open and closes."""
-    def __init__(self, state: Optional[FakeState] = None):
-        self.state = state if state is not None else FakeState()
-        self.opened: List[str] = []
-        self.closed = 0
-
-    @contextmanager
-    def open(self, target: str) -> Iterator[BuildSession]:
-        self.opened.append(target)
-        try:
-            yield fake_session(self.state)
-        finally:
-            self.closed += 1
-
-
 class FakeVault:
     """VaultReader over `tables` (table name -> list of row dicts) and `columns` (table -> column names, for the
     two column queries). Used as its own opener: `FakeVault(...).open(path)` returns itself."""
