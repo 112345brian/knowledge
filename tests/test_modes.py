@@ -572,6 +572,8 @@ def _py_files():
 # them). Anything else that wants fact rows must go through modes.py.
 FACT_READERS_ALLOWED = {
     "modes.py", "modes_store.py", "knowledge.py", "cli_common.py", "normal_db.py", "revisions.py", "revisions_store.py", "review_store.py", "privacy_store.py", "claims_store.py", "review.py",
+    # loads and saves facts for the write use cases; it is not mode filtered, so no read tool may be built on it
+    "fact_repository_store.py",
     # CLI-only audit over the full local db (like claims_store); never serves tool results
     "fixity_store.py",
     # lists the tables whose changes are audited (policy only); it names the tables but never selects from them

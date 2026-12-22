@@ -1,0 +1,23 @@
+"""Port for loading a fact and saving its next revision, wherever facts are kept: the entry files and revision log
+today, the database once it is the source of truth."""
+
+__arbor__ = {"ring": "domain_services"}
+
+from typing import List, Mapping, Optional, Protocol
+
+from clock_port import Clock
+from revisions import RevisionResult
+
+
+class FactRepository(Protocol):
+    def get(self, source_key: str) -> Optional[Mapping[str, object]]:
+        """The fact as it stands (its latest revision), or None."""
+
+    def history(self, source_key: str) -> List[Mapping[str, object]]:
+        """Every revision of the fact, oldest first; empty for an unknown key."""
+
+    def append_revision(self, source_key: str, changes: Mapping[str, object], reason: str, via: str,
+                        session_id: Optional[str] = None, expect: Optional[Mapping[str, object]] = None, *,
+                        clock: Clock) -> RevisionResult:
+        """Save the fact's next revision, all or nothing. A refusal is a result with `ok` False, never an
+        exception. `expect` is checked against the current fact under the same lock as the write."""

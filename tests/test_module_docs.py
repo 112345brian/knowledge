@@ -172,6 +172,8 @@ NOT_YET_DESCRIBED = frozenset(
     "revision_apply_service",
     "revisions",
     "revisions_port",
+    "fact_repository_port",
+    "fact_repository_store",
     "revisions_store",
     "rules_edit",
     "rules_edit_service",

@@ -265,11 +265,8 @@ def check_request(changes, reason, via, session_id, expect):
     return errors
 
 
-def _replacement_problem(key, by, by_key, records):
-    """Why `by` cannot replace `key`, judged on every fact as it stands (entries plus log)."""
-    latest = {r["source_key"]: r for _, r in records}
-    states = {k: latest.get(k) or implicit_revision(k, e["entry"], e["legacy_date"], e["file"])
-              for k, e in by_key.items()}
+def _replacement_problem(key, by, states):
+    """Why `by` cannot replace `key`, judged on every fact as it stands."""
     problem = FactState.of(states[by]).why_not_a_replacement(by)
     if problem:
         return problem
@@ -290,9 +287,18 @@ def plan_revision(source_key, changes, reason, via, session_id, expect, entries,
     validate_sequence(revisions_path, records, first, set(by_key),
                       {e["key"]: implicit_revision(e["key"], e["entry"], e["legacy_date"], e["file"])["freshness"]
                        for e in entries})
-    mine = [r for _, r in records if r["source_key"] == source_key]
-    current = mine[-1] if mine else implicit_revision(source_key, by_key[source_key]["entry"],
-                                                        by_key[source_key]["legacy_date"], by_key[source_key]["file"])
+    latest = {r["source_key"]: r for _, r in records}
+    states = {k: latest.get(k) or implicit_revision(k, e["entry"], e["legacy_date"], e["file"])
+              for k, e in by_key.items()}
+    return plan_next(source_key, changes, reason, via, session_id, expect, states, now_iso)
+
+
+def plan_next(source_key, changes, reason, via, session_id, expect, states, now_iso):
+    """The revision after `states[source_key]`, given every fact as it stands ({source_key: latest revision}), or
+    the reasons it cannot be written. Pure, and the one place that decides what may be saved."""
+    if source_key not in states:
+        return RevisionResult(False, [f"unknown source_key {source_key!r}"])
+    current = states[source_key]
     if expect:
         wrong = {k: current[k] for k, v in expect.items() if current[k] != v}
         if wrong:
@@ -310,14 +316,14 @@ def plan_revision(source_key, changes, reason, via, session_id, expect, entries,
     errs = validate_record_shape(rev)
     if rev["freshness"] == UNREVIEWED and current["freshness"] != UNREVIEWED:
         errs.append("freshness 'unreviewed' cannot be chosen by a revision; choose recheck or no-decay")
-    if not errs and rev["superseded_by"] is not None and rev["superseded_by"] not in by_key:
+    if not errs and rev["superseded_by"] is not None and rev["superseded_by"] not in states:
         errs.append(f"superseded_by {rev['superseded_by']!r} is not an existing source_key")
     if not errs:
         problem = FactState.of(current).why_not_become(FactState.of(rev), source_key)
         if problem:
             errs.append(problem)
     if not errs and rev["superseded_by"] not in (None, current["superseded_by"]):
-        problem = _replacement_problem(source_key, rev["superseded_by"], by_key, records)
+        problem = _replacement_problem(source_key, rev["superseded_by"], states)
         if problem:
             errs.append(problem)
     if not errs and parse_timestamp(rev["changed_at"]) < parse_timestamp(current["changed_at"]):

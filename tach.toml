@@ -289,6 +289,16 @@ depends_on = [
 ]
 
 [[modules]]
+path = "fact_repository_port"  # DOMAIN SERVICE: load a fact and save its next revision
+layer = "domain_services"
+depends_on = ["clock_port", "revisions"]
+
+[[modules]]
+path = "fact_repository_store"  # ADAPTERS for facts: the files, and the database that is the source of truth
+layer = "infrastructure"
+depends_on = ["build_rules", "fact_entry", "locations", "privacy", "privacy_store", "revision_apply_rules", "revisions", "revisions_store"]
+
+[[modules]]
 path = "revisions_store"  # ADAPTER for revisions: entry files, the log file and its lock, the clock, the db
 layer = "infrastructure"
 depends_on = [

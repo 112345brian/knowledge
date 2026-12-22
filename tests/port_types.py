@@ -169,3 +169,8 @@ import refresh_store  # noqa: E402
 from refresh_port import RefreshStore, ScratchBuild  # noqa: E402
 refresh_stores: RefreshStore = refresh_store.SqliteRefreshStore("")
 scratch_build: ScratchBuild = refresh.BuildScratch(None, local_buildfiles, print)
+import fact_repository_store  # noqa: E402
+import privacy_store  # noqa: E402
+from fact_repository_port import FactRepository  # noqa: E402
+file_facts: FactRepository = fact_repository_store.FileFactRepository("")
+database_facts: FactRepository = fact_repository_store.SqliteFactRepository("", privacy_store, "")
