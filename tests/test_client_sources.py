@@ -73,8 +73,8 @@ def test_schema_files_are_the_core_then_each_enabled_fragment():
 def test_the_core_schema_stands_alone_without_any_client_table():
     names = tables(core_con())
     for client_table in ("artists", "venues", "festivals", "concert_attendances", "albums", "tracks", "scrobbles", "import_sources",
-                         "artist_members", "metrics", "measurements", "fact_measurements", "exercises", "training_sets", "foods",
-                         "food_log_entries", "meal_log_entries", "muscles", "muscle_volume_weekly"):
+                         "artist_members", "metrics", "measurements", "fact_measurements", "fact_metric_links", "exercises", "training_sets",
+                         "foods", "food_log_entries", "meal_log_entries", "muscles", "muscle_volume_weekly"):
         assert client_table not in names, client_table
     assert {"facts", "sources", "subjects", "claims", "claim_facts", "fact_revisions", "entities"} <= names
 
@@ -91,7 +91,7 @@ def test_each_fragment_applies_on_the_core_alone_and_together_they_are_the_old_s
         added |= tables(con) - tables(core_con())
     everything = sqlite3.connect(":memory:")
     everything.executescript(full_schema())
-    assert tables(everything) == tables(core_con()) | added and len(added) == 19
+    assert tables(everything) == tables(core_con()) | added and len(added) == 20
 
 
 def test_the_report_counts_only_tables_the_build_made():
@@ -117,7 +117,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from pipeline_world import run_pipeline  # noqa: E402
 
 MUSIC_TABLES = {"artists", "venues", "festivals", "concert_attendances", "albums", "tracks", "scrobbles", "import_sources", "artist_members"}
-MEASUREMENT_TABLES = {"metrics", "measurements", "fact_measurements", "exercises", "training_sets", "foods", "food_log_entries",
+MEASUREMENT_TABLES = {"metrics", "measurements", "fact_measurements", "fact_metric_links", "exercises", "training_sets", "foods", "food_log_entries",
                       "meal_log_entries", "muscles", "muscle_volume_weekly"}
 
 

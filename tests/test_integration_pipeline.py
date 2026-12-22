@@ -35,7 +35,7 @@ T0 = "2026-10-01T00:00:00+00:00"
 
 MUSIC_TABLES = {"artists", "venues", "festivals", "concert_attendances", "albums", "tracks", "scrobbles",
                 "import_sources", "artist_members"}
-MEASUREMENT_TABLES = {"metrics", "measurements", "fact_measurements", "exercises", "training_sets", "foods",
+MEASUREMENT_TABLES = {"metrics", "measurements", "fact_measurements", "fact_metric_links", "exercises", "training_sets", "foods",
                       "food_log_entries", "meal_log_entries", "muscles", "muscle_volume_weekly"}
 
 

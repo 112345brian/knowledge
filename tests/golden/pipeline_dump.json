@@ -184,7 +184,7 @@
    [
     1,
     "2026-10-01T00:00:00+00:00",
-    4,
+    5,
     "<ENV>",
     "<ENV>",
     null,
@@ -4270,6 +4270,18 @@
     5,
     "Club",
     "Town"
+   ]
+  ]
+ },
+ "fact_metric_links": {
+  "columns": [
+   "fact_id",
+   "metric_key"
+  ],
+  "rows": [
+   [
+    2,
+    "weight_lb"
    ]
   ]
  }

@@ -19,7 +19,7 @@ import privacy  # noqa: E402
 import local_buildfiles
 
 M = leak_test.MARKERS
-NON_FACT_TABLES = ["claims", "claim_facts", "vault_files", "metrics", "measurements", "fact_measurements", "exercises",
+NON_FACT_TABLES = ["claims", "claim_facts", "vault_files", "metrics", "measurements", "fact_measurements", "fact_metric_links", "exercises",
                    "training_sets", "foods", "food_log_entries", "meal_log_entries", "muscles", "muscle_volume_weekly",
                    "import_sources", "artists", "artist_members", "venues", "festivals", "concert_attendances",
                    "albums", "tracks", "scrobbles"]

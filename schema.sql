@@ -15,7 +15,7 @@ PRAGMA foreign_keys = ON;
 
 -- Schema version (#47): bump this whenever a table, column, constraint, view or trigger below changes.
 -- The build records it in build_info; tests/test_build_info.py fails when the schema changed without a bump.
-PRAGMA user_version = 4;
+PRAGMA user_version = 5;
 
 -- Which inputs and code produced this db (#47); written by the build, see build_info.py. input_key is a stable
 -- name, never a path.

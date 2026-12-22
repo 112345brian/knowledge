@@ -42,6 +42,14 @@ CREATE INDEX idx_measurements_subject ON measurements(subject_id);
 
 CREATE INDEX idx_measurements_is_personal ON measurements(is_personal);
 
+-- Which metric a fact cites, stated by the fact itself. fact_measurements (one row per reading) is derived from it,
+-- so the link survives the readings being replaced.
+CREATE TABLE fact_metric_links (
+    fact_id         INTEGER NOT NULL REFERENCES facts(id) ON DELETE CASCADE,
+    metric_key      TEXT NOT NULL,
+    PRIMARY KEY (fact_id, metric_key)
+);
+
 CREATE TABLE fact_measurements (
     fact_id         INTEGER NOT NULL REFERENCES facts(id) ON DELETE CASCADE,
     measurement_id  INTEGER NOT NULL REFERENCES measurements(id) ON DELETE CASCADE,

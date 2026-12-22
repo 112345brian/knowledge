@@ -13,7 +13,13 @@ from typing import List, Mapping, Sequence, Tuple
 from build_rules import LIVE_APPLICATION_ID
 
 OLDEST_SUPPORTED = 4    # the schema version when the first database could be migrated
-MIGRATIONS: Mapping[int, Sequence[str]] = {}
+MIGRATIONS: Mapping[int, Sequence[str]] = {
+    5: ("""CREATE TABLE fact_metric_links (
+    fact_id         INTEGER NOT NULL REFERENCES facts(id) ON DELETE CASCADE,
+    metric_key      TEXT NOT NULL,
+    PRIMARY KEY (fact_id, metric_key)
+)""",),
+}
 
 
 class MigrationError(Exception):

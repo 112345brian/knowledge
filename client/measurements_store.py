@@ -99,6 +99,7 @@ class SqliteFactMeasurementLinks:
         return FactId(row[0]) if row else None
 
     def link_measurements(self, fact_id: FactId, metric_key: str) -> int:
+        self._con.execute("INSERT OR IGNORE INTO fact_metric_links (fact_id, metric_key) VALUES (?, ?)", (fact_id, metric_key))
         return self._con.execute(
             """INSERT INTO fact_measurements (fact_id, measurement_id)
                SELECT ?, m.id FROM measurements m JOIN metrics mt ON mt.id = m.metric_id WHERE mt.key = ?""",

@@ -28,8 +28,8 @@ import local_buildfiles
 
 # Bump rule: when this fails, schema.sql or a client/*.sql fragment changed. Bump `PRAGMA user_version` in schema.sql, then update BOTH
 # constants below (the version and the fingerprint the failure message prints).
-EXPECTED_SCHEMA_VERSION = 4
-EXPECTED_SCHEMA_FINGERPRINT = '84db0e9dd5daa5e0'
+EXPECTED_SCHEMA_VERSION = 5
+EXPECTED_SCHEMA_FINGERPRINT = '46d8f8ce471658ec'
 
 
 def schema_text():

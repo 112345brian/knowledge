@@ -144,3 +144,17 @@ def test_the_link_step_with_no_items_commits_and_links_nothing(rich, monkeypatch
     monkeypatch.setattr(step.facts, "load_items", lambda ctx: [])
     step.run(con, object())
     assert con.execute("SELECT COUNT(*) FROM fact_measurements").fetchone()[0] == 0
+
+
+def test_the_cited_metric_is_stored_so_the_links_can_be_derived_again(rich, monkeypatch):
+    """The fact files are going away: what a fact cites must be in the database, not only the rows derived from it."""
+    from client import link_fact_measurements as step
+    con = _linked_db(rich)
+    items = [{"_source_key": "p-1", "measurement_metric_link": "weight_lb"},
+             {"_source_key": "p-1", "measurement_metric_link": "weight_lb"},
+             {"_source_key": "p-1", "measurement_metric_link": "no_such_metric"}]
+    monkeypatch.setattr(step.facts, "load_items", lambda ctx: items[:1])
+    step.run(con, object())
+    monkeypatch.setattr(step.facts, "load_items", lambda ctx: items[2:])   # a metric with no readings yet
+    step.run(con, object())
+    assert [r[0] for r in con.execute("SELECT metric_key FROM fact_metric_links ORDER BY metric_key")] == ["no_such_metric", "weight_lb"]

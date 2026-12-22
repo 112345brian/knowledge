@@ -15,15 +15,15 @@ AFTER_SUBJECTS = "ingest/seed_subject_hierarchy.py"
 
 _MUSIC_TABLES = ("artists", "artist_members", "venues", "festivals", "concert_attendances", "albums", "tracks",
                  "import_sources", "scrobbles")
-_MEASUREMENT_TABLES = ("metrics", "measurements", "fact_measurements", "exercises", "training_sets", "foods",
-                       "food_log_entries", "meal_log_entries", "muscles", "muscle_volume_weekly")
+_MEASUREMENT_TABLES = ("metrics", "measurements", "fact_measurements", "fact_metric_links", "exercises",
+                       "training_sets", "foods", "food_log_entries", "meal_log_entries", "muscles", "muscle_volume_weekly")
 _MUSIC_REPORT_AFTER = dict(zip(
     _MUSIC_TABLES,
     ("muscle_volume_weekly", "artists", "artist_members", "venues", "festivals", "concert_attendances",
      "albums", "tracks", "import_sources")))
 _MEASUREMENT_REPORT_AFTER = dict(zip(
     _MEASUREMENT_TABLES,
-    ("publishers", "metrics", "fact_revisions", "fact_measurements", "exercises", "training_sets", "foods",
+    ("publishers", "metrics", "fact_revisions", "fact_measurements", "fact_metric_links", "exercises", "training_sets", "foods",
      "food_log_entries", "meal_log_entries", "muscles")))
 
 # Shared by the three music sources: declared in each, applied once.
