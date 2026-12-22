@@ -9,7 +9,9 @@ the step owns the transaction.
 
 __arbor__ = {"ring": "infrastructure"}
 
-from typing import List, Optional, Sequence
+import sqlite3
+from contextlib import closing
+from typing import Dict, List, Optional, Sequence
 
 import build_records as r
 import entities_store
@@ -20,6 +22,12 @@ def read_file(path: str) -> Optional[Sequence[entity_rules.Entity]]:
     """entities.json as values, None when the file is absent; a bad file raises `entity_rules.EntitiesError`."""
     found = entities_store.read_file(path)
     return None if found is None else [entity_rules.Entity.from_dict(e) for e in found]
+
+
+_FACT_TEXT = """SELECT f.id, f.statement, f.notes, f.trust_rationale, f.recheck_rationale, f.source_quote, f.applies_to,
+                (SELECT group_concat(COALESCE(fs.locator, '') || ' ' || COALESCE(fs.quote, ''), char(10))
+                 FROM fact_sources fs WHERE fs.fact_id = f.id)
+         FROM facts f"""
 
 
 class SqliteEntityRepository:
@@ -45,10 +53,7 @@ class SqliteEntityRepository:
     def fact_texts(self) -> List[r.FactText]:
         """Every fact's free text (the set the privacy resolver scans), in fact id order, as of this call."""
         rows = self._con.execute(
-            """SELECT f.id, f.statement, f.notes, f.trust_rationale, f.recheck_rationale, f.source_quote, f.applies_to,
-                      (SELECT group_concat(COALESCE(fs.locator, '') || ' ' || COALESCE(fs.quote, ''), char(10))
-                       FROM fact_sources fs WHERE fs.fact_id = f.id)
-               FROM facts f ORDER BY f.id""").fetchall()
+            _FACT_TEXT + " ORDER BY f.id").fetchall()
         return [r.FactText(r.FactId(fact_id), tuple(texts)) for fact_id, *texts in rows]
 
     def link_fact(self, fact_id: r.FactId, entity_row_id: r.EntityRowId) -> None:
@@ -57,3 +62,31 @@ class SqliteEntityRepository:
     def fact_visibility(self, fact_id: r.FactId) -> Optional[str]:
         row = self._con.execute("SELECT visibility FROM facts WHERE id = ?", (fact_id,)).fetchone()
         return None if row is None else row[0]
+
+
+class SqliteFactLinks:
+    """`fact_repository_port.FactEntityLinks` over the database at `path`, with the entities that database holds."""
+
+    def __init__(self, path):
+        self._path = path
+
+    def fact_text(self, source_key: str) -> r.FactText:
+        with closing(sqlite3.connect(self._path)) as con:
+            fact_id, *texts = con.execute(_FACT_TEXT + " WHERE f.source_key = ?", (source_key,)).fetchone()
+        return r.FactText(r.FactId(fact_id), tuple(texts))
+
+    def entities(self) -> List[entity_rules.Entity]:
+        with closing(sqlite3.connect(self._path)) as con:
+            aliases: Dict[int, List[str]] = {}
+            for entity_id, alias in con.execute("SELECT entity_id, alias FROM entity_aliases ORDER BY alias"):
+                aliases.setdefault(entity_id, []).append(alias)
+            return [entity_rules.Entity(key, name, kind, tuple(aliases.get(row_id, ())), bool(private))
+                    for row_id, key, name, kind, private in con.execute(
+                        "SELECT id, entity_key, canonical_name, type, private FROM entities ORDER BY entity_key")]
+
+    def replace_links(self, fact_id: r.FactId, entity_keys: Sequence[str]) -> None:
+        with closing(sqlite3.connect(self._path)) as con, con:
+            con.execute("PRAGMA foreign_keys = ON")
+            con.execute("DELETE FROM fact_entities WHERE fact_id = ?", (fact_id,))
+            con.executemany("INSERT INTO fact_entities (fact_id, entity_id) "
+                            "SELECT ?, id FROM entities WHERE entity_key = ?", [(fact_id, key) for key in entity_keys])

@@ -291,7 +291,17 @@ depends_on = [
 [[modules]]
 path = "fact_repository_port"  # DOMAIN SERVICE: load a fact and save its next revision
 layer = "domain_services"
-depends_on = ["clock_port", "revisions"]
+depends_on = ["build_records", "clock_port", "entity_rules", "revisions"]
+
+[[modules]]
+path = "database_revision_service"  # APPLICATION SERVICE: save a revision to the live database, relink, rebuild the normal db
+layer = "application"
+depends_on = ["build_port", "build_rules", "entity_link_rules", "fact_repository_port"]
+
+[[modules]]
+path = "database_facts"  # COMPOSITION ROOT: binds database_revision_service; holds the rebuild lock
+layer = "composition"
+depends_on = ["database_revision_service", "entity_repository_store", "fact_repository_store", "local_buildfiles", "locks", "normal_outputs", "privacy_store", "wiring"]
 
 [[modules]]
 path = "fact_repository_store"  # ADAPTERS for facts: the files, and the database that is the source of truth
@@ -526,7 +536,7 @@ depends_on = ["export_store", "migration_rules", "migration_service", "restore_t
 [[modules]]
 path = "cli_snapshot"   # CLI: knowledge.py db snapshot|snapshots|restore|restore-tables
 layer = "cli"
-depends_on = ["build_rules", "refresh_rules", "cli_export", "export_rules", "migration_rules", "snapshot_rules"]
+depends_on = ["build_rules", "privacy", "refresh_rules", "cli_export", "export_rules", "migration_rules", "snapshot_rules"]
 
 [[modules]]
 path = "audit_rules"    # DOMAIN SERVICE: audit and append-only trigger SQL for the live database (pure)
@@ -935,7 +945,7 @@ depends_on = ["build_port", "build_rules", "clock_port", "privacy_rules_port", "
 [[modules]]
 path = "refresh_store"    # INFRASTRUCTURE: the live and scratch databases side by side
 layer = "infrastructure"
-depends_on = ["privacy_store"]
+depends_on = ["privacy_store", "refresh_rules"]
 
 [[modules]]
 path = "refresh"          # COMPOSITION ROOT: binds refresh_service; holds the rebuild lock

@@ -38,6 +38,11 @@ def _log(table, parents=()):
     return TableSpec(table, "mirror", refs=parents + (("source_id", "sources"),), scope="source_id")
 
 
+def _plays(table, key, refs):
+    """A music event table: the input's rows are all of it, whatever path the input was read from."""
+    return TableSpec(table, "mirror", key, refs, moves=("import_source_id",))
+
+
 def _imported(table, key, refs=(), **extra):
     return TableSpec(table, "insert", key, refs, **extra)
 
@@ -49,13 +54,12 @@ _MUSIC_REFRESH = (
     TableSpec("artist_members", "mirror", refs=(("artist_id", "artists"), ("member_id", "artists"))),
     _imported("venues", ("name", "city_state")),
     _imported("festivals", ("name",)),
-    TableSpec("concert_attendances", "mirror", scope="import_source_id",
-              refs=(("artist_id", "artists"), ("supporting_for_artist_id", "artists"), ("venue_id", "venues"),
-                    ("festival_id", "festivals"), _BY_IMPORT)),
-    TableSpec("albums", "mirror", ("rym_id",), (("artist_id", "artists"), _BY_IMPORT), scope="import_source_id"),
+    _plays("concert_attendances", (),
+           (("artist_id", "artists"), ("supporting_for_artist_id", "artists"), ("venue_id", "venues"),
+            ("festival_id", "festivals"), _BY_IMPORT)),
+    _plays("albums", ("rym_id",), (("artist_id", "artists"), _BY_IMPORT)),
     _imported("tracks", ("artist_id", "title", "album"), (("artist_id", "artists"),)),
-    TableSpec("scrobbles", "mirror", ("track_id", "played_at"), (("track_id", "tracks"), _BY_IMPORT),
-              scope="import_source_id"),
+    _plays("scrobbles", ("track_id", "played_at"), (("track_id", "tracks"), _BY_IMPORT)),
 )
 _MEASUREMENT_REFRESH = (
     TableSpec("metrics", "upsert", ("key",)),

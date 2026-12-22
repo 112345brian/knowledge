@@ -8,7 +8,7 @@ rebuild knowledge-normal.db, removing it if that fails. The caller holds the reb
 
 __arbor__ = {"ring": "application"}
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Dict, Sequence, Tuple
 
 import refresh_rules as rules
@@ -47,21 +47,47 @@ class RefreshResult:
     snapshot: str
 
 
+def _subject_names(session: RefreshSession) -> Dict[int, list]:
+    """Scratch subject id -> its aliases in the scratch build."""
+    names: Dict[int, list] = {}
+    for row in session.scratch_rows("subject_aliases"):
+        names.setdefault(row["subject_id"], []).append(row["alias"])
+    return names
+
+
 def _merge(session: RefreshSession, specs: Sequence[rules.TableSpec], allow_large_delete: bool) -> Tuple[TableChange, ...]:
     present = set(session.tables())
     ids: Dict[str, Dict] = {}
     changes = []
+    hierarchy = {"subjects", "subject_aliases"} <= present and rules.has_hierarchy(
+        session.scratch_rows("subjects"), session.scratch_rows("subject_aliases"))
     for spec in specs:
         if spec.table not in present:
             continue
+        if not hierarchy and spec.table == "subjects":
+            spec = replace(spec, policy="insert")
+        if not hierarchy and spec.table == "subject_aliases":
+            continue
         staged = rules.translate(spec, session.scratch_rows(spec.table), ids)
         aliases = session.aliases(spec.aliases) if spec.aliases else {}
-        plan = rules.plan_table(spec, session.live_rows(spec.table), staged, aliases)
+        former = _subject_names(session) if spec.aliases and hierarchy else {}
+        owners = [live_id for column, parent in spec.refs if column == spec.owner for live_id in ids[parent].values()]
+        plan = rules.plan_table(spec, session.live_rows(spec.table), staged, aliases, former, owners)
         if plan.large_delete and not allow_large_delete:
             raise rules.RefreshError(f"{spec.table}: {len(plan.deletes)} of {plan.in_scope} rows would be removed; "
                                      "check the input, or pass --allow-large-delete")
+        if spec.table == "subject_aliases":
+            _refuse_alias_of_a_subject(session, plan)
         for row in plan.deletes:
             session.delete(spec.table, row["_rowid"])
+        if spec.table == "subjects" and hierarchy:
+            _free_names(session, plan)
+        own_changes = []
+        if spec.self_refs and spec.policy != "insert":
+            # refs that will change are cleared first, so no half-updated row breaks a constraint between columns
+            known = {**plan.matched, **{row["id"]: ("new", row["id"]) for row in plan.inserts if "id" in row}}
+            for row, changed in rules.self_ref_changes(spec, plan, known):
+                session.update(spec.table, row["_rowid"], {c: None for c in changed})
         for row, changed in plan.updates:
             session.update(spec.table, row["_rowid"], changed)
         matched = dict(plan.matched)
@@ -71,14 +97,37 @@ def _merge(session: RefreshSession, specs: Sequence[rules.TableSpec], allow_larg
             if "id" in row:
                 matched[row["id"]] = new_id
             added.append((new_id, row))
+        if spec.self_refs:
+            own_changes = rules.self_ref_changes(spec, plan, matched)
+            for row, changed in own_changes:
+                session.update(spec.table, row["_rowid"], changed)
         for new_id, row in added:           # refs within the table, now that every row has its id
             own = {c: matched[row[c]] for c in spec.self_refs if row.get(c) is not None}
             if own:
                 session.update(spec.table, new_id, own)
         ids[spec.table] = matched
-        if plan.inserts or plan.updates or plan.deletes:
-            changes.append(TableChange(spec.table, len(plan.inserts), len(plan.updates), len(plan.deletes)))
+        changed_rows = {row["_rowid"] for row, _ in (*plan.updates, *own_changes)}
+        if plan.inserts or changed_rows or plan.deletes:
+            changes.append(TableChange(spec.table, len(plan.inserts), len(changed_rows), len(plan.deletes)))
     return tuple(changes)
+
+
+def _free_names(session: RefreshSession, plan: rules.TablePlan) -> None:
+    """Drop the live aliases that are about to be subjects of their own (the schema refuses both at once)."""
+    new = {row["name"] for row in plan.inserts}
+    for row in session.live_rows("subject_aliases"):
+        if row["alias"] in new:
+            session.delete("subject_aliases", row["_rowid"])
+
+
+def _refuse_alias_of_a_subject(session: RefreshSession, plan: rules.TablePlan) -> None:
+    """Two live subjects merged into one in subjects.json: the facts of the dropped one would keep their subject, so
+    nothing is changed rather than leaving them outside the other's privacy."""
+    names = {row["name"] for row in session.live_rows("subjects")}
+    for row in plan.inserts:
+        if row["alias"] in names:
+            raise rules.RefreshError(f"subjects.json makes {row['alias']!r} an alias, but the database still has a "
+                                     "subject of that name; a refresh cannot merge two subjects")
 
 
 def refresh(deps: RefreshDeps, specs: Sequence[rules.TableSpec], derivations: Sequence[str],

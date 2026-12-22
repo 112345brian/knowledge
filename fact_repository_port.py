@@ -3,9 +3,11 @@ today, the database once it is the source of truth."""
 
 __arbor__ = {"ring": "domain_services"}
 
-from typing import List, Mapping, Optional, Protocol
+from typing import List, Mapping, Optional, Protocol, Sequence
 
+from build_records import FactId, FactText
 from clock_port import Clock
+from entity_rules import Entity
 from revisions import RevisionResult
 
 
@@ -21,6 +23,16 @@ class FactRepository(Protocol):
                         clock: Clock) -> RevisionResult:
         """Save the fact's next revision, all or nothing. A refusal is a result with `ok` False, never an
         exception. `expect` is checked against the current fact under the same lock as the write."""
+
+
+class FactEntityLinks(Protocol):
+    """The entity links of one fact in a database that is the source of truth."""
+    def fact_text(self, source_key: str) -> FactText: ...
+
+    def entities(self) -> Sequence[Entity]: ...
+
+    def replace_links(self, fact_id: FactId, entity_keys: Sequence[str]) -> None:
+        """The fact's links become exactly these entities, all or nothing."""
 
 
 class FactRepositories(Protocol):

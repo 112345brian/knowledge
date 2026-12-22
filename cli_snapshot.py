@@ -15,6 +15,7 @@ from typing import List, Optional
 import typer
 
 import migration_rules
+import privacy
 import snapshot_rules
 import export_rules
 import refresh_rules
@@ -93,7 +94,8 @@ def cmd_refresh(ctx: typer.Context, allow_large_delete: bool = typer.Option(
     """Bring the imported tables of the live database up to date with the input files."""
     try:
         result = ctx.obj.db_refresh().refresh_database(allow_large_delete)
-    except (refresh_rules.RefreshError, snapshot_rules.SnapshotError, BuildError, OSError) as e:
+    except (refresh_rules.RefreshError, privacy.PrivacyRulesError, snapshot_rules.SnapshotError, BuildError,
+            OSError) as e:
         fail(str(e))
     for change in result.changes:
         print(f"  {change.table}: +{change.added} ~{change.changed} -{change.removed}")

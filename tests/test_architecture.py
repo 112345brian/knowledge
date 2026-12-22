@@ -716,7 +716,7 @@ def test_use_case_list_is_pinned_and_matches_the_ports_test():
                       "measurements_service",
                       "music_service", "artist_identity_service",
                       "normal_db_service",
-                      "build_service", "docs_service", "autobuild_service", "migration_service", "refresh_service"}   # build_service is a client source's use case in the pipeline ring
+                      "build_service", "docs_service", "autobuild_service", "migration_service", "refresh_service", "database_revision_service"}   # build_service is a client source's use case in the pipeline ring
 
 
 def _architecture_roles():
@@ -745,7 +745,7 @@ def test_architecture_map_classifies_every_module_and_matches_the_contracts():
     assert {n for n, r in roles.items() if r == "pipeline rules"} == PIPELINE_RULES
     assert {n for n, r in roles.items() if r == "model"} == MODEL
     assert {n for n, r in roles.items() if r in ("application service", "pipeline use case")} == services
-    assert {n for n, r in roles.items() if r == "composition root"} == {"review", "lifecycle", "add_fact", "facts_batch", "migrate_memory", "rules_edit", "entities", "subjects", "queries", "scripts", "mcp", "container", "building", "normal_outputs", "music_ingest", "fact_ingest", "client_bootstrap", "bootstrap", "docs", "db_export", "db_snapshot", "autobuild", "refresh"}
+    assert {n for n, r in roles.items() if r == "composition root"} == {"review", "lifecycle", "add_fact", "facts_batch", "migrate_memory", "rules_edit", "entities", "subjects", "queries", "scripts", "mcp", "container", "building", "normal_outputs", "music_ingest", "fact_ingest", "client_bootstrap", "bootstrap", "docs", "db_export", "db_snapshot", "autobuild", "refresh", "database_facts"}
     driving = {m.split(".", 1)[1] for m in contracts["driving-adapters-no-infrastructure"]["source_modules"]}
     assert driving <= {n for n, r in roles.items() if r == "driving adapter"}
     allowed = {"model", "domain service", "application service", "infrastructure", "composition root", "composition helper", "pipeline rules",

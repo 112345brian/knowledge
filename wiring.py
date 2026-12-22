@@ -38,7 +38,7 @@ from refresh_port import RefreshStore, ScratchBuild
 from build_repositories_port import EntityRepository
 from entity_queries_port import EntityQueries
 from fact_reads_port import FactReads
-from fact_repository_port import FactRepositories
+from fact_repository_port import FactEntityLinks, FactRepositories, FactRepository
 from build_repositories_port import SourceRepository, UnitOfWork
 from fact_ingest_port import FactRevisionWriter, FactStore, Identity, PrivacyFloor
 from facts_file_port import FactsFile
@@ -88,7 +88,7 @@ def bind_all(service, deps: Any, names: Union[Iterable[str], Mapping[str, str]],
 # The core's ports. A client source's ports are not listed here (the core does not know the client): its composition
 # root passes them as `ports=` to `bind_all`/`verify`/`conformance_problems`.
 PORT_PROTOCOLS = {
-    "git": PrivateGit, "revisions": Revisions, "fact_repositories": FactRepositories, "rules": Rules, "reads": ReviewReads, "reviews": Reviews,
+    "git": PrivateGit, "revisions": Revisions, "fact_repositories": FactRepositories, "repository": FactRepository, "entity_links": FactEntityLinks, "rules": Rules, "reads": ReviewReads, "reviews": Reviews,
     "lifecycle_reads": LifecycleReads, "facts_file": FactsFile, "clock": Clock, "ids": Ids,
     "memory": MemoryFiles, "add_fact": AddFact, "fact_reads": FactReads, "runner": ScriptRunner,
     "entity_files": EntityFiles, "entity_reader": EntityFileReader, "entity_migration": EntityMigration,

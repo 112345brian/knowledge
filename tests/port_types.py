@@ -171,7 +171,8 @@ refresh_stores: RefreshStore = refresh_store.SqliteRefreshStore("")
 scratch_build: ScratchBuild = refresh.BuildScratch(None, local_buildfiles, print)
 import fact_repository_store  # noqa: E402
 import privacy_store  # noqa: E402
-from fact_repository_port import FactRepositories, FactRepository  # noqa: E402
+from fact_repository_port import FactEntityLinks, FactRepositories, FactRepository  # noqa: E402
 file_facts: FactRepository = fact_repository_store.FileFactRepository("")
 file_fact_repositories: FactRepositories = fact_repository_store.FileFactRepositories()
 database_facts: FactRepository = fact_repository_store.SqliteFactRepository("", privacy_store, "")
+database_links: FactEntityLinks = entity_repository_store.SqliteFactLinks("")

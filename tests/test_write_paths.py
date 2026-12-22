@@ -31,6 +31,7 @@ WRITERS = {
     "migrate_memory_service.py": {"commit_private_change"},
     "lifecycle_service.py": {"append_revision", "commit_private_change"},
     "fact_repository_store.py": {"append_revision"},     # the files adapter of FactRepository, delegating
+    "database_revision_service.py": {"append_revision"}, # writes the live database, not the private files
     "review_service.py": {"append_revision", "commit_private_change"},
     "rules_edit_service.py": {"save_rules", "commit_private_change"},
     "entities_service.py": {"edit_file"},

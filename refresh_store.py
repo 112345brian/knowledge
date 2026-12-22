@@ -7,6 +7,7 @@ import contextlib
 import sqlite3
 
 import privacy_store
+from refresh_rules import RefreshError
 
 
 def _rows(con, table, with_rowid):
@@ -83,10 +84,12 @@ class SqliteRefreshStore:
             live.execute("BEGIN IMMEDIATE")
             try:
                 yield _Session(live, scratch)
-            except BaseException:
+                live.execute("COMMIT")
+            except BaseException as e:
                 live.execute("ROLLBACK")
+                if isinstance(e, sqlite3.IntegrityError):      # a row the schema will not take: say so, change nothing
+                    raise RefreshError(f"the merge would break the database ({e}); nothing was changed") from e
                 raise
-            live.execute("COMMIT")
         finally:
             live.close()
             scratch.close()

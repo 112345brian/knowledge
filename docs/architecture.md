@@ -173,6 +173,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `building` | composition | composition root | Composition root of the database rebuild: binds `build_service` to its adapters and owns the session factory and the step registry. |
 | `client_bootstrap` | composition | composition root | Composition: the one place the base looks for the client's registration, and the only place that does. |
 | `container` | composition | composition root | The composition root of the whole application: one object that wires every use case for one `Locations` and one `Clock`. |
+| `database_facts` | composition | composition root | Composition root for the facts of the database that is the source of truth: binds database_revision_service to the SQLite adapters. |
 | `db_export` | composition | composition root | Composition root (tach layer `composition`) for exporting the database to text files and importing them into a new database. |
 | `db_snapshot` | composition | composition root | Composition root (tach layer `composition`) for database snapshots and the in-place restore of chosen tables. |
 | `docs` | composition | composition root | Composition root for checking and rebuilding the generated documentation regions. |
@@ -238,6 +239,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `add_fact_service` | application | application service | Append one ad hoc fact: the use case. |
 | `autobuild_service` | application | application service | The background rebuild, an application service (tach layer `application`): wait until the data has been quiet, rebuild once, and go again… |
 | `build_service` | application | application service | Rebuild the knowledge database: the use case behind `build.py` and `knowledge build`. |
+| `database_revision_service` | application | application service | Saving a fact's next revision to the database that is the source of truth, with what has to follow: the use case. |
 | `docs_service` | application | application service | Keep the generated regions of README.md and docs/\*.md in step with the code: `build` rewrites them, `check` reports drift. |
 | `entities_service` | application | application service | Entity command use cases. |
 | `entity_link_service` | application | application service | Link facts to the entities they mention in a built database (#42), and prove no private mention is public. |
