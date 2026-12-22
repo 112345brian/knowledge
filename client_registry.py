@@ -17,6 +17,8 @@ __arbor__ = {"ring": "domain_services"}
 from dataclasses import dataclass
 from typing import Dict, Iterable, List, Mapping, Optional, Protocol, Sequence, Tuple
 
+from refresh_rules import TableSpec
+
 
 @dataclass(frozen=True)
 class Step:
@@ -57,6 +59,8 @@ class ClientSource:
     leak_rows: Tuple[Tuple[str, tuple], ...] = ()   # (sql, params) the leak self-test seeds into a full db
     tools: Tuple[Tool, ...] = ()
     personal_fact_keys: Tuple[str, ...] = ()  # fact-file metadata whose presence makes the heuristic flag personal
+    refresh: Tuple[TableSpec, ...] = ()        # how a refresh merges this source's tables, parents first
+    derivations: Tuple[str, ...] = ()          # SQL that rebuilds links derived from curated data, after a merge
 
 
 class ClientRegistry:
@@ -287,6 +291,17 @@ class ClientRegistry:
         """Client-owned fact metadata keys that contribute to the core personal-topic heuristic."""
         return tuple(dict.fromkeys(key for src in self._sources.values() for key in src.personal_fact_keys))
 
+    def refresh_specs(self, enabled) -> Tuple[TableSpec, ...]:
+        """Each enabled source's table specs in registration order, a shared table once."""
+        out: Dict[str, TableSpec] = {}
+        for src in self._enabled(enabled):
+            for spec in src.refresh:
+                out.setdefault(spec.table, spec)
+        return tuple(out.values())
+
+    def refresh_derivations(self, enabled) -> Tuple[str, ...]:
+        return tuple(dict.fromkeys(sql for src in self._enabled(enabled) for sql in src.derivations))
+
     def tools(self) -> List[Tool]:
         out: List[Tool] = []
         for src in self._sources.values():
@@ -315,3 +330,5 @@ class ClientSources(Protocol):
     def schema_files(self, enabled) -> List[str]: ...
     def report_tables(self, existing: Iterable[str], core_tables: Sequence[str]) -> List[str]: ...
     def personal_fact_keys(self) -> Tuple[str, ...]: ...
+    def refresh_specs(self, enabled) -> Tuple[TableSpec, ...]: ...
+    def refresh_derivations(self, enabled) -> Tuple[str, ...]: ...

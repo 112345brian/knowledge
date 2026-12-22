@@ -126,6 +126,12 @@ Apply schema migrations to a database that is the source of truth, after a snaps
 - `--db DB`: Database (default: the configured one).
 - `--snapshot-dir SNAPSHOT_DIR`: Snapshot directory (default: snapshots/ beside the database).
 
+### `db refresh`
+
+Merge the input files into a database that is the source of truth, after a snapshot.
+
+- `--allow-large-delete`: Allow a merge that removes most of an input's rows.
+
 ### `db restore`
 
 Copy a snapshot to a NEW database file. Never overwrites.

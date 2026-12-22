@@ -34,6 +34,7 @@ from export_port import ExportFiles, ExportReads, ExportScope, ImportTarget, Not
 from snapshot_port import SchemaMigrations, Snapshots, TableRestore
 from entity_files_port import EntityFileReader, EntityFiles
 from entity_migration_port import EntityMigration
+from refresh_port import RefreshStore, ScratchBuild
 from build_repositories_port import EntityRepository
 from entity_queries_port import EntityQueries
 from fact_reads_port import FactReads
@@ -98,7 +99,7 @@ PORT_PROTOCOLS = {
     "floor_rows": FloorRows, "entities": EntityRepository,
     "clients": ClientSources, "files": BuildFiles, "source": NormalSource, "sink": NormalSink, "leak_scan": LeakScan,
     "sessions": SessionFactory, "steps": StepRegistry, "provenance": ProvenanceReader,
-    "outputs": BuildOutputs,
+    "outputs": BuildOutputs, "refresh_store": RefreshStore, "scratch": ScratchBuild,
     "export_reads": ExportReads, "export_files": ExportFiles, "import_target": ImportTarget,
     "export_scope": ExportScope, "snapshots": Snapshots, "table_restore": TableRestore, "snapshot_reads": ExportReads, "notes_source": NotesFiles, "notes_target": NotesFiles,
     "docs_files": DocsFiles, "world": AutobuildWorld, "builder": Builder, "migrations": SchemaMigrations, "capture": FactCapture, "lookup": FactLookup, "session": Session, "source_pages": SourcePages,

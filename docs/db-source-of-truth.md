@@ -3,7 +3,8 @@
 Status: **going ahead; the switch is not built.** The owner chose the recommended option for all four decisions in
 "Decisions to settle" ((a) db first with a one-way export, (b) importer + verifier, (c) the revision-log/privacy model
 as proposed, (d) local live db plus snapshots), and on 2026-12-22 chose to go ahead after an outside review. Export,
-import, snapshots and restore are built; the files are still the source of truth. "Gaps to close" below amends the
+import, snapshots, restore, schema migrations and the refresh of imported tables are built; the files are still the
+source of truth. "Gaps to close" below amends the
 increments.
 
 ## Today
@@ -224,6 +225,11 @@ These amend increments 3-5 above; where they differ, this section wins.
 **Increment 3 (importers)**
 - Not "upsert" everywhere: several imported tables (measurements, training sets, food and meal logs, concerts) have no
   natural key. Choose per table: upsert on a real key, or replace one input's rows in one transaction.
+  **Built:** `knowledge.py db refresh` builds the files into a scratch database with the ordinary importers, then merges
+  only the imported tables into the live one in one transaction after a snapshot (`refresh_rules` holds the policy per
+  table; curated tables have none). Sources and vault files are updated and never removed, so a vanished one stays
+  without being marked. A source whose rows ALL vanish from an input keeps its old rows, because an input that yields
+  nothing removes nothing. Autobuild does not run it yet; that belongs to the switch.
 - Never delete or `INSERT OR REPLACE` a row curated data points to (`sources`, `vault_files`, `measurements`): the
   cascade erases citations and links. Mark a vanished row instead. A source row that changed is updated or reported,
   never silently ignored.

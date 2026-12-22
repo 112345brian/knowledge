@@ -17,6 +17,8 @@ import typer
 import migration_rules
 import snapshot_rules
 import export_rules
+import refresh_rules
+from build_rules import BuildError
 from cli_export import DB_HELP, fail
 
 SNAP_DIR_HELP = "Snapshot directory (default: snapshots/ beside the database)."
@@ -86,9 +88,26 @@ def cmd_migrate(ctx: typer.Context, db: Optional[str] = typer.Option(None, "--db
         print(f"migrated from schema version {result.before} to {result.after}; snapshot: {result.snapshot}")
 
 
+def cmd_refresh(ctx: typer.Context, allow_large_delete: bool = typer.Option(
+        False, "--allow-large-delete", help="Allow a merge that removes most of an input's rows.")):
+    """Bring the imported tables of the live database up to date with the input files."""
+    try:
+        result = ctx.obj.db_refresh().refresh_database(allow_large_delete)
+    except (refresh_rules.RefreshError, snapshot_rules.SnapshotError, BuildError, OSError) as e:
+        fail(str(e))
+    for change in result.changes:
+        print(f"  {change.table}: +{change.added} ~{change.changed} -{change.removed}")
+    if not result.changes:
+        print("imported data already up to date")
+    if result.raised_private:
+        print(f"raised to private: {result.raised_private} fact(s)")
+    print(f"snapshot: {result.snapshot}")
+
+
 def register(db_app: typer.Typer) -> None:
     """Add the snapshot commands to the `db` group."""
     db_app.command("migrate", help="Apply schema migrations to a database that is the source of truth, after a snapshot.")(cmd_migrate)
+    db_app.command("refresh", help="Merge the input files into a database that is the source of truth, after a snapshot.")(cmd_refresh)
     db_app.command("snapshot", help="Take a verified snapshot of the database and keep only the newest ones.")(cmd_snapshot)
     db_app.command("snapshots", help="List the snapshots, newest first.")(cmd_snapshots)
     db_app.command("restore", help="Copy a snapshot to a NEW database file. Never overwrites.")(cmd_restore)

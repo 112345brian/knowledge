@@ -164,3 +164,8 @@ identity: Identity = fact_ingest.BuildIdentity(None, None, local_inputs)
 inputs: Inputs = local_inputs
 reviews: Reviews = review.compose(None, None)
 script_runner_port: ScriptRunner = script_runner
+import refresh  # noqa: E402
+import refresh_store  # noqa: E402
+from refresh_port import RefreshStore, ScratchBuild  # noqa: E402
+refresh_stores: RefreshStore = refresh_store.SqliteRefreshStore("")
+scratch_build: ScratchBuild = refresh.BuildScratch(None, local_buildfiles, print)

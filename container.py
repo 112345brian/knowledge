@@ -26,7 +26,11 @@ import migrate_memory
 import paths
 import mcp_moded_store
 import modes
+import client_bootstrap
+import local_buildfiles
+import normal_outputs
 import queries
+import refresh
 import review
 import rules_edit
 import scripts
@@ -163,6 +167,11 @@ class Container:
     def build_sessions(self):
         """The session factory of the rebuild: the one place a build database is opened, with the step context."""
         return building.compose_sessions(self.locations, inputs=self.inputs)
+
+    def db_refresh(self, emit=lambda line: None):
+        """Refresh the live database's imported tables from the input files (`refresh.compose`)."""
+        outputs = normal_outputs.NormalOutputs(local_buildfiles, self.locations)
+        return refresh.compose(self.locations, self.clock, self.build_use_case(outputs), client_bootstrap.registry(), emit)
 
     def build_use_case(self, outputs, files=None):
         """The rebuild use case (`build_service`): `rebuild(emit)`, `check(emit)`, `build_database(path, sources, emit)`.

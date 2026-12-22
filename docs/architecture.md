@@ -184,6 +184,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `migrate_memory` | composition | composition root | Import Claude Code memory files as private, pending facts (issue #29). |
 | `normal_outputs` | composition | composition root | What follows a build, composed: the table report and knowledge-normal.db, built and leak-tested. |
 | `queries` | composition | composition root | Composition root for the read side: binds `queries_service` to the real read adapter (`fact_reads_store`). |
+| `refresh` | composition | composition root | Composition root of the refresh: binds refresh_service to the SQLite adapters, the ordinary build (for the scratch database) and the… |
 | `review` | composition | composition root | Review of pending facts (#6): list the queue, approve or reject items. |
 | `rules_edit` | composition | composition root | Editing and reading the privacy rules file (#31): the facade (composition root) that binds the use case in `rules_edit_service` to the… |
 | `scripts` | composition | composition root | Composition root for the script-backed commands: binds `scripts_service` to `script_runner`. |
@@ -222,6 +223,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `privacy_store` | infrastructure | infrastructure | Adapter for the privacy rules (driven side of the privacy domain). |
 | `private_edit_store` | infrastructure | infrastructure | The shared edit-and-commit flow for hand-curated JSON files in knowledge-private (#43, #42). |
 | `private_git` | infrastructure | infrastructure | Commit every mutation of the knowledge-private JSON files, so git is a reliable backup and safety net for them (issue #10). |
+| `refresh_store` | infrastructure | infrastructure | SQLite adapter of the refresh ports: the live database and a scratch build side by side. |
 | `review_store` | infrastructure | infrastructure | Adapter for review (#6): the reads behind the review queue. |
 | `revisions_store` | infrastructure | infrastructure | Adapter for the fact revision log (#30): the entry files, the log file and its lock, the clock and the db. |
 | `script_runner` | infrastructure | infrastructure | Starts the standalone scripts (build.py and the client tools) as child processes: the adapter behind `script_runner_port`. |
@@ -250,6 +252,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `normal_db_service` | application | application service | Building the normal-tier database and checking it for leaks: the use case. |
 | `privacy_floor_service` | application | application service | Apply the CURRENT privacy rules to every fact and subject of a built database (the privacy floor, #31). |
 | `queries_service` | application | application service | The read side as an application service: look facts, subjects, history, audits and build info up through the `FactReads` port. |
+| `refresh_service` | application | application service | Bringing the imported tables of the live (source of truth) database up to date with the input files: the use case. |
 | `restore_tables_service` | application | application service | Replace chosen tables inside an existing database from a snapshot or an export folder. |
 | `review_service` | application | application service | Review of pending facts (#6): list the queue, approve or reject items. |
 | `revision_apply_service` | application | application service | Apply the revision log to a built database, then re-assert the privacy floor (#30, #31). |
@@ -308,6 +311,8 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `privacy_rules_port` | domain_services | domain service | Port for reading and editing the persisted privacy rules (the CLI services' side). |
 | `private_git_port` | domain_services | domain service | Application boundary for Git operations on the private data repository. |
 | `quote_check_rules` | domain_services | domain service | Whether a quote appears word for word in its source (domain: pure, no input or output). |
+| `refresh_port` | domain_services | domain service | Ports of the refresh: the merge session over the live and scratch databases, and the scratch build itself. |
+| `refresh_rules` | domain_services | domain service | Merging a freshly built database into the one that is the source of truth: the rules. |
 | `review_reads_port` | domain_services | domain service | Read port for the pending review queue and current fact states. |
 | `review_rules` | domain_services | domain service | Review of pending facts (#6), the rules: result types and the pure decisions behind the queue. |
 | `reviews_port` | domain_services | domain service | Port exposing review operations to lifecycle use cases. |
