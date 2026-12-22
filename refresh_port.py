@@ -2,7 +2,7 @@
 
 __arbor__ = {"ring": "domain_services"}
 
-from typing import Any, ContextManager, Dict, List, Mapping, Protocol, Sequence
+from typing import Any, ContextManager, Dict, List, Mapping, Protocol, Sequence, Set
 
 import privacy
 
@@ -18,6 +18,8 @@ class RefreshSession(Protocol):
     def scratch_rows(self, table: str) -> List[Dict[str, Any]]:
         """Rows of the scratch build, without `_rowid`."""
     def aliases(self, spec_aliases: str) -> Mapping[str, Any]: ...
+    def subjects_with_facts(self) -> Set[int]:
+        """Ids of the live subjects any fact is filed under."""
     def insert(self, table: str, row: Mapping[str, Any]) -> Any:
         """Insert `row` without its id; return the new id (rowid)."""
     def update(self, table: str, rowid: Any, changes: Mapping[str, Any]) -> None: ...

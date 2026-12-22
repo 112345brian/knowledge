@@ -45,7 +45,8 @@ class SqliteSubjects:
     def set_hierarchy(self, subject_id: r.SubjectId, parent_id: Optional[r.SubjectId], relation: str,
                       description: Optional[str], deprecated: bool) -> None:
         self._con.execute(
-            "UPDATE subjects SET parent_id = ?, parent_relation = ?, description = ?, deprecated = ? WHERE id = ?",
+            "UPDATE subjects SET parent_id = ?, parent_relation = ?, description = ?, deprecated = ?, listed = 1 "
+            "WHERE id = ?",
             (parent_id, relation, description, 1 if deprecated else 0, subject_id))
 
     def set_replacement(self, subject_id: r.SubjectId, replaced_by_id: r.SubjectId) -> None:

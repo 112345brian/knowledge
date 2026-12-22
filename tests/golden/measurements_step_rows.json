@@ -1504,7 +1504,8 @@
    null,
    "broader",
    0,
-   null
+   null,
+   0
   ],
   [
    2,
@@ -1515,7 +1516,8 @@
    null,
    "broader",
    0,
-   null
+   null,
+   0
   ],
   [
    3,
@@ -1526,7 +1528,8 @@
    null,
    "broader",
    0,
-   null
+   null,
+   0
   ]
  ],
  "training_sets": [

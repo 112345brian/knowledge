@@ -15,7 +15,7 @@ PRAGMA foreign_keys = ON;
 
 -- Schema version (#47): bump this whenever a table, column, constraint, view or trigger below changes.
 -- The build records it in build_info; tests/test_build_info.py fails when the schema changed without a bump.
-PRAGMA user_version = 5;
+PRAGMA user_version = 6;
 
 -- Which inputs and code produced this db (#47); written by the build, see build_info.py. input_key is a stable
 -- name, never a path.
@@ -63,6 +63,9 @@ CREATE TABLE subjects (
     parent_relation        TEXT NOT NULL DEFAULT 'broader' CHECK (parent_relation IN ('broader','part-of','subtype-of','member-of')),
     deprecated             INTEGER NOT NULL DEFAULT 0 CHECK (deprecated IN (0,1)),
     replaced_by_subject_id INTEGER REFERENCES subjects(id),
+    -- 1 when subjects.json lists the subject (0: it exists only because facts or measurements name it). `db refresh`
+    -- refuses to lose a listed subject that still has facts.
+    listed                 INTEGER NOT NULL DEFAULT 0 CHECK (listed IN (0,1)),
     CHECK (replaced_by_subject_id IS NULL OR deprecated = 1),
     CHECK (replaced_by_subject_id IS NULL OR replaced_by_subject_id <> id)
 );

@@ -114,11 +114,19 @@ def _key(spec: TableSpec, row: Row) -> Tuple:
     return ("key", tuple(v.casefold() if c in spec.fold and isinstance(v, str) else v for c, v in zip(spec.key, values)))
 
 
-def has_hierarchy(subjects: Sequence[Row], aliases: Sequence[Row]) -> bool:
-    """Whether the scratch build says anything about how subjects relate. Without subjects.json it does not, and a
-    refresh must then leave the live hierarchy (which privacy inherits through) alone."""
-    return bool(aliases) or any(row.get("parent_id") is not None or row.get("description")
-                                or row.get("deprecated") for row in subjects)
+def has_hierarchy(subjects: Sequence[Row]) -> bool:
+    """Whether the scratch build read a subjects.json that lists anything. If not, a refresh must leave the live
+    hierarchy (which privacy inherits through) alone."""
+    return any(row.get("listed") for row in subjects)
+
+
+def vanished_subjects(plan: "TablePlan", live: Sequence[Row], with_facts: set, aliases: set) -> List[str]:
+    """Names of the live subjects that subjects.json listed, that have facts, and that it no longer lists: renamed
+    without the old name as an alias, or removed. A name now in `aliases` is not one (that is a merge)."""
+    kept = {found["id"] for row, found in plan.pairs if row.get("listed")}
+    return sorted(row["name"] for row in live
+                  if row.get("listed") and row["id"] in with_facts and row["id"] not in kept
+                  and row["name"] not in aliases)
 
 
 def _match(spec: TableSpec, live: Sequence[Row], staged: Sequence[Row], aliases: Mapping[str, Any],

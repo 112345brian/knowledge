@@ -59,8 +59,7 @@ def _merge(session: RefreshSession, specs: Sequence[rules.TableSpec], allow_larg
     present = set(session.tables())
     ids: Dict[str, Dict] = {}
     changes = []
-    hierarchy = {"subjects", "subject_aliases"} <= present and rules.has_hierarchy(
-        session.scratch_rows("subjects"), session.scratch_rows("subject_aliases"))
+    hierarchy = {"subjects", "subject_aliases"} <= present and rules.has_hierarchy(session.scratch_rows("subjects"))
     for spec in specs:
         if spec.table not in present:
             continue
@@ -72,7 +71,10 @@ def _merge(session: RefreshSession, specs: Sequence[rules.TableSpec], allow_larg
         aliases = session.aliases(spec.aliases) if spec.aliases else {}
         former = _subject_names(session) if spec.aliases and hierarchy else {}
         owners = [live_id for column, parent in spec.refs if column == spec.owner for live_id in ids[parent].values()]
-        plan = rules.plan_table(spec, session.live_rows(spec.table), staged, aliases, former, owners)
+        live = session.live_rows(spec.table)
+        plan = rules.plan_table(spec, live, staged, aliases, former, owners)
+        if spec.table == "subjects" and hierarchy:
+            _refuse_vanished_subjects(session, plan, live)
         if plan.large_delete and not allow_large_delete:
             raise rules.RefreshError(f"{spec.table}: {len(plan.deletes)} of {plan.in_scope} rows would be removed; "
                                      "check the input, or pass --allow-large-delete")
@@ -110,6 +112,15 @@ def _merge(session: RefreshSession, specs: Sequence[rules.TableSpec], allow_larg
         if plan.inserts or changed_rows or plan.deletes:
             changes.append(TableChange(spec.table, len(plan.inserts), len(changed_rows), len(plan.deletes)))
     return tuple(changes)
+
+
+def _refuse_vanished_subjects(session: RefreshSession, plan: rules.TablePlan, live) -> None:
+    now_aliases = {row["alias"] for row in session.scratch_rows("subject_aliases")}
+    gone = rules.vanished_subjects(plan, live, session.subjects_with_facts(), now_aliases)
+    if gone:
+        names = ", ".join(map(repr, gone))
+        raise rules.RefreshError(f"subjects.json no longer lists {names}, which still has facts; add the old name as "
+                                 "an alias of the new one, or restore its entry. Nothing was changed")
 
 
 def _free_names(session: RefreshSession, plan: rules.TablePlan) -> None:

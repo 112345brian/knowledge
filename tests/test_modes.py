@@ -620,6 +620,8 @@ FACT_READERS_ALLOWED = {
     "build_rules.py",
     # Client bootstrap declares table names and report order only; it reads no fact rows.
     "bootstrap.py",
+    # the refresh asks only which subject ids have facts; it serves nothing
+    "refresh_store.py",
 }
 FACT_TABLE_RE = re.compile(
     r"\b(?:FROM|JOIN|INTO|UPDATE)\s+(?:facts|fact_revisions|claim_facts)\b"

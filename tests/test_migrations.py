@@ -124,3 +124,19 @@ def test_a_missing_database_is_refused_and_not_created(tmp_path):
     with pytest.raises(rules.MigrationError, match="no database"):
         migrate(tmp_path, {})
     assert not os.path.exists(tmp_path / "k.db")
+
+
+def test_a_version_5_database_gains_subjects_listed_as_not_listed(tmp_path):
+    """Nothing recorded it before; the next refresh sets it from subjects.json."""
+    path = str(tmp_path / "k.db")
+    make_db(path, script=read(BASELINE))
+    steps = {5: rules.MIGRATIONS[5]}
+    migrate(tmp_path, steps)
+    con = sqlite3.connect(path)
+    con.execute("INSERT INTO subjects (name) VALUES ('old')")
+    con.commit()
+    con.close()
+    assert migrate(tmp_path, rules.MIGRATIONS).before == 5
+    con = sqlite3.connect(path)
+    assert con.execute("SELECT listed FROM subjects WHERE name = 'old'").fetchone() == (0,)
+    con.close()
