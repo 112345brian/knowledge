@@ -50,6 +50,7 @@ import mcp
 import source_page_store
 import queries
 import build
+import normal_outputs
 import client_registry
 import build_info_store
 import docs_store
@@ -137,7 +138,7 @@ provenance: ProvenanceReader = build_info_store.BuildProvenance(None, "", privat
 build_session: BuildSession = building.Session(local_buildfiles, "", None, None, client_registry.ClientRegistry(()))
 build_sessions: SessionFactory = building.Sessions(local_buildfiles, "", None, client_registry.ClientRegistry(()))
 build_steps: StepRegistry = building.Registry(local_buildfiles, "")
-build_outputs: BuildOutputs = build.NormalOutputs(local_buildfiles, None)
+build_outputs: BuildOutputs = normal_outputs.NormalOutputs(local_buildfiles, None)
 docs_files: DocsFiles = docs_store.RepoDocs()
 export_reads: ExportReads = export_store.SqliteExportReads("")
 export_files: ExportFiles = export_store.DirExportFiles("")

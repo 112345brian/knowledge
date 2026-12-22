@@ -374,7 +374,7 @@ def test_normal_failure_exits_nonzero_but_keeps_the_main_build(hooked, monkeypat
 
     def boom(*a, **k):
         raise normal_db.NormalDbError("kaboom")
-    monkeypatch.setattr(normal_db, "build_normal_atomic", boom)
+    monkeypatch.setattr(importlib.import_module("normal_db_service"), "build_normal_atomic", boom)
     with pytest.raises(SystemExit) as ei:
         run_main(hooked)
     assert ei.value.code not in (0, None)

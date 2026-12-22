@@ -576,18 +576,21 @@ layer = "infrastructure"
 depends_on = []
 
 [[modules]]
+path = "normal_outputs"  # COMPOSITION ROOT: the table report and knowledge-normal.db after a write
+layer = "composition"
+depends_on = ["build_port", "build_rules", "client_bootstrap", "leak_scan_store", "normal_db_service", "normal_db_store", "normal_rules", "privacy_store", "wiring"]
+
+[[modules]]
 path = "normal_db"      # ENTRY POINT (and script): binds normal_db_service to the SQLite adapters for knowledge-normal.db
 layer = "pipeline"
 depends_on = [
+    "normal_outputs",
     "leak_rules",
-    "leak_scan_store",
     "normal_db_service",
-    "normal_db_store",
     "normal_rules",
     "privacy_store",
     "paths",
     "local_buildfiles",
-    "wiring",
 ]
 
 [[modules]]
@@ -1259,13 +1262,10 @@ depends_on = [
 path = "build"
 layer = "pipeline"
 depends_on = [
+    "normal_outputs",
     "build_rules",
-    "build_port",
-    "client_bootstrap",
     "container",
-    "normal_db",
     "paths",
-    "privacy_store",
     "clock",
     "local_buildfiles",
     "locks",

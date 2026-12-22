@@ -182,6 +182,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `lifecycle` | composition | composition root | Fact lifecycle (#8, #23): supersede, retract and set-visibility, each one appended revision. |
 | `mcp` | composition | composition root | Composition root for the MCP use case: binds `mcp_service` to the single-fact use case (`add_fact`) and the read side (`queries`), and… |
 | `migrate_memory` | composition | composition root | Import Claude Code memory files as private, pending facts (issue #29). |
+| `normal_outputs` | composition | composition root | What follows a build, composed: the table report and knowledge-normal.db, built and leak-tested. |
 | `queries` | composition | composition root | Composition root for the read side: binds `queries_service` to the real read adapter (`fact_reads_store`). |
 | `review` | composition | composition root | Review of pending facts (#6): list the queue, approve or reject items. |
 | `rules_edit` | composition | composition root | Editing and reading the privacy rules file (#31): the facade (composition root) that binds the use case in `rules_edit_service` to the… |

@@ -34,6 +34,7 @@ NOT_YET_DESCRIBED = frozenset(
     "build_rules",
     "build_steps_port",
     "building",
+    "normal_outputs",
     "claims_audit",
     "claims_rules",
     "claims_store",

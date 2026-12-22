@@ -53,19 +53,11 @@ __arbor__ = {"ring": "pipeline"}
 
 import sys
 
-import leak_scan_store
 import normal_db_service
-import normal_db_store
-import wiring
-from normal_db_service import NormalDbDeps
+from normal_outputs import deps_for
 from leak_rules import format_leaks  # noqa: F401  (the public API)
 from normal_rules import (FACT_COLS, FTS_TABLES, NORMAL_DB_NAME, NormalDbError, REVISION_COLS, SOURCE_COLS, SOURCE_EDITION,  # noqa: F401  (the public API)
                           TABLES, VIEWS, format_counts)
-
-
-def deps_for(files):
-    """The service's dependencies for these `files` (a BuildFiles) and the SQLite adapters, verified."""
-    return wiring.verify(NormalDbDeps(files=files, source=normal_db_store, sink=normal_db_store, leak_scan=leak_scan_store))
 
 
 def build_normal_db(files, full_path, target_path, rules):
