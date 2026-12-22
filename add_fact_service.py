@@ -65,8 +65,7 @@ def resolve_privacy(deps, fact, data_path, db_path):
         known |= deps.facts_file.file_subjects(data_path)
     return privacy.resolve_visibility(fact.subject, fact.statement, fact.visibility,
                                       rules.with_context(parents=parents, known_subjects=known),
-                                      extra_text=(fact.notes, fact.trust_rationale, fact.recheck_rationale,
-                                                  fact.source_quote, fact.source_locator, fact.applies_to, fact.auto_approval))
+                                      extra_text=privacy.free_text(vars(fact)))
 
 
 def canonicalize_subject(deps, fact, data_path):

@@ -122,11 +122,13 @@ def floor_resolution(ctx, key, cur):
     if isinstance(loaded, str):
         return loaded
     rules, parents = loaded
-    subject = ctx["entries"][key]["entry"].get("subject")
+    entry = ctx["entries"][key]["entry"]
+    subject = entry.get("subject")
     known = set(parents) | {e["entry"].get("subject") for e in ctx["entries"].values()
                             if isinstance(e["entry"].get("subject"), str)}
-    return privacy.check(subject, cur["statement"], rules.with_context(parents=parents, known_subjects=known),
-                         requested="normal")
+    return privacy.resolve_visibility(subject, cur["statement"], "normal",
+                                      rules.with_context(parents=parents, known_subjects=known),
+                                      extra_text=privacy.free_text({**entry, **cur}))
 
 
 def gated(decide, states, key, ctx, expect_status):
@@ -207,12 +209,11 @@ def validate_edit(changes):
 def privacy_floor_note(current, changes, subject, rules):
     """For an edit that touches text the keyword rules scan: (changes, note). If the fact as it will
     stand trips a privacy rule while stored non-private, the revision also raises visibility."""
-    if not any(k in changes for k in ("statement", "notes", "trust_rationale")):
+    if not any(k in changes for k in ("statement",) + privacy.TEXT_FIELDS):
         return changes, None
     merged = {**current, **changes}
     res = privacy.resolve_visibility(subject, merged["statement"], current["visibility"], rules,
-                                     extra_text=(merged.get("notes"), merged.get("trust_rationale"),
-                                                 merged.get("recheck_rationale"), merged.get("applies_to")))
+                                     extra_text=privacy.free_text(merged))
     if res.visibility == "private" and current["visibility"] != "private":
         return {**changes, "visibility": "private"}, f"visibility raised to private: {res.explain()}"
     return changes, None

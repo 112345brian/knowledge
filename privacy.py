@@ -197,6 +197,16 @@ def subject_is_private(subject, rules):
     return cyclic or any(rules.subject_tags.get(n) == "private" for n in chain)
 
 
+# Every free-text field of a fact besides its statement. All are stored, and searchable or served somewhere.
+TEXT_FIELDS = ("notes", "trust_rationale", "recheck_rationale", "source_quote", "source_locator", "applies_to",
+               "auto_approval")
+
+
+def free_text(record):
+    """`resolve_visibility`'s `extra_text` for a fact held as a mapping (an entry, a revision, a row)."""
+    return tuple(record.get(name) for name in TEXT_FIELDS)
+
+
 def resolve_visibility(subject, statement, requested, rules, extra_text=None) -> Resolution:
     """Pure. The stored visibility and which rules raised it. `requested` must be 'private' or
     'normal' (anything else is a ValueError: a caller bug must not be guessed at). The result is

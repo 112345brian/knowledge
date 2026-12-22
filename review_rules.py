@@ -56,9 +56,9 @@ def pending_keys(states, entries_order):
     return [k for k in entries_order if FactState.of(states[k]).is_pending]
 
 
-def visibility_basis(subject, statement, visibility, rules):
+def visibility_basis(subject, statement, visibility, rules, extra_text=()):
     """Which rule is behind a stored visibility, as one line."""
-    res = privacy.check(subject, statement, rules, requested="normal")
+    res = privacy.resolve_visibility(subject, statement, "normal", rules, extra_text=extra_text)
     if res.visibility == "private":
         return "private by rule: " + "; ".join(str(r) for r in res.raised_by)
     if visibility == "private":
@@ -105,5 +105,6 @@ def overlay_pending(row, cur, rules):
         fact.update(trust_rationale=None, recheck_by=None, notes=None)
     key = row["source_key"]
     fact["ref"] = str(key if key else row["id"])
-    fact["basis"] = visibility_basis(row["subject"], fact["statement"], fact["visibility"], rules)
+    fact["basis"] = visibility_basis(row["subject"], fact["statement"], fact["visibility"], rules,
+                                     privacy.free_text({**(cur or {}), **fact}))
     return fact

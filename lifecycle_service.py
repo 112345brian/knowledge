@@ -283,7 +283,7 @@ def edit_fact(deps, ref, reason, statement=None, trust_level=None, trust_rationa
     def adjust(key, current, ch):
         # Any edit to text the keyword rules scan (statement, notes, rationales) re-runs them on the
         # fact as it will stand, so adding a listed name in `notes` raises visibility like a new statement.
-        if not any(k in ch for k in ("statement", "notes", "trust_rationale")):
+        if not any(k in ch for k in ("statement",) + privacy.TEXT_FIELDS):
             return ch, None
         subject = deps.lifecycle_reads.subjects(deps.locations.data_dir if data_dir is None else data_dir).get(key)
         rules = deps.reviews.rules_with_db_context(data_dir, db)
