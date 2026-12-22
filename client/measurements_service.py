@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, Iterable, Mapping, Optional, Protocol, Sequence
 
 import build_records as r
+from identity_service import SubjectIdentity
 from build_repositories_port import SourceRepository, UnitOfWork
 from client import measurement_rules
 from client import measurements_records as mr
@@ -26,8 +27,9 @@ MEAL_LOG_NUTRIENTS = ("calories_kcal", "fat_g", "saturated_fat_g", "carbs_g", "f
 
 
 class SubjectDirectory(Protocol):
-    """The two members of `build_repositories_port.SubjectRepository` the load calls."""
+    """The members of `build_repositories_port.SubjectRepository` the load calls."""
     def find_by_name(self, name: str) -> Optional[r.SubjectId]: ...
+    def find_by_alias(self, alias: str) -> Optional[r.SubjectId]: ...
     def add(self, name: str, domain: Optional[str] = None) -> r.SubjectId: ...
 
 
@@ -58,7 +60,7 @@ class _Run:
     def __init__(self, deps: MeasurementsDeps, snapshot_date: str):
         self.repository = deps.measurements
         self.sources = deps.sources
-        self.subject_directory = deps.subjects
+        self.subject_identity = SubjectIdentity(deps.subjects)
         self.snapshot_date = snapshot_date
         self.subjects: Dict[str, r.SubjectId] = {}
         self.metrics: Dict[str, mr.MetricId] = {}
@@ -68,8 +70,7 @@ class _Run:
 
     def subject_id(self, name: str) -> r.SubjectId:
         if name not in self.subjects:
-            found = self.subject_directory.find_by_name(name)
-            self.subjects[name] = found if found is not None else self.subject_directory.add(name)
+            self.subjects[name] = self.subject_identity.resolve(name, via_aliases=True)
         return self.subjects[name]
 
     def metric_id(self, key: str, unit: str) -> mr.MetricId:
