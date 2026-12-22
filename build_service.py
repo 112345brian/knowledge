@@ -75,6 +75,7 @@ def build_database(deps, target_path, sources=None, emit: Emit = _quiet) -> Tupl
     if missing:
         raise BuildError("config", "client source(s) enabled without their input file: " +
                          ", ".join(f"{src} needs {name.lower()}" for src, name in missing) + " (set it under [client_inputs] in the config file)")
+    _refuse_if_migrated(deps.files, target_path)
     deps.files.remove_if_exists(target_path)
     try:
         session = deps.sessions.open(target_path)

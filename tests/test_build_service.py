@@ -254,6 +254,16 @@ def test_a_migrated_database_is_refused_before_anything_is_built(monkeypatch):
     assert files.fs == {"/db/knowledge.db": b"the source of truth"}
 
 
+def test_building_straight_onto_a_migrated_database_is_refused_and_leaves_it(monkeypatch):
+    files = FakeFiles({"/db/x": b"the source of truth"})
+    monkeypatch.setattr(files, "marks", {"/db/x": build_rules.LIVE_APPLICATION_ID}, raising=False)
+    deps, files, calls = make(files)
+    with pytest.raises(BuildError) as ei:
+        build_service.build_database(deps, "/db/x")
+    assert ei.value.stage == "migrated" and ei.value.stage in build_rules.STAGES and calls == []
+    assert files.fs == {"/db/x": b"the source of truth"}
+
+
 def test_check_builds_nothing_that_exists_and_cleans_its_temp_file():
     files = FakeFiles({"/db/knowledge.db": b"previous"})
     deps, files, calls = make(files)

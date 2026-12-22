@@ -37,7 +37,7 @@ class NormalBuildError(BuildError):
 
 
 # The stages that are not a step file: where in the build a BuildError can come from besides the steps.
-STAGES = ("config", "open", "schema", "build_info", "finalize", "backup", "publish")
+STAGES = ("config", "open", "schema", "build_info", "finalize", "backup", "publish", "migrated")
 
 # Every core build step in run order. Paths are relative to the repo root. Client sources add their own steps
 # after one of these (or after each other) through `client_registry`; nothing here names one.
