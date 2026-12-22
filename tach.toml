@@ -1238,6 +1238,7 @@ depends_on = [
     "privacy_store",
     "clock",
     "local_buildfiles",
+    "locks",
 ]
 
 [[modules]]

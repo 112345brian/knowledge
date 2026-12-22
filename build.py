@@ -23,6 +23,7 @@ __arbor__ = {"ring": "pipeline"}
 import sys
 
 import build_rules
+import locks
 import normal_db
 import privacy_store
 from build_port import NormalBuild
@@ -76,6 +77,12 @@ def build(target_path, locations, clock, files, sources=None):
     compose(locations, clock, files).build_database(target_path, sources, print)
 
 
+def rebuild_lock_path(locations):
+    """The lock every rebuild of `locations`' database holds, so two never run at once (a check build, which
+    touches nothing live, takes none)."""
+    return locks.lock_path(locations.db_path)
+
+
 def main(locations=None, argv=None, clock=None, files=None, app=None):
     """Entry point. `locations` is read from the private checkout (paths.load()) and `clock` from the environment
     (KNOWLEDGE_FROZEN_NOW, else the system clock) unless the caller gives them; `app` is a composed build use case
@@ -92,8 +99,11 @@ def main(locations=None, argv=None, clock=None, files=None, app=None):
     try:
         if "--check" in argv:
             app.check(print)
-        else:
+        elif locations is None:
             app.rebuild(print)
+        else:
+            with locks.file_lock(rebuild_lock_path(locations)):    # a second rebuild waits for the first
+                app.rebuild(print)
     except NormalBuildError as e:
         if e.published:
             print(f"error: knowledge.db was rebuilt, but the normal-only DB failed: {e.cause}; "

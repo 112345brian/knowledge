@@ -568,3 +568,43 @@ def test_callers_of_the_rebuild_handle_a_normal_failure_separately_from_a_build_
         if calls and "NormalBuildError" not in text:
             offenders.append(name)
     assert offenders == []
+
+
+# ------------------------------------------------------------------ one rebuild at a time
+
+class _RecordingApp:
+    def __init__(self, events):
+        self.events = events
+
+    def rebuild(self, emit):
+        self.events.append("rebuild")
+
+    def check(self, emit):
+        self.events.append("check")
+
+
+def test_a_rebuild_waits_for_one_already_running(tmp_path):
+    import threading
+    import time
+    import locks
+    from types import SimpleNamespace
+    locations = SimpleNamespace(db_path=str(tmp_path / "knowledge.db"))
+    events = []
+    with locks.file_lock(build.rebuild_lock_path(locations)):
+        worker = threading.Thread(target=build.main, kwargs=dict(locations=locations, argv=[], app=_RecordingApp(events)))
+        worker.start()
+        time.sleep(0.3)
+        assert events == []            # still waiting for the other rebuild
+        events.append("other rebuild done")
+    worker.join(5)
+    assert events == ["other rebuild done", "rebuild"]
+
+
+def test_a_check_build_takes_no_lock(tmp_path):
+    import locks
+    from types import SimpleNamespace
+    locations = SimpleNamespace(db_path=str(tmp_path / "knowledge.db"))
+    events = []
+    with locks.file_lock(build.rebuild_lock_path(locations)):
+        build.main(locations=locations, argv=["--check"], app=_RecordingApp(events))   # would hang if it waited
+    assert events == ["check"]
