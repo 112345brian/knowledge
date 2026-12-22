@@ -60,6 +60,7 @@ import review_rules
 import revisions
 from lifecycle_rules import (CHANGED_OUTCOMES, LifecycleResult, OUTCOMES, ReviseResult,  # noqa: F401  (re-exported by the facade)
                              fail as _fail, gated as _gated, validate_edit as _validate_edit)
+from fact_repository_port import FactRepositories
 from lifecycle_reads_port import LifecycleReads
 from private_git_port import PrivateGit
 from reviews_port import Reviews
@@ -73,6 +74,7 @@ class LifecycleDeps:
     """Everything this service reaches the world through; the composition root supplies each one."""
     git: PrivateGit
     revisions: Revisions
+    fact_repositories: FactRepositories
     reviews: Reviews
     lifecycle_reads: LifecycleReads
     clock: Clock
@@ -134,9 +136,10 @@ def _run(deps, verb, ref, by_ref, reason, via, session_id, data_dir, commit, all
             result.errors.append(str(e))
             return result
 
+    facts = deps.fact_repositories.in_data_dir(data_dir)
     for attempt in (1, 2):
         _, changes, expect, outcome = plan
-        res = deps.revisions.append_revision(key, changes, reason, via, session_id, data_dir=data_dir, expect=expect, clock=deps.clock)
+        res = facts.append_revision(key, changes, reason, via, session_id, expect=expect, clock=deps.clock)
         if res.ok:
             result.outcome, result.revision = outcome, res.revision
             break
@@ -244,7 +247,8 @@ def _revise(deps, ref, changes, reason, via, session_id, data_dir, commit, allow
             return _fail(ref, str(e), source_key=key)
 
     expect = {"status": expect_status or current["status"], **{k: current[k] for k in changes}}
-    res = deps.revisions.append_revision(key, changes, reason, via, session_id, data_dir=data_dir, expect=expect, clock=deps.clock)
+    facts = deps.fact_repositories.in_data_dir(data_dir)
+    res = facts.append_revision(key, changes, reason, via, session_id, expect=expect, clock=deps.clock)
     if not res.ok:
         if any(e.startswith("precondition failed") for e in res.errors):
             return ReviseResult(False, "skipped", ref, key,

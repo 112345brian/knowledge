@@ -96,8 +96,8 @@ def test_verify_rejects_a_wrong_adapter_a_renamed_method_and_an_unknown_port():
             return None
     problems = wiring.conformance_problems("git", Bad())
     assert any("find_repo" in p for p in problems) and any("ensure_clean_tree is missing" in p for p in problems)
-    import private_git, privacy_store, review_store, revisions_store
-    ok = dict(git=private_git, revisions=revisions_store, rules=privacy_store, reads=review_store,
+    import private_git, privacy_store, review_store, fact_repository_store
+    ok = dict(git=private_git, fact_repositories=fact_repository_store.FileFactRepositories(), rules=privacy_store, reads=review_store,
               clock=FakeClock(), locations=loc)
     assert wiring.verify(review_service.ReviewDeps(**ok)) is not None
     with pytest.raises(wiring.PortMismatch, match="git"):
@@ -149,36 +149,49 @@ class FakeReads:
         return False, None
 
 
-class FakeRevisions:
-    def __init__(self):
-        self.calls = []
+class FakeFacts:
+    """Both the fact repository and the thing that hands it out for a data dir."""
 
-    def append_revision(self, key, changes, reason, via, session_id=None, data_dir=None, revisions_path=None, expect=None, *, clock):
+    def __init__(self):
+        self.calls, self.data_dirs = [], []
+
+    def in_data_dir(self, data_dir):
+        self.data_dirs.append(data_dir)
+        return self
+
+    def get(self, source_key):
+        raise AssertionError("review only writes through the repository")
+
+    def history(self, source_key):
+        raise AssertionError("review only writes through the repository")
+
+    def append_revision(self, source_key, changes, reason, via, session_id=None, expect=None, *, clock):
         import revisions
-        self.calls.append((key, changes, reason, expect))
-        return revisions.RevisionResult(True, revision={"source_key": key, **changes})
+        self.calls.append((source_key, changes, reason, expect))
+        return revisions.RevisionResult(True, revision={"source_key": source_key, **changes})
 
 
 def test_review_service_approves_against_in_memory_fakes():
     """No tmp dir, no git repo, no db: the use case only needs its ports."""
     import review_service
     reads = FakeReads({"k1": {"status": "pending"}, "k2": {"status": "active"}})
-    fake_rev = FakeRevisions()
-    p = review_service.ReviewDeps(git=Untouched("git"), revisions=fake_rev, rules=Untouched("rules"), reads=reads,
+    fake_facts = FakeFacts()
+    p = review_service.ReviewDeps(git=Untouched("git"), fact_repositories=fake_facts, rules=Untouched("rules"), reads=reads,
                                   clock=FakeClock(), locations=_fake_locations())
     result = review_service.approve(p, ["k1", "k2", "nope"], reason="ok", commit=False)
     assert [(i.ref, i.outcome) for i in result.items] == [("k1", "approved"), ("k2", "skipped"), ("nope", "unknown")]
-    assert fake_rev.calls == [("k1", {"status": "active"}, "ok", {"status": "pending"})]
+    assert fake_facts.calls == [("k1", {"status": "active"}, "ok", {"status": "pending"})]
+    assert fake_facts.data_dirs == [_fake_locations().private_data_dir]
 
 
 def test_review_service_reports_a_failed_write_per_item():
     import review_service
     import revisions
 
-    class Failing(FakeRevisions):
-        def append_revision(self, key, *a, **k):
+    class Failing(FakeFacts):
+        def append_revision(self, source_key, *a, **k):
             return revisions.RevisionResult(False, ["disk on fire"])
-    p = review_service.ReviewDeps(git=Untouched("git"), revisions=Failing(), rules=Untouched("rules"),
+    p = review_service.ReviewDeps(git=Untouched("git"), fact_repositories=Failing(), rules=Untouched("rules"),
                                   reads=FakeReads({"k1": {"status": "pending"}}), clock=FakeClock(), locations=_fake_locations())
     (item,) = review_service.approve(p, ["k1"], commit=False).items
     assert item.outcome == "error" and "disk on fire" in item.reason

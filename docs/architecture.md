@@ -205,7 +205,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `fact_ingest_store` | infrastructure | infrastructure | SQLite adapters of the fact ingest: the part of `build_repositories_port.FactRepository` the ingest uses (not source-specific links) and… |
 | `fact_queries` | infrastructure | infrastructure | Adapter for reading the built knowledge.db: the queries behind `knowledge.py search\|facts\|show\|subjects` and the connection helpers. |
 | `fact_reads_store` | infrastructure | infrastructure | Adapter for `fact_reads_port.FactReads`: each read opens its own read-only connection to the built knowledge.db, runs one `fact_queries` /… |
-| `fact_repository_store` | infrastructure | infrastructure | The two adapters of `fact_repository_port.FactRepository`. |
+| `fact_repository_store` | infrastructure | infrastructure | The two adapters of `fact_repository_port.FactRepository`, and the files one of `FactRepositories`. |
 | `fixity_store` | infrastructure | infrastructure | File fixity and identity for source files (#38). |
 | `ids` | infrastructure | infrastructure | Adapter for fresh identifiers: a random source_key for a new fact (randomness is infrastructure, so the domain takes the key as an… |
 | `leak_scan_store` | infrastructure | infrastructure | SQLite adapter for `normal_db_port.LeakScan`: it reads every cell of a normal DB and the private rows of the full DB, read-only. |
@@ -291,7 +291,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `fact_ingest_port` | domain_services | domain service | Ports of the fact ingest that are not the build's repositories: which subject and vault file a name or path means, the revision a loaded… |
 | `fact_ingest_rules` | domain_services | domain service | Fact ingest rules (steps 04 and 11), domain: no file, no db. |
 | `fact_reads_port` | domain_services | domain service | Port for reading the built knowledge.db: what `knowledge.py search\|facts\|show\|subjects\|history\|audit-*\|build-info` need, without a… |
-| `fact_repository_port` | domain_services | domain service | Port for loading a fact and saving its next revision, wherever facts are kept: the entry files and revision log today, the database once… |
+| `fact_repository_port` | domain_services | domain service | Ports for loading a fact and saving its next revision, wherever facts are kept: the entry files and revision log today, the database once… |
 | `facts_batch_rules` | domain_services | domain service | Batch add_facts, the rules (domain: no file, db, git, clock or mode state). |
 | `facts_file_port` | domain_services | domain service | Port for the persisted fact-entry file and its validation lookups. |
 | `identity_rules` | domain_services | domain service | Identity rules the build shares, pure: how names and keys are normalized before they are compared. |
@@ -320,7 +320,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `reviews_port` | domain_services | domain service | Port exposing review operations to lifecycle use cases. |
 | `revision_apply_rules` | domain_services | domain service | What applying the revision log to a built database means (pure; domain service). |
 | `revisions` | domain_services | domain service | Fact revisions (#30): an append-only log of changes to facts, queryable as history. |
-| `revisions_port` | domain_services | domain service | Port for persisted entries and the append-only revision log's writer. |
+| `revisions_port` | domain_services | domain service | Port for the persisted entries the revision log applies to. |
 | `script_runner_port` | domain_services | domain service | The port for starting this repo's standalone scripts and tools as separate processes. |
 | `snapshot_port` | domain_services | domain service | Domain service (tach layer `domain_services`): ports of snapshots and of the in-place restore of chosen tables. |
 | `snapshot_rules` | domain_services | domain service | Snapshot file names, retention and the restore-tables policy (docs/db-source-of-truth.md, "History and backup"), pure. |

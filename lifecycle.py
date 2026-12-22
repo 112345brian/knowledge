@@ -51,6 +51,7 @@ Library code never prints or exits. Callers must check `.ok` (tests/test_lifecyc
 
 __arbor__ = {"ring": "composition"}
 
+import fact_repository_store
 import lifecycle_service
 import lifecycle_store
 import private_git
@@ -66,5 +67,6 @@ def compose(locations, clock, review_api=None):
     review API (pass the one already composed, or one is built)."""
     review_api = review.compose(locations, clock) if review_api is None else review_api
     deps = lifecycle_service.LifecycleDeps(git=private_git, revisions=revisions_store, reviews=review_api,
-                                           lifecycle_reads=lifecycle_store, clock=clock, locations=locations)
+                                           lifecycle_reads=lifecycle_store, clock=clock, locations=locations,
+                                           fact_repositories=fact_repository_store.FileFactRepositories())
     return bind_all(lifecycle_service, deps, API)

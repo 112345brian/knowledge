@@ -45,7 +45,7 @@ from review_rules import ItemResult, ReviewResult
 from privacy_rules_port import Rules
 from private_git_port import PrivateGit
 from review_reads_port import ReviewReads
-from revisions_port import Revisions
+from fact_repository_port import FactRepositories
 from clock_port import Clock
 from locations import Locations
 
@@ -54,7 +54,7 @@ from locations import Locations
 class ReviewDeps:
     """Everything this service reaches the world through; the composition root supplies each one."""
     git: PrivateGit
-    revisions: Revisions
+    fact_repositories: FactRepositories
     rules: Rules
     reads: ReviewReads
     clock: Clock
@@ -207,9 +207,10 @@ def _transition(deps, refs, to_status, outcome, reason, via, session_id, data_di
             result.errors.append(str(e))
             return result
 
+    facts = deps.fact_repositories.in_data_dir(data_dir)
     for ref, key, pos in todo:
-        res = deps.revisions.append_revision(key, {"status": to_status}, reason, via, session_id,
-                                             data_dir=data_dir, expect={"status": "pending"}, clock=deps.clock)
+        res = facts.append_revision(key, {"status": to_status}, reason, via, session_id,
+                                    expect={"status": "pending"}, clock=deps.clock)
         if res.ok:
             add(pos, ItemResult(ref, outcome, key, revision=res.revision))
         elif any(e.startswith("precondition failed") for e in res.errors):

@@ -1,4 +1,4 @@
-"""The two adapters of `fact_repository_port.FactRepository`. Which revision may be written is `revisions`' alone;
+"""The two adapters of `fact_repository_port.FactRepository`, and the files one of `FactRepositories`. Which revision may be written is `revisions`' alone;
 these load, lock and save."""
 
 __arbor__ = {"ring": "infrastructure"}
@@ -43,6 +43,11 @@ class FileFactRepository:
     def append_revision(self, source_key, changes, reason, via, session_id=None, expect=None, *, clock):
         return revisions_store.append_revision(source_key, changes, reason, via, session_id, data_dir=self._dir,
                                                expect=expect, clock=clock)
+
+
+class FileFactRepositories:
+    def in_data_dir(self, data_dir):
+        return FileFactRepository(data_dir)
 
 
 class SqliteFactRepository:

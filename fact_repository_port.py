@@ -1,4 +1,4 @@
-"""Port for loading a fact and saving its next revision, wherever facts are kept: the entry files and revision log
+"""Ports for loading a fact and saving its next revision, wherever facts are kept: the entry files and revision log
 today, the database once it is the source of truth."""
 
 __arbor__ = {"ring": "domain_services"}
@@ -21,3 +21,8 @@ class FactRepository(Protocol):
                         clock: Clock) -> RevisionResult:
         """Save the fact's next revision, all or nothing. A refusal is a result with `ok` False, never an
         exception. `expect` is checked against the current fact under the same lock as the write."""
+
+
+class FactRepositories(Protocol):
+    def in_data_dir(self, data_dir: str) -> FactRepository:
+        """The facts of the private data directory `data_dir`; review and lifecycle calls may each name their own."""

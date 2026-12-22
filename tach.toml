@@ -71,7 +71,7 @@ depends_on = []
 [[modules]]
 path = "wiring"  # COMPOSITION helper: bind() publishes a service function with its dependencies bound
 layer = "composition"
-depends_on = ["refresh_port", "add_fact_port", "autobuild_port", "mcp_port", "build_files_port", "build_port", "build_repositories_port", "client_registry", "clock_port", "datafiles_port", "docs_files_port", "export_port", "snapshot_port", "entity_files_port", "entity_migration_port", "entity_queries_port", "fact_ingest_port", "fact_reads_port", "facts_file_port", "ids_port", "inputs_port", "lifecycle_reads_port", "locations", "memory_files_port", "normal_db_port", "privacy_floor_service", "privacy_rules_port", "private_git_port", "review_reads_port", "reviews_port", "revisions_port", "script_runner_port", "subject_files_port"]
+depends_on = ["refresh_port", "add_fact_port", "autobuild_port", "mcp_port", "build_files_port", "build_port", "build_repositories_port", "client_registry", "clock_port", "datafiles_port", "docs_files_port", "export_port", "snapshot_port", "entity_files_port", "entity_migration_port", "entity_queries_port", "fact_ingest_port", "fact_reads_port", "facts_file_port", "ids_port", "inputs_port", "lifecycle_reads_port", "locations", "memory_files_port", "normal_db_port", "privacy_floor_service", "privacy_rules_port", "private_git_port", "review_reads_port", "reviews_port", "revisions_port", "script_runner_port", "subject_files_port", "fact_repository_port"]
 
 [[modules]]
 path = "private_git_port"  # DOMAIN: the Git interface implemented by private_git
@@ -352,18 +352,18 @@ depends_on = [
 path = "review"         # FACADE (composition root): binds review_service to the real adapters
 layer = "composition"
 depends_on = [
+    "fact_repository_store",
     "wiring",
     "privacy_store",
     "private_git",
     "review_service",
     "review_store",
-    "revisions_store",
 ]
 
 [[modules]]
 path = "review_service"  # USE CASE: review, through ports only
 layer = "application"
-depends_on = ["privacy", "review_rules", "revisions", "privacy_rules_port", "private_git_port", "review_reads_port", "revisions_port", "fact_state", "locations", "clock_port"]
+depends_on = ["privacy", "review_rules", "revisions", "privacy_rules_port", "private_git_port", "review_reads_port", "fact_state", "locations", "clock_port", "fact_repository_port"]
 
 [[modules]]
 path = "timestamps"     # DOMAIN: pure revision-time parsing, shared by revisions (storage) and modes (policy)
@@ -640,6 +640,7 @@ depends_on = [
 path = "lifecycle"      # FACADE (composition root): binds lifecycle_service to the real adapters
 layer = "composition"
 depends_on = [
+    "fact_repository_store",
     "lifecycle_service",
     "lifecycle_store",
     "wiring",
@@ -651,7 +652,7 @@ depends_on = [
 [[modules]]
 path = "lifecycle_service"  # USE CASE: supersede/retract/set-visibility/edit, through ports only
 layer = "application"
-depends_on = ["lifecycle_rules", "privacy", "review_rules", "revisions", "lifecycle_reads_port", "private_git_port", "reviews_port", "revisions_port", "locations", "clock_port"]
+depends_on = ["lifecycle_rules", "privacy", "review_rules", "revisions", "lifecycle_reads_port", "private_git_port", "reviews_port", "revisions_port", "locations", "clock_port", "fact_repository_port"]
 
 [[modules]]
 path = "facts_batch_rules" # DOMAIN: batch result types, item parsing, the duplicate test (pure)

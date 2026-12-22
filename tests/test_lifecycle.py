@@ -359,7 +359,7 @@ def test_no_caller_discards_a_lifecycle_result_and_every_append_revision_result_
                 owner = getattr(getattr(f, "value", None), "id", None)
                 if called in ("supersede", "retract", "set_visibility") and owner in ("lifecycle", "lc", "w"):
                     offenders.append(f"{rel}:{node.lineno} discards lifecycle.{called}")
-                if called == "append_revision" and owner in ("revisions", "revisions_store", "rv", "rs", "w"):
+                if called == "append_revision" and owner in ("revisions", "revisions_store", "rv", "rs", "w", "facts"):
                     offenders.append(f"{rel}:{node.lineno} discards append_revision")
         if rel in ("lifecycle.py", "review.py", "lifecycle_service.py", "review_service.py"):  # production callers of append_revision must read `.ok`
             for fn in [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]:

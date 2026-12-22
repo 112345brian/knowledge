@@ -33,11 +33,11 @@ Library code never prints or exits.
 
 __arbor__ = {"ring": "composition"}
 
+import fact_repository_store
 import private_git
 import privacy_store
 import review_service
 import review_store
-import revisions_store
 from wiring import bind_all
 
 API = ("list_pending", "current_states", "default_data_dir", "rules_with_db_context", "pending_view", "resolve_ref",
@@ -46,6 +46,6 @@ API = ("list_pending", "current_states", "default_data_dir", "rules_with_db_cont
 
 def compose(locations, clock):
     """The review API wired to the real adapters for these `locations`."""
-    deps = review_service.ReviewDeps(git=private_git, revisions=revisions_store, rules=privacy_store,
-                                     reads=review_store, clock=clock, locations=locations)
+    deps = review_service.ReviewDeps(git=private_git, rules=privacy_store, reads=review_store,
+                                     fact_repositories=fact_repository_store.FileFactRepositories(), clock=clock, locations=locations)
     return bind_all(review_service, deps, API)

@@ -235,7 +235,7 @@ def test_a_failing_item_does_not_roll_back_earlier_items_and_the_rest_still_run(
         if key == "p2":
             return w.rv.RevisionResult(False, ["disk on fire"])
         return real(key, *a, **kw)
-    monkeypatch.setattr(w.review.revisions_store, "append_revision", flaky)
+    monkeypatch.setattr(w.rs, "append_revision", flaky)
     d = make_repo(w)
     res = app().review.approve(["p1", "p2", "p3"], data_dir=d)
     assert [(i.source_key, i.outcome) for i in res.items] == [("p1", "approved"), ("p2", "error"), ("p3", "approved")]
@@ -253,7 +253,7 @@ def test_fact_retracted_by_another_process_after_the_check_is_not_reactivated(rw
     def racing(key, *a, **kw):
         assert real("p1", {"status": "retracted"}, "x", "cli", data_dir=w.env.data_dir, clock=system_clock()).ok  # someone else gets in first
         return real(key, *a, **kw)
-    monkeypatch.setattr(w.review.revisions_store, "append_revision", racing)
+    monkeypatch.setattr(w.rs, "append_revision", racing)
     res = app().review.approve("p1", data_dir=w.env.data_dir, commit=False)
     assert res.items[0].outcome == "skipped" and "no longer pending" in res.items[0].reason
     assert [json.loads(l)["status"] for l in w.log_lines()] == ["retracted"]
@@ -267,7 +267,7 @@ def test_fact_edited_by_another_process_keeps_its_edit_when_approved(rw, monkeyp
     def racing(key, *a, **kw):
         assert real("p1", {"statement": "Reworded."}, "x", "cli", data_dir=w.env.data_dir, clock=system_clock()).ok  # still pending, new text
         return real(key, *a, **kw)
-    monkeypatch.setattr(w.review.revisions_store, "append_revision", racing)
+    monkeypatch.setattr(w.rs, "append_revision", racing)
     assert app().review.approve("p1", data_dir=w.env.data_dir, commit=False).items[0].outcome == "approved"
     last = json.loads(w.log_lines()[-1])
     assert (last["revision"], last["status"], last["statement"]) == (3, "active", "Reworded.")
