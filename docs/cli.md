@@ -73,6 +73,13 @@ List facts whose source file changed, went missing or moved since the fact was e
 
 - `--json`: Print machine-readable JSON instead of text.
 
+### `autobuild`
+
+Wait until the data has been quiet, rebuild once, and repeat while it keeps changing.
+
+- `--install`: Install the macOS launch agent that runs this when the data changes.
+- `--quiet-seconds QUIET_SECONDS`: How long the data must go unchanged first.
+
 ### `build`
 
 Rebuild knowledge.db from schema.sql + scripts + data/.

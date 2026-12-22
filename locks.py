@@ -79,3 +79,32 @@ def file_lock(lock_path):
                 msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
         finally:
             f.close()
+
+
+@contextlib.contextmanager
+def try_file_lock(lock_path):
+    """Like `file_lock`, but never waits: yields True holding the lock, or False (holding nothing) when another
+    process holds it."""
+    f = open(lock_path, "a+")
+    held = False
+    try:
+        try:
+            if os.name == "nt":
+                import msvcrt
+                f.seek(0)
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            held = True
+        except OSError:
+            held = False
+        yield held
+    finally:
+        try:
+            if held and os.name == "nt":
+                import msvcrt
+                f.seek(0)
+                msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+        finally:
+            f.close()

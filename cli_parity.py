@@ -20,6 +20,7 @@ __arbor__ = {"ring": "cli"}
 
 ACTIONS = {
     "build": ("build",),
+    "autobuild": ("autobuild",),
     "add_fact": ("add-fact",),
     "add_facts": ("add-facts",),
     "search_facts": ("search",),

@@ -169,6 +169,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `source_ingest_rules` | pipeline | pipeline rules | Source ingest rules (steps 01 and 02), domain: no file, no db. |
 | `source_readers` | pipeline | ETL adapter (driving, batch) | Composed source readers: objects that yield normalized `SourceRecord`s from manual_sources.json and from the vault's citation notes, so… |
 | `add_fact` | composition | composition root | Composition root for the single-fact use case: binds `add_fact_service` to the real adapters (the facts file, the privacy rules, git, the… |
+| `autobuild` | composition | composition root | Composition root for the background rebuild (tach layer `composition`): binds `autobuild_service` to the data folder and the real rebuild… |
 | `build_composition` | composition | composition root | Composition root of the build: opens a session and binds the ordered pipeline to it. |
 | `building` | composition | composition root | Composition root of the database rebuild: binds `build_service` to its adapters and owns the session factory and the step registry. |
 | `client_bootstrap` | composition | composition root | Composition: the one place the base looks for the client's registration, and the only place that does. |
@@ -190,6 +191,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `wiring` | composition | composition helper | Composition helper: verify a service's dependencies, then publish its functions with them bound. |
 | `acquisition_store` | infrastructure | infrastructure | Custodial history for sources and vault files (#46): when and how a file came into the collection. |
 | `add_fact_store` | infrastructure | infrastructure | Adapter for adding facts: the locked, atomically written JSON array file, plus the two db lookups (a source citekey, the subject tree). |
+| `autobuild_store` | infrastructure | infrastructure | Adapter for the background rebuild (tach layer `infrastructure`): the watched data folder's change times, the wall clock, sleeping, the… |
 | `build_info_store` | infrastructure | infrastructure | Build info and an inputs manifest (#47). |
 | `claims_store` | infrastructure | infrastructure | Adapter for claims: the stale-premise audit (#1) and the claims repository the build seeds through. |
 | `clock` | infrastructure | infrastructure | The system's clocks: where `Clock` (clock_port) is implemented. |
@@ -231,6 +233,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `subject_repository_store` | infrastructure | infrastructure | SQLite adapter for `build_repositories_port.SubjectRepository` over the build database's subjects tables. |
 | `subjects_store` | infrastructure | infrastructure | The subject hierarchy as data (#43). |
 | `add_fact_service` | application | application service | Append one ad hoc fact: the use case. |
+| `autobuild_service` | application | application service | The background rebuild, an application service (tach layer `application`): wait until the data has been quiet, rebuild once, and go again… |
 | `build_service` | application | application service | Rebuild the knowledge database: the use case behind `build.py` and `knowledge build`. |
 | `docs_service` | application | application service | Keep the generated regions of README.md and docs/\*.md in step with the code: `build` rewrites them, `check` reports drift. |
 | `entities_service` | application | application service | Entity command use cases. |
@@ -257,6 +260,8 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `subjects_service` | application | application service | Subject command use cases. |
 | `add_fact_port` | domain_services | domain service | Port exposing the single-fact use case to batch and migration flows. |
 | `audit_rules` | domain_services | domain service | Which tables the live database audits and how its fact history is protected (docs/db-source-of-truth.md, "Logging"), pure. |
+| `autobuild_port` | domain_services | domain service | The port the background rebuild reaches the world through (tach layer `domain_services`): the data's change times, the clock, sleeping and… |
+| `autobuild_rules` | domain_services | domain service | When the background rebuild runs. |
 | `build_files_port` | domain_services | domain service | Port for the file-system work of building, swapping and checking database files: reading the schema, loading step modules, making the… |
 | `build_port` | domain_services | domain service | Ports of the database rebuild that are not the file system (`build_files_port` is that one): the session a build writes through, the… |
 | `build_records` | domain_services | domain service | The plain values a build step and the build repositories exchange: the core's (sources, subjects, facts, revisions, privacy and entities. |

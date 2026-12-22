@@ -225,6 +225,7 @@ BASELINE_CODE = {
     "private_git": "import subprocess\n",
     "script_runner": "import subprocess\n",
     "acquisition_store": "import subprocess\n",   # #46: the read-only macOS `xattr` reader
+    "autobuild_store": "import subprocess\n",     # launchctl, on `autobuild --install` only
     # THE one CLI -> serving exception (launcher), exactly as written in the real cli_inbox.py.
     "cli_inbox": "import inbox  # tach-ignore inbox\n",
 }
@@ -672,7 +673,8 @@ def test_exception_lists_are_exactly_the_documented_ones():
     ignores = {cid: c.get("ignore_imports", []) for cid, c in contracts.items() if c.get("ignore_imports")}
     assert ignores == {
         "cli-never-imports-serving": ["kn.cli_inbox -> kn.inbox"],
-        "subprocess-allowlist": ["kn.private_git -> subprocess", "kn.script_runner -> subprocess", "kn.acquisition_store -> subprocess"],
+        "subprocess-allowlist": ["kn.private_git -> subprocess", "kn.script_runner -> subprocess", "kn.acquisition_store -> subprocess",
+                                 "kn.autobuild_store -> subprocess"],
     }, ignores
     assert "ignore_imports" not in contracts["domain-has-no-infrastructure"]
     assert "ignore_imports" not in contracts["use-cases-depend-on-ports"]
@@ -714,7 +716,7 @@ def test_use_case_list_is_pinned_and_matches_the_ports_test():
                       "measurements_service",
                       "music_service", "artist_identity_service",
                       "normal_db_service",
-                      "build_service", "docs_service"}   # build_service is a client source's use case in the pipeline ring
+                      "build_service", "docs_service", "autobuild_service"}   # build_service is a client source's use case in the pipeline ring
 
 
 def _architecture_roles():
@@ -743,7 +745,7 @@ def test_architecture_map_classifies_every_module_and_matches_the_contracts():
     assert {n for n, r in roles.items() if r == "pipeline rules"} == PIPELINE_RULES
     assert {n for n, r in roles.items() if r == "model"} == MODEL
     assert {n for n, r in roles.items() if r in ("application service", "pipeline use case")} == services
-    assert {n for n, r in roles.items() if r == "composition root"} == {"review", "lifecycle", "add_fact", "facts_batch", "migrate_memory", "rules_edit", "entities", "subjects", "queries", "scripts", "mcp", "container", "building", "music_ingest", "build_composition", "fact_ingest", "client_bootstrap", "bootstrap", "docs", "db_export", "db_snapshot"}
+    assert {n for n, r in roles.items() if r == "composition root"} == {"review", "lifecycle", "add_fact", "facts_batch", "migrate_memory", "rules_edit", "entities", "subjects", "queries", "scripts", "mcp", "container", "building", "music_ingest", "build_composition", "fact_ingest", "client_bootstrap", "bootstrap", "docs", "db_export", "db_snapshot", "autobuild"}
     driving = {m.split(".", 1)[1] for m in contracts["driving-adapters-no-infrastructure"]["source_modules"]}
     assert driving <= {n for n, r in roles.items() if r == "driving adapter"}
     allowed = {"model", "domain service", "application service", "infrastructure", "composition root", "composition helper", "pipeline rules",

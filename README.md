@@ -146,6 +146,7 @@ and `<command> --help` for its options. Read commands accept `--json`.
 | `audit-claims` | List claims whose premises (cited facts) are superseded, retracted or past recheck_by. |
 | `audit-source-status` | List active/pending facts that cite a retracted source, one under an expression of concern, or one that was superseded (with its replacement). |
 | `audit-sources` | List facts whose source file changed, went missing or moved since the fact was extracted (SHA-256 baseline). |
+| `autobuild` | Wait until the data has been quiet, rebuild once, and repeat while it keeps changing. |
 | `build` | Rebuild knowledge.db from schema.sql + scripts + data/. |
 | `build-info` | Which inputs and code produced this knowledge.db: the latest build row and its input manifest. |
 | `clean-concerts` | Clean concerts.csv in place (dedupes rows). |

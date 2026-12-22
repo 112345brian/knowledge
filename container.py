@@ -11,6 +11,7 @@ __arbor__ = {"ring": "composition"}
 from functools import cached_property
 
 import add_fact
+import autobuild
 import building
 import clock as clocks
 import entities
@@ -141,6 +142,13 @@ class Container:
     @cached_property
     def scripts(self):
         return scripts.compose(self.locations, self.clock)
+
+    @cached_property
+    def autobuild(self):
+        return autobuild.compose(self.locations, self.scripts)
+
+    def autobuild_install(self):
+        return autobuild.install(self.locations)
 
     @cached_property
     def build_steps(self):

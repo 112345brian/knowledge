@@ -72,10 +72,15 @@ files = [
     "db_export.py",
     "db_snapshot.py",
     "docs.py",
+    "autobuild.py",
     "docs_files_port.py",
+    "autobuild_port.py",
     "docs_rules.py",
+    "autobuild_rules.py",
     "docs_service.py",
+    "autobuild_service.py",
     "docs_store.py",
+    "autobuild_store.py",
     "entities.py",
     "entities_service.py",
     "entity_files_port.py",
@@ -198,18 +203,23 @@ name = "Libraries never import the CLI, serving or pipeline layers"
 type = "forbidden"
 source_modules = [
     "kn.docs",
+    "kn.autobuild",
     "kn.db_export",
     "kn.db_snapshot",
     "kn.docs_service",
+    "kn.autobuild_service",
     "kn.export_service",
     "kn.snapshot_service",
     "kn.restore_tables_service",
     "kn.import_service",
     "kn.docs_rules",
+    "kn.autobuild_rules",
     "kn.docs_files_port",
+    "kn.autobuild_port",
     "kn.export_port",
     "kn.snapshot_port",
     "kn.docs_store",
+    "kn.autobuild_store",
     "kn.export_store",
     "kn.snapshot_store",
 
@@ -445,18 +455,23 @@ name = "Libraries and the parity registry never import typer (or click)"
 type = "forbidden"
 source_modules = [
     "kn.docs",
+    "kn.autobuild",
     "kn.db_export",
     "kn.db_snapshot",
     "kn.docs_service",
+    "kn.autobuild_service",
     "kn.export_service",
     "kn.snapshot_service",
     "kn.restore_tables_service",
     "kn.import_service",
     "kn.docs_rules",
+    "kn.autobuild_rules",
     "kn.docs_files_port",
+    "kn.autobuild_port",
     "kn.export_port",
     "kn.snapshot_port",
     "kn.docs_store",
+    "kn.autobuild_store",
     "kn.export_store",
     "kn.snapshot_store",
 
@@ -765,7 +780,7 @@ allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
 id = "subprocess-allowlist"
-name = "Only private_git (git), script_runner (python scripts) and acquisition (xattr) import subprocess"
+name = "Only private_git (git), script_runner (python scripts), acquisition (xattr) and autobuild (launchctl) import subprocess"
 # Why: private_git is the only module that runs git against knowledge-private (lock, clean-tree and
 # detached-HEAD checks live there, #10). This forbids every other module from spawning processes.
 # script_runner.py is the one exception: `knowledge.py build`, `add-fact` and `clean-concerts` shell out to
@@ -782,7 +797,10 @@ ignore_imports = [
     "kn.private_git -> subprocess",
     "kn.script_runner -> subprocess",
     "kn.acquisition_store -> subprocess",
+    "kn.autobuild_store -> subprocess",
 ]
+# autobuild_store is the fourth: `knowledge.py autobuild --install` runs `launchctl bootout`/`bootstrap` (argv
+# lists, no shell) to load the launch agent it just wrote. Nothing else, and only on that explicit command.
 
 [[tool.importlinter.contracts]]
 id = "model-is-innermost"
@@ -1009,18 +1027,23 @@ forbidden_modules = [
     "kn.measurements_store",
     "kn.measurements_service",
     "kn.docs",
+    "kn.autobuild",
     "kn.db_export",
     "kn.db_snapshot",
     "kn.docs_service",
+    "kn.autobuild_service",
     "kn.export_service",
     "kn.snapshot_service",
     "kn.restore_tables_service",
     "kn.import_service",
     "kn.docs_rules",
+    "kn.autobuild_rules",
     "kn.docs_files_port",
+    "kn.autobuild_port",
     "kn.export_port",
     "kn.snapshot_port",
     "kn.docs_store",
+    "kn.autobuild_store",
     "kn.export_store",
     "kn.snapshot_store",
     "kn.cli_docs",
@@ -1054,7 +1077,9 @@ name = "Domain modules never touch the file system, the database, processes or a
 type = "forbidden"
 source_modules = [
     "kn.docs_rules",
+    "kn.autobuild_rules",
     "kn.docs_files_port",
+    "kn.autobuild_port",
     "kn.export_port",
     "kn.snapshot_port",
     "kn.build_files_port",
@@ -1207,14 +1232,17 @@ forbidden_modules = [
     "kn.measurements_store",
     "kn.bootstrap",
     "kn.docs",
+    "kn.autobuild",
     "kn.db_export",
     "kn.db_snapshot",
     "kn.docs_service",
+    "kn.autobuild_service",
     "kn.export_service",
     "kn.snapshot_service",
     "kn.restore_tables_service",
     "kn.import_service",
     "kn.docs_store",
+    "kn.autobuild_store",
     "kn.export_store",
     "kn.snapshot_store",
 ]
@@ -1231,6 +1259,7 @@ name = "Use cases import ports and domain, never an adapter, a facade or infrast
 type = "forbidden"
 source_modules = [
     "kn.docs_service",
+    "kn.autobuild_service",
     "kn.export_service",
     "kn.snapshot_service",
     "kn.restore_tables_service",
@@ -1349,6 +1378,7 @@ forbidden_modules = [
     "kn.clock", "kn.paths", "kn.normal_db", "kn.leak_test", "kn.privacy_store", "kn.private_git", "kn.entities_store", "kn.entity_migration_store", "kn.entity_repository_store", "kn.fact_ingest_store", "kn.subjects_store", "kn.subject_repository_store", "kn.revisions_store",    "kn.acquisition_store",
     "kn.build_info_store",
     "kn.docs_store",
+    "kn.autobuild_store",
     "kn.export_store",
     "kn.snapshot_store",
     "kn.fixity_store",
