@@ -11,6 +11,7 @@ import pytest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
 import build_rules  # noqa: E402
+import build_rules  # noqa: E402
 import build_service  # noqa: E402
 import building  # noqa: E402
 from build_port import NormalBuild, StepResult  # noqa: E402
@@ -20,6 +21,11 @@ from locations import Locations  # noqa: E402
 
 class FakeFiles:
     """A dict of path -> bytes standing in for the disk."""
+    def application_id(self, path):
+        return self.marks.get(path, 0)
+
+    marks: dict = {}
+
     def __init__(self, existing=None):
         self.fs = dict(existing or {})
         self.tokens = itertools.count(1)
@@ -236,6 +242,16 @@ def test_normal_failure_after_publication_keeps_the_new_db_and_discards_the_norm
     assert ei.value.published and isinstance(ei.value, BuildError)
     assert files.fs["/db/knowledge.db"] == b"built"
     assert ("discard_normal", "/db") in calls
+
+
+def test_a_migrated_database_is_refused_before_anything_is_built(monkeypatch):
+    files = FakeFiles({"/db/knowledge.db": b"the source of truth"})
+    monkeypatch.setattr(files, "marks", {"/db/knowledge.db": build_rules.LIVE_APPLICATION_ID}, raising=False)
+    deps, files, calls = make(files)
+    with pytest.raises(BuildError) as ei:
+        build_service.rebuild(deps)
+    assert ei.value.stage == "migrated" and calls == []
+    assert files.fs == {"/db/knowledge.db": b"the source of truth"}
 
 
 def test_check_builds_nothing_that_exists_and_cleans_its_temp_file():

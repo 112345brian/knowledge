@@ -213,9 +213,13 @@ These amend increments 3-5 above; where they differ, this section wins.
 **Before increment 3**
 - **No build may replace a migrated database.** `build`, and the `local.knowledge.autobuild` launch agent that runs it,
   swap in a new `knowledge.db` made from files, which would erase writes held only in the database. A marker inside the
-  database makes the live-replacing build refuse, with a test.
+  database makes the live-replacing build refuse, with a test. **Built:** `PRAGMA application_id`
+  (`build_rules.LIVE_APPLICATION_ID`), read from the file header. Nothing sets it yet; the switch of increment 4 does,
+  under the rebuild lock.
 - **Schema migrations.** There is no mechanism today. Numbered steps tracked with `user_version`, a snapshot first, and a
-  test that migrates from the oldest supported version.
+  test that migrates from the oldest supported version. **Built:** `knowledge.py db migrate`, steps in
+  `migration_rules.MIGRATIONS`, oldest supported version 4 (frozen in `tests/golden/schema_v4.sql`). A schema change
+  without a step fails `tests/test_migrations.py`.
 
 **Increment 3 (importers)**
 - Not "upsert" everywhere: several imported tables (measurements, training sets, food and meal logs, concerts) have no

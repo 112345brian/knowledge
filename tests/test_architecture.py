@@ -716,7 +716,7 @@ def test_use_case_list_is_pinned_and_matches_the_ports_test():
                       "measurements_service",
                       "music_service", "artist_identity_service",
                       "normal_db_service",
-                      "build_service", "docs_service", "autobuild_service"}   # build_service is a client source's use case in the pipeline ring
+                      "build_service", "docs_service", "autobuild_service", "migration_service"}   # build_service is a client source's use case in the pipeline ring
 
 
 def _architecture_roles():

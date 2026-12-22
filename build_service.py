@@ -163,12 +163,20 @@ def _prune(files, backup_dir, emit) -> Tuple[str, ...]:
     return tuple(removed)
 
 
+def _refuse_if_migrated(files, live) -> None:
+    """A database that is the source of truth holds writes no file has: a build must never swap it out."""
+    if files.application_id(live) == build_rules.LIVE_APPLICATION_ID:
+        raise BuildError("migrated", f"{live} is the source of truth, not a build of the files; nothing was replaced. "
+                                     "Change its schema with `knowledge.py db migrate`")
+
+
 def _publish(deps, tmp, emit) -> Tuple[Optional[str], Tuple[str, ...]]:
     """Swap the finished `tmp` in as the live database: back up the previous one, then one replace. Returns
     (backup path or None, pruned names). A failure removes `tmp` and leaves the live file as it was."""
     files, live, backup_dir = deps.files, deps.locations.db_path, deps.locations.backup_dir
     backup = None
     try:
+        _refuse_if_migrated(files, live)      # again: it may have been migrated while this build ran
         if files.exists(live):
             try:
                 backup = _backup(files, live, backup_dir, build_rules.backup_name(deps.clock.now()))
@@ -191,6 +199,7 @@ def rebuild(deps, emit: Emit = _quiet) -> BuildOutcome:
     knowledge-normal.db is gone)."""
     files, locations = deps.files, deps.locations
     files.makedirs(locations.db_dir)
+    _refuse_if_migrated(files, locations.db_path)
     emit(f"Rebuilding {locations.db_path}...")
     tmp, steps = build_to_temp(deps, locations.db_dir, emit)
     backup, pruned = _publish(deps, tmp, emit)

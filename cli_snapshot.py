@@ -1,4 +1,4 @@
-"""CLI ring (tach layer `cli`): `knowledge.py db snapshot | snapshots | restore | restore-tables` (CLI-first rule #34).
+"""CLI ring (tach layer `cli`): `knowledge.py db migrate | snapshot | snapshots | restore | restore-tables` (CLI-first rule #34).
 
 `snapshot` takes a verified, consistent copy of the database (SQLite's backup API, never a plain file copy) into the
 snapshot directory (default: `snapshots/` beside the database) and keeps the newest N. `restore` copies a snapshot to
@@ -14,6 +14,7 @@ from typing import List, Optional
 
 import typer
 
+import migration_rules
 import snapshot_rules
 import export_rules
 from cli_export import DB_HELP, fail
@@ -72,8 +73,22 @@ def cmd_restore_tables(ctx: typer.Context, table: List[str] = typer.Option(..., 
     print("dry run: nothing changed" if not result.committed else f"safety snapshot: {result.safety_snapshot}")
 
 
+def cmd_migrate(ctx: typer.Context, db: Optional[str] = typer.Option(None, "--db", help=DB_HELP),
+                snapshot_dir: Optional[str] = typer.Option(None, "--snapshot-dir", help=SNAP_DIR_HELP)):
+    """Apply the schema migrations to a database that is the source of truth."""
+    try:
+        result = ctx.obj.db_migrations(db, snapshot_dir).migrate_database()
+    except (migration_rules.MigrationError, snapshot_rules.SnapshotError, OSError) as e:
+        fail(str(e))
+    if not result.snapshot:
+        print(f"already at schema version {result.after}; nothing to do")
+    else:
+        print(f"migrated from schema version {result.before} to {result.after}; snapshot: {result.snapshot}")
+
+
 def register(db_app: typer.Typer) -> None:
     """Add the snapshot commands to the `db` group."""
+    db_app.command("migrate", help="Apply schema migrations to a database that is the source of truth, after a snapshot.")(cmd_migrate)
     db_app.command("snapshot", help="Take a verified snapshot of the database and keep only the newest ones.")(cmd_snapshot)
     db_app.command("snapshots", help="List the snapshots, newest first.")(cmd_snapshots)
     db_app.command("restore", help="Copy a snapshot to a NEW database file. Never overwrites.")(cmd_restore)

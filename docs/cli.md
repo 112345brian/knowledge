@@ -119,6 +119,13 @@ Create a NEW database from the backup folder. Refuses to overwrite an existing f
 - `--into INTO` (required): Path of the new database file.
 - `--notes-into NOTES_INTO`: Also copy the exported notes into this directory (never overwrites).
 
+### `db migrate`
+
+Apply schema migrations to a database that is the source of truth, after a snapshot.
+
+- `--db DB`: Database (default: the configured one).
+- `--snapshot-dir SNAPSHOT_DIR`: Snapshot directory (default: snapshots/ beside the database).
+
 ### `db restore`
 
 Copy a snapshot to a NEW database file. Never overwrites.

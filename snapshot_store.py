@@ -14,6 +14,7 @@ import tempfile
 from typing import Any, List, Mapping, Optional, Sequence, Tuple
 
 import audit_rules
+from migration_rules import MigrationError
 import snapshot_rules
 from export_store import readonly_uri
 from snapshot_rules import SnapshotError
@@ -98,6 +99,54 @@ class SqliteSnapshots:
     def copy_new(self, source: str, dest: str) -> None:
         """Copy the verified database `source` to the new file `dest`; FileExistsError if `dest` exists."""
         _backup_exclusive(source, dest)
+
+
+class SqliteSchemaMigrations:
+    """`SchemaMigrations` over one database file."""
+
+    def __init__(self, db_path: str):
+        self.db_path = db_path
+
+    def _connect(self) -> sqlite3.Connection:
+        if not os.path.isfile(self.db_path):
+            raise MigrationError(f"there is no database at {self.db_path}")
+        con = sqlite3.connect(self.db_path, isolation_level=None)      # autocommit: BEGIN/COMMIT are explicit
+        con.execute("PRAGMA foreign_keys = OFF")       # SQLite's table-rebuild procedure; checked before commit
+        return con
+
+    def _pragma(self, name: str) -> int:
+        con = self._connect()
+        try:
+            return con.execute(f"PRAGMA {name}").fetchone()[0]
+        finally:
+            con.close()
+
+    def application_id(self) -> int:
+        """`PRAGMA application_id`."""
+        return self._pragma("application_id")
+
+    def user_version(self) -> int:
+        """The schema version of the database."""
+        return self._pragma("user_version")
+
+    def apply(self, version: int, statements: Sequence[str]) -> None:
+        """Run `statements` and set the schema version, all or nothing."""
+        con = self._connect()
+        try:
+            con.execute("BEGIN IMMEDIATE")
+            broken = set(con.execute("PRAGMA foreign_key_check").fetchall())
+            for statement in statements:
+                con.execute(statement)
+            introduced = set(con.execute("PRAGMA foreign_key_check").fetchall()) - broken
+            if introduced:
+                tables = ", ".join(sorted({row[0] for row in introduced}))
+                raise MigrationError(f"migration to schema version {version} broke foreign keys in {tables}")
+            con.execute(f"PRAGMA user_version = {int(version)}")
+            con.execute("COMMIT")
+        except sqlite3.Error as e:
+            raise MigrationError(f"migration to schema version {version} failed: {e}") from e
+        finally:
+            con.close()                                 # an open transaction is rolled back
 
 
 class _Staged:

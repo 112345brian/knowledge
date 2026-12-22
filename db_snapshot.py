@@ -1,27 +1,41 @@
 """Composition root (tach layer `composition`) for database snapshots and the in-place restore of chosen tables.
 
-Binds `snapshot_service` and `restore_tables_service` to the SQLite adapters: `compose_snapshots` for taking, listing
+Binds `migration_service`, `snapshot_service` and `restore_tables_service` to the SQLite adapters: `compose_snapshots` for taking, listing
 and restoring snapshots of a database, `compose_restore_tables` for replacing chosen tables of a database from a
 snapshot file or an export folder.
 """
 
 __arbor__ = {"ring": "composition"}
 
+import functools
+
+import migration_rules
+import migration_service
 import restore_tables_service
 import snapshot_service
 from export_store import DirExportFiles, SqliteExportReads
+from migration_service import MigrationDeps
 from restore_tables_service import RestoreTablesDeps
 from snapshot_service import SnapshotDeps
-from snapshot_store import SqliteSnapshots, SqliteTableRestore
+from snapshot_store import SqliteSchemaMigrations, SqliteSnapshots, SqliteTableRestore
 from wiring import bind_all
 
 SNAPSHOT_API = ("take_snapshot", "list_snapshots", "restore_snapshot")
 RESTORE_TABLES_API = ("restore_tables_from_snapshot", "restore_tables_from_export")
+MIGRATION_API = ("migrate_database",)
 
 
 def compose_snapshots(db_path, directory, clock):
     """Snapshot use cases for the database at `db_path`, with snapshots kept in `directory`."""
     return bind_all(snapshot_service, SnapshotDeps(SqliteSnapshots(db_path, directory), clock), SNAPSHOT_API)
+
+
+def compose_migrations(db_path, snapshot_dir, clock, steps=migration_rules.MIGRATIONS):
+    """Schema migration of the database at `db_path`, snapshotting into `snapshot_dir` first."""
+    api = bind_all(migration_service, MigrationDeps(
+        SqliteSchemaMigrations(db_path), SqliteSnapshots(db_path, snapshot_dir), clock), MIGRATION_API)
+    api.migrate_database = functools.partial(api.migrate_database, steps=steps)
+    return api
 
 
 def compose_restore_tables(db_path, snapshot_dir, clock, snapshot_source=None, export_dir=None):

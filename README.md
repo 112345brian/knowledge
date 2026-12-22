@@ -152,6 +152,7 @@ and `<command> --help` for its options. Read commands accept `--json`.
 | `clean-concerts` | Clean concerts.csv in place (dedupes rows). |
 | `db export` | Write the selected tables (default: all) as deterministic files, each part with a manifest. |
 | `db import` | Create a NEW database from the backup folder. |
+| `db migrate` | Apply schema migrations to a database that is the source of truth, after a snapshot. |
 | `db restore` | Copy a snapshot to a NEW database file. |
 | `db restore-tables` | Replace chosen tables inside an existing database from a snapshot or an export folder, in one transaction. |
 | `db snapshot` | Take a verified snapshot of the database and keep only the newest ones. |

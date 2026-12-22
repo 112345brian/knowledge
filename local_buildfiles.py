@@ -85,6 +85,19 @@ def read_bytes(path):
         return f.read()
 
 
+def application_id(path):
+    """`PRAGMA application_id` of the database at `path`, read from its header, so a damaged or busy database is
+    still recognised; 0 for a missing file or one that is not an SQLite database."""
+    try:
+        with open(path, "rb") as f:
+            header = f.read(100)
+    except FileNotFoundError:
+        return 0
+    if len(header) < 100 or not header.startswith(b"SQLite format 3\x00"):
+        return 0
+    return int.from_bytes(header[68:72], "big")
+
+
 def remove_tree(path):
     shutil.rmtree(path, ignore_errors=True)
 

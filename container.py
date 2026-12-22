@@ -107,6 +107,10 @@ class Container:
         beside it)."""
         return db_snapshot.compose_snapshots(db_path or self.locations.db_path, directory or self.locations.snapshot_dir, self.clock)
 
+    def db_migrations(self, db_path=None, snapshot_dir=None):
+        """Schema-migration use case for a database (default: the configured one)."""
+        return db_snapshot.compose_migrations(db_path or self.locations.db_path, snapshot_dir or self.locations.snapshot_dir, self.clock)
+
     def db_restore_tables(self, db_path=None, snapshot_source=None, export_dir=None, snapshot_dir=None):
         """Table-restore use cases for a database (default: the configured one), reading rows from a snapshot file or an
         export folder (default folder: `export/` in the private data directory)."""

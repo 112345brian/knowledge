@@ -505,17 +505,17 @@ depends_on = ["clock_port", "export_port", "export_rules", "snapshot_port", "sna
 [[modules]]
 path = "snapshot_store" # INFRASTRUCTURE: SQLite backup-API snapshots and the transactional table restore
 layer = "infrastructure"
-depends_on = ["audit_rules", "export_store", "snapshot_rules"]
+depends_on = ["audit_rules", "export_store", "migration_rules", "snapshot_rules"]
 
 [[modules]]
 path = "db_snapshot"    # COMPOSITION ROOT: binds the snapshot and restore-tables services to their adapters
 layer = "composition"
-depends_on = ["export_store", "restore_tables_service", "snapshot_service", "snapshot_store", "wiring"]
+depends_on = ["export_store", "migration_rules", "migration_service", "restore_tables_service", "snapshot_service", "snapshot_store", "wiring"]
 
 [[modules]]
 path = "cli_snapshot"   # CLI: knowledge.py db snapshot|snapshots|restore|restore-tables
 layer = "cli"
-depends_on = ["cli_export", "export_rules", "snapshot_rules"]
+depends_on = ["cli_export", "export_rules", "migration_rules", "snapshot_rules"]
 
 [[modules]]
 path = "audit_rules"    # DOMAIN SERVICE: audit and append-only trigger SQL for the live database (pure)
@@ -906,6 +906,16 @@ depends_on = []
 path = "autobuild_store"       # INFRASTRUCTURE: the data folder's change times, the waiting slot, launchd
 layer = "infrastructure"
 depends_on = ["locks"]
+
+[[modules]]
+path = "migration_rules"       # DOMAIN SERVICE: which schema migrations apply (pure)
+layer = "domain_services"
+depends_on = ["build_rules"]
+
+[[modules]]
+path = "migration_service"     # APPLICATION SERVICE: migrate a migrated database's schema, snapshot first
+layer = "application"
+depends_on = ["clock_port", "migration_rules", "snapshot_port", "snapshot_service"]
 
 [[modules]]
 path = "docs"                  # COMPOSITION ROOT: binds the generated-docs use case to repository files

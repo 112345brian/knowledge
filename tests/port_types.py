@@ -17,7 +17,7 @@ from docs_files_port import DocsFiles
 from autobuild_port import AutobuildWorld, Builder
 import autobuild
 import autobuild_store
-from snapshot_port import Snapshots, TableRestore
+from snapshot_port import SchemaMigrations, Snapshots, TableRestore
 from export_port import ExportFiles, ExportReads, ExportScope, ImportTarget, NotesFiles
 from build_port import BuildOutputs, BuildSession, ProvenanceReader, SessionFactory, StepRegistry
 from clock_port import Clock
@@ -144,6 +144,7 @@ export_files: ExportFiles = export_store.DirExportFiles("")
 import_target: ImportTarget = export_store.SqliteImportTarget("")
 snapshots: Snapshots = snapshot_store.SqliteSnapshots("", "")
 table_restore: TableRestore = snapshot_store.SqliteTableRestore("")
+schema_migrations: SchemaMigrations = snapshot_store.SqliteSchemaMigrations("")
 snapshot_reads: ExportReads = export_store.SqliteExportReads("")
 export_scope: ExportScope = export_store.RegistryScope(ClientRegistry(()))
 notes_source: NotesFiles = export_store.DirNotes("")

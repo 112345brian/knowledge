@@ -68,6 +68,7 @@ ACTIONS = {
     "restore_snapshot": ("db", "restore"),
     "restore_tables_from_snapshot": ("db", "restore-tables"),
     "restore_tables_from_export": ("db", "restore-tables"),
+    "migrate_database": ("db", "migrate"),
     "docs_build": ("docs", "build"),
     "docs_check": ("docs", "check"),
     "make_private": ("set-visibility",),   # inbox: raise-only use of set-visibility

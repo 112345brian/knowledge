@@ -20,6 +20,17 @@ class Snapshots(Protocol):
         """Copy the verified database `source` to the new file `dest`; FileExistsError if `dest` exists."""
 
 
+class SchemaMigrations(Protocol):
+    """Read and change the schema version of one existing database."""
+    def application_id(self) -> int:
+        """`PRAGMA application_id`: the mark of a database that is the source of truth."""
+    def user_version(self) -> int:
+        """The schema version of the database."""
+    def apply(self, version: int, statements: Sequence[str]) -> None:
+        """Run `statements` and set the schema version to `version` in one transaction; MigrationError, changing
+        nothing, when a statement fails or leaves a broken foreign key."""
+
+
 class StagedRestore(Protocol):
     """A replacement that has been applied inside an open transaction and can still be undone."""
     def new_violations(self) -> List[str]:

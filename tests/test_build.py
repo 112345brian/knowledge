@@ -608,3 +608,66 @@ def test_a_check_build_takes_no_lock(tmp_path):
     with locks.file_lock(build.rebuild_lock_path(locations)):
         build.main(locations=locations, argv=["--check"], app=_RecordingApp(events))   # would hang if it waited
     assert events == ["check"]
+
+
+# ------------------------------------------------------------------ a migrated database is never rebuilt over
+
+def mark_migrated(path):
+    con = sqlite3.connect(path)
+    con.execute(f"PRAGMA application_id = {build_rules.LIVE_APPLICATION_ID}")
+    con.close()
+
+
+def test_a_rebuild_refuses_to_replace_a_migrated_database(env, capsys):
+    run_main(env)
+    mark_migrated(env.locations.db_path)
+    before = open(env.locations.db_path, "rb").read()
+    backups = os.listdir(env.locations.backup_dir) if os.path.isdir(env.locations.backup_dir) else []
+    normal_builds = len(env.outputs.built)
+    with pytest.raises(SystemExit):
+        run_main(env)
+    assert "source of truth" in capsys.readouterr().err
+    assert open(env.locations.db_path, "rb").read() == before
+    assert (os.listdir(env.locations.backup_dir) if os.path.isdir(env.locations.backup_dir) else []) == backups
+    assert len(env.outputs.built) == normal_builds and env.outputs.discarded == []
+    assert not [n for n in os.listdir(env.locations.db_dir) if ".building-" in n]
+
+
+def test_a_database_migrated_while_the_build_ran_is_not_replaced(env, monkeypatch):
+    run_main(env)
+    real = build_service.build_to_temp
+
+    def build_then_migrate(*args, **kwargs):
+        out = real(*args, **kwargs)
+        mark_migrated(env.locations.db_path)
+        return out
+
+    monkeypatch.setattr(build_service, "build_to_temp", build_then_migrate)
+    with pytest.raises(SystemExit):
+        run_main(env)
+    con = sqlite3.connect(env.locations.db_path)
+    assert con.execute("PRAGMA application_id").fetchone()[0] == build_rules.LIVE_APPLICATION_ID
+    con.close()
+    assert not [n for n in os.listdir(env.locations.db_dir) if ".building-" in n]
+
+
+def test_a_check_build_still_runs_beside_a_migrated_database(env):
+    run_main(env)
+    mark_migrated(env.locations.db_path)
+    run_main(env, "--check")
+
+
+def test_application_id_of_anything_that_is_not_a_marked_database_is_zero(tmp_path):
+    junk, short = tmp_path / "junk.db", tmp_path / "short.db"
+    junk.write_bytes(b"not a database at all, but long enough to hold a header ....................")
+    short.write_bytes(b"SQLite format 3\x00")
+    for path in (tmp_path / "absent.db", junk, short):
+        assert local_buildfiles.application_id(str(path)) == 0
+    marked = tmp_path / "marked.db"
+    sqlite3.connect(marked).execute("CREATE TABLE t (x)").connection.close()
+    assert local_buildfiles.application_id(str(marked)) == 0
+    mark_migrated(str(marked))
+    with open(marked, "r+b") as f:      # damaged past the header: still recognised
+        f.seek(100)
+        f.write(b"\xff" * 200)
+    assert local_buildfiles.application_id(str(marked)) == build_rules.LIVE_APPLICATION_ID

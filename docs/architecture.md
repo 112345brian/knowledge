@@ -146,7 +146,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `cli_parity` | cli | driving adapter | CLI-first parity registry (issue #34). |
 | `cli_privacy` | cli | driving adapter | `knowledge.py privacy check \| rules \| tag \| untag \| add-keyword \| remove-keyword`: the privacy rules. |
 | `cli_review` | cli | driving adapter | `knowledge.py review-pending \| approve \| reject`: the review queue. |
-| `cli_snapshot` | cli | driving adapter | CLI ring (tach layer `cli`): `knowledge.py db snapshot \| snapshots \| restore \| restore-tables` (CLI-first rule #34). |
+| `cli_snapshot` | cli | driving adapter | CLI ring (tach layer `cli`): `knowledge.py db migrate \| snapshot \| snapshots \| restore \| restore-tables` (CLI-first rule #34). |
 | `cli_sources` | cli | driving adapter | Typer commands about sources (#48): `source ids CITEKEY`. |
 | `cli_subjects` | cli | driving adapter | Typer commands for the subject hierarchy (#43): `subject list\|show\|alias\|describe\|deprecate`. |
 | `knowledge` | cli | driving adapter | Single entry point for this repo (Typer CLI; run `uv sync` once, then `uv run python knowledge.py --help`). |
@@ -246,6 +246,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `lifecycle_service` | application | application service | Fact lifecycle (#8, #23): supersede, retract and set-visibility, each one appended revision. |
 | `mcp_service` | application | application service | The MCP server as a use case: one JSON-RPC message in, at most one reply out. |
 | `migrate_memory_service` | application | application service | Import Claude Code memory files as private, pending facts (issue #29). |
+| `migration_service` | application | application service | Migrating the schema of a migrated database: the use case. |
 | `normal_db_service` | application | application service | Building the normal-tier database and checking it for leaks: the use case. |
 | `privacy_floor_service` | application | application service | Apply the CURRENT privacy rules to every fact and subject of a built database (the privacy floor, #31). |
 | `queries_service` | application | application service | The read side as an application service: look facts, subjects, history, audits and build info up through the `FactReads` port. |
@@ -298,6 +299,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `mcp_rules` | domain_services | domain service | MCP tool catalog and message rules (domain: pure, no input or output). |
 | `memory_files_port` | domain_services | domain service | Port for discovering and reading source memory files. |
 | `migrate_memory_rules` | domain_services | domain service | Import Claude Code memory files as private, pending facts (issue #29), the rules (domain: no file, db, git, clock or lock). |
+| `migration_rules` | domain_services | domain service | Schema migrations of a migrated database, the rules. |
 | `modes` | domain_services | domain service | Issue #22: the mode rules (domain), plus set_mode. |
 | `new_fact` | domain_services | domain service | A new fact, the rules (domain: no file, db, clock or randomness). |
 | `normal_db_port` | domain_services | domain service | Ports for building the normal-tier database: what is read from the full DB, what is written to the normal one, and what the leak check… |

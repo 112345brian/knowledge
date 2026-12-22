@@ -15,6 +15,11 @@ BACKUP_DUPLICATE = re.compile(r"^(?P<base>.*?)(?:-(?P<n>\d+))?$")
 DB_SIDECARS = ("", "-journal", "-wal", "-shm")
 
 
+# `PRAGMA application_id` of a database that is the source of truth (migrated): no build may replace it. A database
+# built from files has 0.
+LIVE_APPLICATION_ID = 0x4B4E4C56
+
+
 class BuildError(Exception):
     """A build stage failed; `stage` names it: a step filename, or one of STAGES."""
     def __init__(self, stage, cause):
