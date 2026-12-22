@@ -14,15 +14,17 @@ never overwrite anything the data has. A value that came from the attributes is 
 so ("from macOS file attributes: where_from, acquired_at") and `acquired_via` is 'download' unless the data
 set it. A source with no data and no attributes keeps NULLs; nothing is invented.
 
-Reading is READ-ONLY and best effort: it uses the `xattr` command and plistlib (no new dependency), only on
-macOS, and every failure (another platform, no `xattr`, a missing or unreadable file, a plist that does not
-parse, a timeout) is a silent no-op that returns nothing. Nothing here ever writes an attribute.
+Reading is READ-ONLY and best effort: it asks the C library directly (the `xattr` command only as a fallback, so
+a build starts no program per file) and uses plistlib (no new dependency), only on macOS, and every failure
+(another platform, no `xattr`, a missing or unreadable file, a plist that does not parse, a timeout) is a silent
+no-op that returns nothing. Nothing here ever writes an attribute.
 
 where_from URLs can reveal private interests, so they (and every column here) stay out of the normal-only DB.
 """
 
 __arbor__ = {"ring": "infrastructure"}
 
+import ctypes
 import os
 import plistlib
 import re
@@ -51,6 +53,62 @@ def _default_run(args):
     except (OSError, subprocess.SubprocessError, ValueError):
         return None
     return proc.stdout if proc.returncode == 0 else None
+
+
+def _load_libc():
+    """macOS's C library with listxattr/getxattr typed (already loaded in the process, so this is cheap); None
+    where it cannot be loaded."""
+    try:
+        lib = ctypes.CDLL(None, use_errno=True)
+        lib.listxattr.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_size_t, ctypes.c_int]
+        lib.listxattr.restype = ctypes.c_ssize_t
+        lib.getxattr.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_void_p, ctypes.c_size_t,
+                                 ctypes.c_uint32, ctypes.c_int]
+        lib.getxattr.restype = ctypes.c_ssize_t
+    except (OSError, AttributeError):
+        return None
+    return lib
+
+
+def _c_text(text):
+    """`text` as a C string, or None when it holds a NUL (C would silently read only the part before it)."""
+    raw = os.fsencode(text)
+    return None if b"\0" in raw else raw
+
+
+def _sized_read(call):
+    """Run a listxattr/getxattr-style `call(buffer, size)`: ask for the size, then read; None on any failure."""
+    for _ in range(3):                         # the value can grow between the two calls; try again if it did
+        size = call(None, 0)
+        if size < 0:
+            return None
+        buf = ctypes.create_string_buffer(size or 1)
+        got = call(buf, size)
+        if got >= 0:
+            return buf.raw[:got]
+    return None
+
+
+def _native_run(args):
+    """`_default_run` without starting a program: the three `xattr` forms read_attributes uses ("xattr PATH",
+    "xattr -px NAME PATH", "xattr -p NAME PATH") answered through the C library, with the same text the command
+    prints. Any other form, or a C library that cannot be loaded, goes to `_default_run`."""
+    lib = _load_libc()
+    if lib is None or not args or args[0] != "xattr" or len(args) not in (2, 4) or (len(args) == 4 and args[1] not in ("-p", "-px")):
+        return _default_run(args)
+    path = _c_text(args[-1])
+    if path is None:
+        return None
+    if len(args) == 2:
+        names = _sized_read(lambda buf, size: lib.listxattr(path, buf, size, 0))
+        return None if names is None else "".join(n.decode("utf-8", "replace") + "\n" for n in names.split(b"\0") if n)
+    name = _c_text(args[2])
+    if name is None:
+        return None
+    value = _sized_read(lambda buf, size: lib.getxattr(path, name, buf, size, 0, 0))
+    if value is None:
+        return None
+    return value.hex() if args[1] == "-px" else value.decode("utf-8", "replace") + "\n"
 
 
 def available():
@@ -100,7 +158,7 @@ def read_attributes(path, run=None, platform_ok=None):
     if not platform_ok:
         return {}
     path = _expand_home(path)
-    run = run or _default_run
+    run = run or _native_run
     names = run(["xattr", path])
     if not names:
         return {}

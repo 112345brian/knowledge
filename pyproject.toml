@@ -1153,6 +1153,7 @@ forbidden_modules = [
     "msvcrt",
     "subprocess",
     "socket",
+    "ctypes",
     "http",
     "urllib",
     "uuid",
@@ -1260,7 +1261,7 @@ source_modules = [
     "kn.normal_db_service",
 ]
 forbidden_modules = [
-    "sqlite3", "pathlib", "io", "shutil", "tempfile", "glob", "fcntl", "msvcrt", "subprocess", "socket",
+    "sqlite3", "pathlib", "io", "shutil", "tempfile", "glob", "fcntl", "msvcrt", "subprocess", "socket", "ctypes",
     "http", "urllib", "uuid",
     "kn.privacy_store", "kn.modes_store", "kn.live_schema_store", "kn.export_store", "kn.snapshot_store", "kn.claims_store", "kn.revisions_store", "kn.review_store",
     "kn.add_fact_store", "kn.lifecycle_store", "kn.migrate_memory_store", "kn.ids", "kn.locks", "kn.private_git",
@@ -1405,7 +1406,7 @@ may_import = ["model", "domain_services"]
 
 [tool.arborescent.ring.infrastructure]
 may_import = ["model", "domain_services", "application"]
-external = ["os", "pathlib", "platform", "pydantic", "pydantic_settings", "shutil", "socket", "sqlite3", "subprocess", "tempfile", "tomllib", "urllib"]
+external = ["ctypes", "os", "pathlib", "platform", "pydantic", "pydantic_settings", "shutil", "socket", "sqlite3", "subprocess", "tempfile", "tomllib", "urllib"]
 os_branching = true
 forbid = []        # adapters: environment, processes, sleeping and dynamic loading are their job
 

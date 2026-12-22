@@ -343,3 +343,56 @@ def test_resolve_still_reads_the_attributes_for_a_missing_field():
     data = {"acquired_at": WHEN, "acquired_via": None, "where_from": None, "acquired_note": None}
     out = aq.resolve(data, "/f", run=fake_run({aq.WHERE_FROMS: plist_hex(["https://example.org/a.pdf"])}, calls), platform_ok=True)
     assert out["where_from"] == "https://example.org/a.pdf" and calls
+
+
+# ------------------------------------------------------------------ the in-process reader (real files, macOS only)
+
+macos_only = pytest.mark.skipif(not aq.available(), reason="needs macOS and the xattr command")
+
+
+def _write_attr(path, name, value, hex_value=False):
+    subprocess.run(["xattr", "-w"] + (["-x"] if hex_value else []) + [name, value, str(path)], check=True)
+
+
+@macos_only
+def test_native_reader_gives_what_the_xattr_command_gives(tmp_path):
+    both, quar_only, none = tmp_path / "both.pdf", tmp_path / "q.pdf", tmp_path / "none.pdf"
+    for p in (both, quar_only, none):
+        p.write_bytes(b"%PDF")
+    _write_attr(both, aq.WHERE_FROMS, plist_hex(["https://example.org/a.pdf", "https://example.org/"]), hex_value=True)
+    _write_attr(both, aq.QUARANTINE, QUARANTINE_5F3E1C2A)
+    _write_attr(quar_only, aq.QUARANTINE, QUARANTINE_5F3E1C2A)
+    for p in (both, quar_only, none):
+        assert aq.read_attributes(str(p), run=aq._native_run) == aq.read_attributes(str(p), run=aq._default_run)
+    assert aq.read_attributes(str(both), run=aq._native_run) == {"where_from": "https://example.org/a.pdf", "acquired_at": WHEN}
+    assert aq.read_attributes(str(none), run=aq._native_run) == {}
+
+
+@macos_only
+def test_native_reader_is_the_default(tmp_path, monkeypatch):
+    p = tmp_path / "q.pdf"
+    p.write_bytes(b"x")
+    _write_attr(p, aq.QUARANTINE, QUARANTINE_5F3E1C2A)
+    def no_subprocess(*a, **k):
+        raise AssertionError("the default reader should not start a program")
+    monkeypatch.setattr(subprocess, "run", no_subprocess)
+    assert aq.read_attributes(str(p)) == {"acquired_at": WHEN}
+
+
+@macos_only
+def test_native_reader_is_silent_on_bad_paths(tmp_path):
+    p = tmp_path / "real.pdf"
+    p.write_bytes(b"x")
+    _write_attr(p, aq.QUARANTINE, QUARANTINE_5F3E1C2A)
+    assert aq._native_run(["xattr", str(tmp_path / "missing.pdf")]) is None
+    assert aq._native_run(["xattr", str(p) + "\x00tail"]) is None       # a NUL must not silently cut the path short
+    assert aq._native_run(["xattr", "-p", aq.WHERE_FROMS, str(p)]) is None   # an attribute the file lacks
+    assert aq._native_run(["xattr", "-p", "x\x00y", str(p)]) is None
+    aq._native_run(["xattr", str(tmp_path)])                           # a directory: no exception, whatever it holds
+    assert aq.read_attributes(str(tmp_path / "missing.pdf")) == {}
+
+
+def test_native_reader_falls_back_to_the_command_for_other_arguments(monkeypatch):
+    seen = []
+    monkeypatch.setattr(aq, "_default_run", lambda args: seen.append(args) or "fallback")
+    assert aq._native_run(["xattr", "-l", "/f"]) == "fallback" and seen == [["xattr", "-l", "/f"]]
