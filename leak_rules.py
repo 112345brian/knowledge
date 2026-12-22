@@ -7,9 +7,10 @@ rows through the `LeakScan` port and applies these; `leak_scan_store` (the SQLit
 
 __arbor__ = {"ring": "domain_services"}
 
+import bisect
 import unicodedata
 from dataclasses import dataclass
-from typing import Any, Iterable, List, Set, Tuple
+from typing import Any, Dict, Iterable, List, Set, Tuple
 
 MIN_MARKER_LEN = 6  # shorter derived strings are too generic to be a meaningful marker
 GENERIC_LOCATORS = frozenset({"abstract"})  # a whole locator that names no source and is an everyday word
@@ -145,11 +146,60 @@ def markers_from(material):
     return markers
 
 
+_CELL_SEPARATOR = "\x00"
+
+
+def _folded_cell(cell):
+    """A cell as leaks_in_cell compares it (NFC, lowercased), or None for a cell that holds no text."""
+    if isinstance(cell, bytes):
+        cell = cell.decode("utf-8", "ignore")
+    if not isinstance(cell, str):
+        return None
+    return unicodedata.normalize("NFC", cell).lower()
+
+
+def _cells_holding(needles, texts, joined, starts):
+    """Indexes of the `texts` that contain any of `needles`. The texts are searched as one string (`joined`, the
+    texts with a NUL between them, `starts` their offsets), one pass per needle, instead of one search per cell. A
+    needle holding a NUL could match across two cells, so it is checked cell by cell instead."""
+    if any(_CELL_SEPARATOR in n for n in needles):
+        return {i for i, text in enumerate(texts) if any(n in text for n in needles)}
+    found = set()
+    for needle in needles:
+        at = joined.find(needle)
+        while at != -1:
+            cell = bisect.bisect_right(starts, at) - 1
+            found.add(cell)
+            next_cell = starts[cell + 1] if cell + 1 < len(starts) else len(joined)
+            at = joined.find(needle, next_cell)
+    return found
+
+
 def find_leaks(raw_bytes, cells, markers):
     """[(label, marker, where)]: `markers` (a dict or an iterable of strings; an empty one raises ValueError) found
-    in the file's raw bytes, then in every (where, cell) of `cells`."""
+    in the file's raw bytes, then in every (where, cell) of `cells`, in cell order and then marker order: the
+    same list as calling leaks_in_cell on each cell, worked out once per marker rather than once per cell."""
     markers = check_markers(markers)
     leaks = leaks_in_bytes(raw_bytes.lower(), markers)
+    texts, wheres = [], []
     for where, cell in cells:
-        leaks.extend(leaks_in_cell(cell, where, markers))
+        text = _folded_cell(cell)
+        if text is not None:
+            texts.append(text)
+            wheres.append(where)
+    if not texts:
+        return leaks
+    starts, offset = [], 0
+    for text in texts:
+        starts.append(offset)
+        offset += len(text) + len(_CELL_SEPARATOR)
+    joined = _CELL_SEPARATOR.join(texts)
+    labelled = list(markers.items())
+    hits: Dict[int, List[int]] = {}
+    for order, (_label, marker) in enumerate(labelled):
+        needles = {unicodedata.normalize("NFC", v) for v in variants(marker)}
+        for cell in _cells_holding(needles, texts, joined, starts):
+            hits.setdefault(cell, []).append(order)
+    for cell in sorted(hits):
+        leaks.extend((labelled[order][0], labelled[order][1], wheres[cell]) for order in hits[cell])
     return leaks
