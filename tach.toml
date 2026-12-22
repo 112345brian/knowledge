@@ -280,6 +280,7 @@ depends_on = []
 path = "revisions"      # DOMAIN: entries, keys, freshness, log format, the next revision (pure)
 layer = "domain_services"
 depends_on = [
+    "fact_state",
     "fact_rules",
     "timestamps",
     "validtime",

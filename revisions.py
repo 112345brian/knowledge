@@ -34,6 +34,7 @@ import fact_entry
 import validtime
 from fact_entry import (ENTRY_FILES, LEGACY_FILES, META_FIELDS, MUTABLE_FIELDS, REVISION_KEYS, STORED_FRESHNESS,  # noqa: F401
                         UNREVIEWED, UNREVIEWED_NOTE, VALID_STATUS, FactEntry, Revision, RevisionError)
+from fact_state import FactState, supersession_cycle
 from fact_rules import FRESHNESS_VALUES, KIND_VALUES, SOURCE_KEY_RE, VALID_TRUST, VALID_VISIBILITY, VIA_RE
 from timestamps import has_offset, parse_as_of, parse_timestamp  # noqa: F401  (re-exported: callers use revisions.parse_timestamp)
 
@@ -264,6 +265,19 @@ def check_request(changes, reason, via, session_id, expect):
     return errors
 
 
+def _replacement_problem(key, by, by_key, records):
+    """Why `by` cannot replace `key`, judged on every fact as it stands (entries plus log)."""
+    latest = {r["source_key"]: r for _, r in records}
+    states = {k: latest.get(k) or implicit_revision(k, e["entry"], e["legacy_date"], e["file"])
+              for k, e in by_key.items()}
+    problem = FactState.of(states[by]).why_not_a_replacement(by)
+    if problem:
+        return problem
+    if supersession_cycle(states, key, by):
+        return f"cycle: {by!r} is (indirectly) superseded by {key!r}"
+    return None
+
+
 def plan_revision(source_key, changes, reason, via, session_id, expect, entries, records, now_iso, revisions_path):
     """The next revision of `source_key` given the loaded `entries` (collect_entries) and log
     `records` (parse_log), or the reasons it cannot be written. Pure: the caller holds the lock,
@@ -298,6 +312,14 @@ def plan_revision(source_key, changes, reason, via, session_id, expect, entries,
         errs.append("freshness 'unreviewed' cannot be chosen by a revision; choose recheck or no-decay")
     if not errs and rev["superseded_by"] is not None and rev["superseded_by"] not in by_key:
         errs.append(f"superseded_by {rev['superseded_by']!r} is not an existing source_key")
+    if not errs:
+        problem = FactState.of(current).why_not_become(FactState.of(rev), source_key)
+        if problem:
+            errs.append(problem)
+    if not errs and rev["superseded_by"] not in (None, current["superseded_by"]):
+        problem = _replacement_problem(source_key, rev["superseded_by"], by_key, records)
+        if problem:
+            errs.append(problem)
     if not errs and parse_timestamp(rev["changed_at"]) < parse_timestamp(current["changed_at"]):
         errs.append(f"clock went backwards: now {rev['changed_at']} is before the previous revision "
                     f"({current['changed_at']}); refusing to write a line the build would reject")

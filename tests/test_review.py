@@ -187,6 +187,8 @@ def test_retracted_superseded_and_active_facts_are_skipped_with_a_reason(rw):
     w = rw
     w.seed(general=[pend("r"), pend("s"), pend("x"), entry("a")])
     assert w.append("r", {"status": "retracted"}).ok
+    for key in ("s", "x"):                                                # a pending fact is reviewed before it is replaced
+        assert w.append(key, {"status": "active"}).ok
     assert w.append("s", {"status": "superseded", "superseded_by": "x"}).ok
     n = len(w.log_lines())
     res = app().review.approve(["r", "s", "a"], data_dir=w.env.data_dir, commit=False)
