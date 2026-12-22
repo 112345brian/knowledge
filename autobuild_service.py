@@ -10,9 +10,7 @@ dropped. A failed rebuild is reported, not retried: the next change starts anoth
 __arbor__ = {"ring": "application"}
 
 from dataclasses import dataclass
-from typing import Callable
-
-from autobuild_port import AutobuildWorld
+from autobuild_port import AutobuildWorld, Builder
 from autobuild_rules import changed_since, seconds_until_quiet
 
 
@@ -20,7 +18,7 @@ from autobuild_rules import changed_since, seconds_until_quiet
 class AutobuildDeps:
     """Everything the background rebuild reaches the world through; the composition root supplies each one."""
     world: AutobuildWorld
-    rebuild: Callable[[], int]      # runs one rebuild, returns its exit code
+    builder: Builder
 
 
 def run(deps, quiet_seconds, emit=lambda line: None):
@@ -42,7 +40,7 @@ def run(deps, quiet_seconds, emit=lambda line: None):
                     continue
                 last_started = world.now()
                 emit("rebuilding")
-                code = deps.rebuild()
+                code = deps.builder.build()
                 emit(f"rebuild finished with exit code {code}")
                 if code != 0 or not changed_since(world.newest_change(), last_started):
                     break

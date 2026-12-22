@@ -19,12 +19,22 @@ API = ("run",)
 LOG_PATH = os.path.expanduser("~/Library/Logs/knowledge-autobuild.log")
 
 
+class ScriptBuild:
+    """`autobuild_port.Builder` over the script-backed commands: one live rebuild (which takes the rebuild lock)."""
+
+    def __init__(self, scripts):
+        self._scripts = scripts
+
+    def build(self) -> int:
+        """Rebuild the live database once; the build script's exit code."""
+        return self._scripts.build()
+
+
 def compose(locations, scripts):
-    """The autobuild for `locations`, rebuilding through `scripts` (the script-backed build, which takes the
-    rebuild lock)."""
+    """The autobuild for `locations`, rebuilding through `scripts` (the script-backed commands)."""
     slot = locks.lock_path(os.path.join(locations.db_dir, "autobuild-waiting"))
     world = autobuild_store.LocalAutobuildWorld(locations.private_data_dir, slot)
-    return bind_all(autobuild_service, AutobuildDeps(world, lambda: scripts.build()), API)
+    return bind_all(autobuild_service, AutobuildDeps(world, ScriptBuild(scripts)), API)
 
 
 def plist_path():

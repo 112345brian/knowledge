@@ -6,9 +6,11 @@ import os
 import plistlib
 import threading
 import time
+from types import SimpleNamespace
 
 import pytest
 
+import autobuild
 import autobuild_rules as rules
 import autobuild_service
 import autobuild_store
@@ -43,9 +45,13 @@ class FakeWorld:
         yield self.slot_free
 
 
+def builder(rebuild):
+    return SimpleNamespace(build=rebuild)
+
+
 def run(world, rebuild, quiet=90):
     lines = []
-    code = autobuild_service.run(AutobuildDeps(world, rebuild), quiet, lines.append)
+    code = autobuild_service.run(AutobuildDeps(world, builder(rebuild)), quiet, lines.append)
     return code, lines
 
 
@@ -197,5 +203,15 @@ def test_service_runs_against_the_real_adapter(tmp_path):
     os.utime(tmp_path, (time.time() - 10, time.time() - 10))
     world = autobuild_store.LocalAutobuildWorld(str(tmp_path), str(tmp_path / "slot.lock"))
     builds = []
-    code = autobuild_service.run(AutobuildDeps(world, lambda: builds.append(1) or 0), 0.5)
+    code = autobuild_service.run(AutobuildDeps(world, builder(lambda: builds.append(1) or 0)), 0.5)
     assert code == 0 and builds == [1]
+
+
+def test_the_container_composes_it_against_the_real_ports(tmp_path):
+    """The composition root's port check runs at composition: a dependency it does not know fails here, not in
+    the launch agent."""
+    import container
+    from locations import Locations
+    app = container.Container(Locations(knowledge_db_dir=str(tmp_path), private_data_dir=str(tmp_path)))
+    assert callable(app.autobuild.run)
+    assert isinstance(app.autobuild.deps.builder, autobuild.ScriptBuild)

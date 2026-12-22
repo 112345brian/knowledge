@@ -20,3 +20,10 @@ class AutobuildWorld(Protocol):
 
     def waiting_slot(self) -> ContextManager[bool]:
         """Hold the one waiting slot: yields True if this process holds it, False if another one does."""
+
+
+class Builder(Protocol):
+    """Runs one rebuild of the live database; the script-backed build (`scripts`) is the real one."""
+
+    def build(self) -> int:
+        """Rebuild once and return the exit code (0: built and published)."""

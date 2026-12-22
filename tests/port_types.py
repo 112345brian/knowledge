@@ -14,6 +14,9 @@ from inputs_port import Inputs
 from reviews_port import Reviews
 from script_runner_port import ScriptRunner
 from docs_files_port import DocsFiles
+from autobuild_port import AutobuildWorld, Builder
+import autobuild
+import autobuild_store
 from snapshot_port import Snapshots, TableRestore
 from export_port import ExportFiles, ExportReads, ExportScope, ImportTarget, NotesFiles
 from build_port import BuildOutputs, BuildSession, ProvenanceReader, SessionFactory, StepRegistry
@@ -149,6 +152,8 @@ add_fact_port: AddFact = add_fact.compose(None, None)
 fact_capture: FactCapture = add_fact.compose(None, None)
 session: Session = mcp.RunSession("s")
 source_pages: SourcePages = source_page_store.SourcePages(None)
+autobuild_world: AutobuildWorld = autobuild_store.LocalAutobuildWorld("/data", "/slot")
+autobuild_builder: Builder = autobuild.ScriptBuild(None)
 fact_lookup: FactLookup = queries.compose(None, None)
 client_sources: ClientSources = client_bootstrap.registry()
 datafiles: DataFiles = local_datafiles

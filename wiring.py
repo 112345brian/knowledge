@@ -22,6 +22,7 @@ from types import SimpleNamespace
 from typing import Any, Callable, Iterable, List, Mapping, Optional, Union
 
 from add_fact_port import AddFact
+from autobuild_port import AutobuildWorld, Builder
 from build_files_port import BuildFiles
 from build_port import BuildOutputs, ProvenanceReader, SessionFactory, StepRegistry
 from build_repositories_port import PrivacyRepository, RevisionRepository, UnitOfWork
@@ -100,7 +101,7 @@ PORT_PROTOCOLS = {
     "outputs": BuildOutputs,
     "export_reads": ExportReads, "export_files": ExportFiles, "import_target": ImportTarget,
     "export_scope": ExportScope, "snapshots": Snapshots, "table_restore": TableRestore, "snapshot_reads": ExportReads, "notes_source": NotesFiles, "notes_target": NotesFiles,
-    "docs_files": DocsFiles, "capture": FactCapture, "lookup": FactLookup, "session": Session, "source_pages": SourcePages,
+    "docs_files": DocsFiles, "world": AutobuildWorld, "builder": Builder, "capture": FactCapture, "lookup": FactLookup, "session": Session, "source_pages": SourcePages,
 }
 
 
