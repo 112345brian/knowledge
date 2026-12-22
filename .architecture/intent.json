@@ -401,6 +401,16 @@
    "basis": "tach.toml layer 'composition'"
   },
   {
+   "path": "database_facts.py",
+   "layer": "frameworks",
+   "basis": "tach.toml layer composition"
+  },
+  {
+   "path": "database_revision_service.py",
+   "layer": "use-cases",
+   "basis": "tach.toml layer application"
+  },
+  {
    "path": "datafiles_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
@@ -569,6 +579,16 @@
    "path": "fact_reads_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
+  },
+  {
+   "path": "fact_repository_port.py",
+   "layer": "entities",
+   "basis": "tach.toml layer domain_services"
+  },
+  {
+   "path": "fact_repository_store.py",
+   "layer": "adapters",
+   "basis": "tach.toml layer infrastructure"
   },
   {
    "path": "fact_rules.py",
@@ -911,6 +931,11 @@
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
+   "path": "normal_outputs.py",
+   "layer": "frameworks",
+   "basis": "tach.toml layer composition"
+  },
+  {
    "path": "normal_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
@@ -974,6 +999,31 @@
    "path": "quote_check_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
+  },
+  {
+   "path": "refresh.py",
+   "layer": "frameworks",
+   "basis": "tach.toml layer composition"
+  },
+  {
+   "path": "refresh_port.py",
+   "layer": "entities",
+   "basis": "tach.toml layer domain_services"
+  },
+  {
+   "path": "refresh_rules.py",
+   "layer": "entities",
+   "basis": "tach.toml layer domain_services"
+  },
+  {
+   "path": "refresh_service.py",
+   "layer": "use-cases",
+   "basis": "tach.toml layer application"
+  },
+  {
+   "path": "refresh_store.py",
+   "layer": "adapters",
+   "basis": "tach.toml layer infrastructure"
   },
   {
    "path": "restore_tables_service.py",
