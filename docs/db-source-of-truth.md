@@ -1,8 +1,10 @@
 # Design proposal: `knowledge.db` as the source of truth
 
-Status: **decisions made, nothing built.** The owner chose the recommended option for all four decisions in "Decisions to
-settle" ((a) db first with a one-way export, (b) importer + verifier, (c) the revision-log/privacy model as proposed,
-(d) local live db plus snapshots). The written design still needs the owner's sign-off before increment 1.
+Status: **going ahead; the switch is not built.** The owner chose the recommended option for all four decisions in
+"Decisions to settle" ((a) db first with a one-way export, (b) importer + verifier, (c) the revision-log/privacy model
+as proposed, (d) local live db plus snapshots), and on 2026-12-22 chose to go ahead after an outside review. Export,
+import, snapshots and restore are built; the files are still the source of truth. "Gaps to close" below amends the
+increments.
 
 ## Today
 
@@ -203,6 +205,38 @@ once the db is the source of truth, and any subset should be exportable. Decided
    goes to a file. Run both paths on a copy and diff.
 5. **Retire** the file write path and `fact_revisions.jsonl` as an input; migrate the live data; docs and memory notes
    updated (the standing "never hand-edit the db" rule is replaced by "write only through the application services").
+
+## Gaps to close (review of 2026-12-22)
+
+These amend increments 3-5 above; where they differ, this section wins.
+
+**Before increment 3**
+- **No build may replace a migrated database.** `build`, and the `local.knowledge.autobuild` launch agent that runs it,
+  swap in a new `knowledge.db` made from files, which would erase writes held only in the database. A marker inside the
+  database makes the live-replacing build refuse, with a test.
+- **Schema migrations.** There is no mechanism today. Numbered steps tracked with `user_version`, a snapshot first, and a
+  test that migrates from the oldest supported version.
+
+**Increment 3 (importers)**
+- Not "upsert" everywhere: several imported tables (measurements, training sets, food and meal logs, concerts) have no
+  natural key. Choose per table: upsert on a real key, or replace one input's rows in one transaction.
+- Never delete or `INSERT OR REPLACE` a row curated data points to (`sources`, `vault_files`, `measurements`): the
+  cascade erases citations and links. Mark a vanished row instead. A source row that changed is updated or reported,
+  never silently ignored.
+- A test runs every importer twice, then with a row removed, and checks that no curated row or link changed.
+
+**Increment 4 (write switch)**
+- Compare on real use, not only a copy: for a set period (suggested: two weeks and at least 50 writes) files stay the
+  truth, each write also goes to a second database, and that is compared with a fresh build.
+- Test every writer against every other: two sessions, the CLI during an import, a crash between steps.
+- **Rollback, defined before switching:** a git tag, a snapshot, and a tool that writes post-switch changes back into the
+  JSON files. None exists: the export is a different format and `db import` only makes a new database.
+- Move the live file out of the synced folder as its own step.
+
+**Increment 5 (retire files)**
+- Only after a restore from the synced folder alone succeeds in a clean location.
+- After each write, export and commit, and copy it off the machine (push or equivalent).
+- Keep the old JSON files and their history read-only; do not delete them.
 
 On hold until this is decided: the 52 California-election facts (`add-facts` writes `general_facts.json`).
 Not touched: branch `claude/measurements-db-setting` and PR #90.
