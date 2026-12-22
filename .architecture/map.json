@@ -1,0 +1,4338 @@
+{
+ "criteria": 1,
+ "files": {
+  "acquisition_rules.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:47Z",
+   "commit": "0426110",
+   "evidence": "VIA_VALUES, COLUMNS, normalize_data raises AcquisitionError; no I/O",
+   "hash": "61d3313868e6",
+   "layer": "entities",
+   "purpose": "Defines the vocabulary of a source's acquisition record and validates the data-supplied fields.",
+   "role": "business-rule"
+  },
+  "acquisition_store.py": {
+   "also": [
+    {
+     "move_to": "acquisition_rules.py",
+     "role": "business-rule",
+     "size": "substantial",
+     "where": "L182-199 resolve (data wins, attributes fill gaps, 'download' default, note marker)"
+    },
+    {
+     "move_to": "a separate xattr access module",
+     "role": "infrastructure",
+     "size": "substantial",
+     "where": "L48-112 _default_run/_load_libc/_c_text/_sized_read/_native_run (C library and subprocess xattr binding)"
+    },
+    {
+     "move_to": "a pure xattr parsing module",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "L118-143 _parse_where_froms/_parse_quarantine"
+    },
+    {
+     "move_to": "locations.py",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "L146-148 _expand_home"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:47Z",
+   "commit": "0426110",
+   "evidence": "ctypes listxattr/getxattr, subprocess xattr, plistlib, resolve()",
+   "hash": "a070b5449d55",
+   "layer": "adapters",
+   "purpose": "Reads macOS download attributes of a file and combines them with data-supplied acquisition fields.",
+   "role": "adapter"
+  },
+  "add_fact.py": {
+   "also": [
+    {
+     "move_to": "the CLI presentation helpers",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "L24-31 data_file_label (display path for messages)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:47Z",
+   "commit": "0426110",
+   "evidence": "compose() builds AddFactDeps and bind_all",
+   "hash": "576f0f4d03c3",
+   "layer": "frameworks",
+   "purpose": "Binds add_fact_service to the real facts store, privacy rules, git, clock and ids.",
+   "role": "composition-root"
+  },
+  "add_fact_port.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:47Z",
+   "commit": "0426110",
+   "evidence": "class AddFact(Protocol) with validate_fact/append_fact",
+   "hash": "aaa025aee7d8",
+   "layer": "use-cases",
+   "purpose": "Protocol of the single-fact operations that other flows call.",
+   "role": "port"
+  },
+  "add_fact_service.py": {
+   "also": [
+    {
+     "move_to": "new_fact.py beside AddResult",
+     "role": "domain-model",
+     "size": "small",
+     "where": "L115-131 RecordResult (result value with ok rule)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:47Z",
+   "commit": "0426110",
+   "evidence": "append_fact, record_fact, AddFactDeps",
+   "hash": "8a2f2ba32ed4",
+   "layer": "use-cases",
+   "purpose": "Validates, classifies for privacy, appends and commits a single fact through injected ports.",
+   "role": "use-case"
+  },
+  "add_fact_store.py": {
+   "also": [
+    {
+     "move_to": "a facts-db read adapter",
+     "role": "adapter",
+     "size": "substantial",
+     "where": "L81-112 citekey_problem, subject_tree (SQLite reads, a different store from the JSON file)"
+    },
+    {
+     "move_to": "fixity_store.py",
+     "role": "adapter",
+     "size": "small",
+     "where": "L125-127 file_sha256 (file fingerprint)"
+    },
+    {
+     "move_to": "add_fact_service.py",
+     "role": "business-rule",
+     "size": "small",
+     "where": "L130-142 canonical_subject (decides which subject name to keep from the check result)"
+    },
+    {
+     "move_to": "a shared atomic file module",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "L34-52 atomic_write_json"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:47Z",
+   "commit": "0426110",
+   "evidence": "file_lock, os.replace path, sqlite3 SELECTs",
+   "hash": "cf148dcf67fd",
+   "layer": "adapters",
+   "purpose": "Stores facts in a locked, atomically written JSON file and looks up sources and subjects in the database.",
+   "role": "adapter"
+  },
+  "audit_rules.py": {
+   "also": [
+    {
+     "move_to": "live_schema_store.py or a SQL utility",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "L32-57 ident/quote_ident/key_columns (SQL identifier handling)"
+    },
+    {
+     "move_to": "live_schema_store.py",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "L60-62 trigger_names (trigger naming)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:47Z",
+   "commit": "0426110",
+   "evidence": "AUDITED_TABLES, RAISABLE_COLUMN, RAISED_VALUE",
+   "hash": "ad62e22052d2",
+   "layer": "entities",
+   "purpose": "States which tables are audited and what the fact history may change.",
+   "role": "business-rule"
+  },
+  "autobuild.py": {
+   "also": [
+    {
+     "move_to": "autobuild_store.py",
+     "role": "adapter",
+     "size": "small",
+     "where": "L22-30 ScriptBuild (Builder over scripts)"
+    },
+    {
+     "move_to": "autobuild_store.py",
+     "role": "infrastructure",
+     "size": "substantial",
+     "where": "L40-54 plist_path, install (launch agent job assembly and install)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:47Z",
+   "commit": "0426110",
+   "evidence": "compose(), install(), ScriptBuild",
+   "hash": "fae61bd79929",
+   "layer": "frameworks",
+   "purpose": "Wires the background rebuild to its adapters and installs the launch agent.",
+   "role": "composition-root"
+  },
+  "autobuild_port.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:47Z",
+   "commit": "0426110",
+   "evidence": "AutobuildWorld and Builder Protocols",
+   "hash": "6082a1630548",
+   "layer": "use-cases",
+   "purpose": "Declares what the background rebuild needs from the outside: change times, clock, sleep, waiting slot and a builder.",
+   "role": "port"
+  },
+  "autobuild_rules.py": {
+   "also": [
+    {
+     "move_to": "autobuild_store.py",
+     "role": "infrastructure",
+     "size": "small",
+     "where": "L13, L28-43 LAUNCH_AGENT_LABEL, launch_agent (launchd job dict)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:47Z",
+   "commit": "0426110",
+   "evidence": "seconds_until_quiet, changed_since",
+   "hash": "cd32414b0a73",
+   "layer": "use-cases",
+   "purpose": "Decides when a background rebuild is due.",
+   "role": "business-rule"
+  },
+  "autobuild_service.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "run() loop over world.waiting_slot and builder.build",
+   "hash": "4d4565b320f8",
+   "layer": "use-cases",
+   "purpose": "Waits for quiet data, rebuilds once and repeats while the data keeps changing.",
+   "role": "use-case"
+  },
+  "autobuild_store.py": {
+   "also": [
+    {
+     "move_to": "a launchd adapter module",
+     "role": "infrastructure",
+     "size": "small",
+     "where": "L47-57 install_launch_agent"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "LocalAutobuildWorld; install_launch_agent calls launchctl",
+   "hash": "aba66209bb4a",
+   "layer": "adapters",
+   "purpose": "Implements the autobuild world over the file system, clock and lock, and installs a launchd job.",
+   "role": "adapter"
+  },
+  "build.py": {
+   "also": [
+    {
+     "move_to": "build_outputs_store.py",
+     "role": "adapter",
+     "size": "substantial",
+     "where": "L33-62 NormalOutputs (SQL table counts, normal-db build and discard)"
+    },
+    {
+     "move_to": "building.py",
+     "role": "composition-root",
+     "size": "small",
+     "where": "L65-77 compose, build; L90-97 default wiring in main"
+    },
+    {
+     "move_to": "building.py",
+     "role": "infrastructure",
+     "size": "small",
+     "where": "L80-83 rebuild_lock_path and L105 lock"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "main() parses --check, takes lock, prints, sys.exit",
+   "hash": "eadbcd6265fb",
+   "layer": "frameworks",
+   "purpose": "Command-line entry point that runs or checks a database rebuild and reports errors with exit codes.",
+   "role": "delivery"
+  },
+  "build_composition.py": {
+   "also": [
+    {
+     "move_to": "building.py",
+     "role": "composition-root",
+     "size": "small",
+     "where": "L44-65 BuildSessionFactory, PipelineBinder registry"
+    },
+    {
+     "move_to": "build_port.py",
+     "role": "port",
+     "size": "small",
+     "where": "L31-34 SessionOpener"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "PipelineBinder.bind, run_pipeline; no adapter imported (imported only by tests)",
+   "hash": "9790a1727fc6",
+   "layer": "use-cases",
+   "purpose": "Binds registered steps to a build session and runs them in order, wrapping failures.",
+   "role": "use-case"
+  },
+  "build_files_port.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "class BuildFiles(Protocol)",
+   "hash": "6237475616e6",
+   "layer": "use-cases",
+   "purpose": "Interface for the file-system operations of building and swapping database files.",
+   "role": "port"
+  },
+  "build_info_store.py": {
+   "also": [
+    {
+     "move_to": "a build inputs collector module",
+     "role": "adapter",
+     "size": "substantial",
+     "where": "L59-82 _notes_manifest, collect_inputs (hashing and aggregate query)"
+    },
+    {
+     "move_to": "a build-info read store",
+     "role": "adapter",
+     "size": "small",
+     "where": "L117-129 latest (read query for the CLI, separate from provenance writing)"
+    },
+    {
+     "move_to": "a pure build-info rules module",
+     "role": "business-rule",
+     "size": "small",
+     "where": "L132-151 compare (classifies input changes)"
+    },
+    {
+     "move_to": "a build inputs rules module",
+     "role": "business-rule",
+     "size": "substantial",
+     "where": "L36-39 DATA_FILES, L42-56 input_paths (which files count as build inputs)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "BuildProvenance.read/write, INSERT INTO build_info",
+   "hash": "75f30df621be",
+   "layer": "adapters",
+   "purpose": "Records and reads which inputs and code produced a database.",
+   "role": "adapter"
+  },
+  "build_port.py": {
+   "also": [
+    {
+     "move_to": "a build records module",
+     "role": "domain-model",
+     "size": "substantial",
+     "where": "L22-28, L58-84, L94-97 StepResult, RepoState, InputState, Provenance, NormalBuild"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "Protocols BuildSession, SessionFactory, StepRegistry, ProvenanceReader, BuildOutputs",
+   "hash": "318d723cb27b",
+   "layer": "use-cases",
+   "purpose": "Declares the session, step registry, provenance and output interfaces of a rebuild.",
+   "role": "port"
+  },
+  "build_records.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "NewSource, NewFact, FactSourceLink dataclasses; no I/O",
+   "hash": "2c44adca1a5c",
+   "layer": "entities",
+   "purpose": "Frozen records and id types exchanged between build steps and repositories.",
+   "role": "domain-model"
+  },
+  "build_repositories_port.py": {
+   "also": [
+    {
+     "move_to": "building.py or a session module",
+     "role": "composition-root",
+     "size": "small",
+     "where": "L132-149 BuildSession value and REPOSITORY_PORTS registry"
+    },
+    {
+     "move_to": "subject_rules.py",
+     "role": "domain-model",
+     "size": "small",
+     "where": "L38-43 AliasRejected"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "SourceRepository, FactRepository Protocols",
+   "hash": "c2268918275e",
+   "layer": "use-cases",
+   "purpose": "Repository and unit-of-work interfaces a build step uses, one per aggregate.",
+   "role": "port"
+  },
+  "build_rules.py": {
+   "also": [
+    {
+     "move_to": "local_buildfiles.py",
+     "role": "adapter",
+     "size": "small",
+     "where": "L103-106 remove_db_files (deletes files through the passed callable)"
+    },
+    {
+     "move_to": "a pipeline registry/report config",
+     "role": "composition-root",
+     "size": "small",
+     "where": "L44-53 CORE_PIPELINE script paths, L56-58 CORE_REPORT_TABLES"
+    },
+    {
+     "move_to": "the database adapter",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "L15 DB_SIDECARS, L18-20 LIVE_APPLICATION_ID (SQLite storage details)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "CORE_PIPELINE, backups_to_prune, BuildError; LIVE_APPLICATION_ID",
+   "hash": "a61f7033ac70",
+   "layer": "use-cases",
+   "purpose": "Rules of the rebuild: step order, backup naming and pruning, build failure types.",
+   "role": "business-rule"
+  },
+  "build_service.py": {
+   "also": [
+    {
+     "move_to": "a build backup service module",
+     "role": "business-rule",
+     "size": "substantial",
+     "where": "L122-163 _claim_backup_path, _backup, _prune (backup lifecycle)"
+    },
+    {
+     "move_to": "BuildOutcome to a build records module",
+     "role": "domain-model",
+     "size": "small",
+     "where": "L37-59 BuildDeps, BuildOutcome"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "build_database, rebuild, check over BuildDeps ports",
+   "hash": "3b4f1357543e",
+   "layer": "use-cases",
+   "purpose": "Rebuilds or checks the database: run steps, record provenance, back up, publish atomically and build the normal-only copy.",
+   "role": "use-case"
+  },
+  "build_steps_port.py": {
+   "also": [
+    {
+     "move_to": "a build step records module",
+     "role": "domain-model",
+     "size": "substantial",
+     "where": "L31-49 StepResult (with invariant; second StepResult besides build_port), L60-66 StepError, L69-85 StepEnvironment, BoundStep"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "Diagnostics, BuildStep Protocols",
+   "hash": "4dec1dbe44b5",
+   "layer": "use-cases",
+   "purpose": "Contract of a bound build step and what the registry hands a step factory.",
+   "role": "port"
+  },
+  "building.py": {
+   "also": [
+    {
+     "move_to": "a build session adapter module",
+     "role": "adapter",
+     "size": "substantial",
+     "where": "L32-67 Session, Sessions (SQL PRAGMA, VACUUM, schema apply)"
+    },
+    {
+     "move_to": "a step registry adapter module",
+     "role": "adapter",
+     "size": "substantial",
+     "where": "L70-103 Registry (loads and runs step scripts)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "compose(), Sessions, Registry",
+   "hash": "780d1363bc37",
+   "layer": "frameworks",
+   "purpose": "Wires the build use case to its adapters and provides the session factory and step registry.",
+   "role": "composition-root"
+  },
+  "claims_audit.py": {
+   "also": [
+    {
+     "move_to": "validtime.py",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "L33-51 parse_recheck_by (partial ISO date parsing)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "stale_reason, finding; no I/O",
+   "hash": "cb52198c2f0c",
+   "layer": "entities",
+   "purpose": "Decides whether a claim's premise is stale and how severe the finding is.",
+   "role": "business-rule"
+  },
+  "claims_rules.py": {
+   "also": [
+    {
+     "move_to": "claims_store.py",
+     "role": "adapter",
+     "size": "small",
+     "where": "L60-62 match_pattern (builds a SQL LIKE pattern)"
+    },
+    {
+     "move_to": "a claim model module",
+     "role": "domain-model",
+     "size": "small",
+     "where": "L23-37 Premise, Claim"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "Claim, Premise, normalize_claim",
+   "hash": "897e4f784f4c",
+   "layer": "entities",
+   "purpose": "Normalizes raw claims into validated values and sets the premise matching policy.",
+   "role": "business-rule"
+  },
+  "claims_store.py": {
+   "also": [
+    {
+     "move_to": "the caller",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "L21-22 _today"
+    },
+    {
+     "move_to": "a claims audit service behind a read port",
+     "role": "use-case",
+     "size": "small",
+     "where": "L25-47 audit_claims (applies the staleness rule to each row); L49-56 unparseable_rechecks"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "SELECT/INSERT over claims, claim_facts",
+   "hash": "9932795924bf",
+   "layer": "adapters",
+   "purpose": "Reads claims and premises from the database for the audit and writes claim rows.",
+   "role": "adapter"
+  },
+  "cli_add_fact.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "@app.command('add-fact'), typer.Exit codes",
+   "hash": "df8a077209b0",
+   "layer": "frameworks",
+   "purpose": "Typer command that adds one fact and prints the outcome.",
+   "role": "delivery"
+  },
+  "cli_audits.py": {
+   "also": [
+    {
+     "move_to": "claims_audit.py",
+     "role": "business-rule",
+     "size": "small",
+     "where": "L46 exit status depends on severity == 'weakens'"
+    },
+    {
+     "move_to": "a build-info command module",
+     "role": "delivery",
+     "size": "small",
+     "where": "L50-72 cmd_build_info (provenance report, not an audit)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "four @app.command printers over c.queries",
+   "hash": "361fb0d563f7",
+   "layer": "frameworks",
+   "purpose": "Typer commands for the claim, build-info and source audits.",
+   "role": "delivery"
+  },
+  "cli_build.py": {
+   "also": [
+    {
+     "move_to": "knowledge.py",
+     "role": "composition-root",
+     "size": "small",
+     "where": "L60-62 builds the client registry at import and registers tool commands"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "cmd_build, cmd_autobuild, _register_tool",
+   "hash": "0946fa810e36",
+   "layer": "frameworks",
+   "purpose": "Typer commands to build, autobuild and run client tools.",
+   "role": "delivery"
+  },
+  "cli_common.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "_fail, _emit_json, JSON_OPT",
+   "hash": "9dcbc0590a8d",
+   "layer": "frameworks",
+   "purpose": "Shared CLI printing, error exit and option definitions.",
+   "role": "delivery"
+  },
+  "cli_docs.py": {
+   "also": [
+    {
+     "move_to": "a click-introspection adapter module",
+     "role": "adapter",
+     "size": "substantial",
+     "where": "L21-50 _argument, _option, command_docs (translates the click tree into CommandDoc values)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "docs build/check commands",
+   "hash": "fcee764e6ec4",
+   "layer": "frameworks",
+   "purpose": "Typer commands that rebuild or check the generated documentation.",
+   "role": "delivery"
+  },
+  "cli_entities.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "@app.command list/show/add/tag, _report",
+   "hash": "a71262e6bbfe",
+   "layer": "frameworks",
+   "purpose": "Typer commands to list, show and edit entities.",
+   "role": "delivery"
+  },
+  "cli_export.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "db export/verify/import commands",
+   "hash": "7818994cbc47",
+   "layer": "frameworks",
+   "purpose": "Typer commands to export, verify and import the database.",
+   "role": "delivery"
+  },
+  "cli_facts.py": {
+   "also": [
+    {
+     "move_to": "a fact query use case",
+     "role": "business-rule",
+     "size": "small",
+     "where": "L110, L139 valid-on-date verdict; L185 id-or-source_key interpretation; L175-176 _revision_diff"
+    },
+    {
+     "move_to": "fact_rules.py",
+     "role": "domain-model",
+     "size": "small",
+     "where": "L20-48 Trust and Status enums restate the fact vocabulary"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "cmd_search, cmd_show, cmd_history",
+   "hash": "cf0b3f13aa8d",
+   "layer": "frameworks",
+   "purpose": "Typer read commands to search, show, list history and subjects of facts.",
+   "role": "delivery"
+  },
+  "cli_facts_batch.py": {
+   "also": [
+    {
+     "move_to": "an input parsing adapter",
+     "role": "adapter",
+     "size": "small",
+     "where": "L36-52 _read_items (reads file or stdin, parses and validates JSON list)"
+    },
+    {
+     "move_to": "facts_batch_rules.py",
+     "role": "domain-model",
+     "size": "small",
+     "where": "L26-28 NewStatus restates allowed statuses"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "cmd_add_facts, _print_result",
+   "hash": "f069f9ba0be9",
+   "layer": "frameworks",
+   "purpose": "Typer command that adds a batch of facts from JSON and prints the results.",
+   "role": "delivery"
+  },
+  "cli_inbox.py": {
+   "also": [
+    {
+     "move_to": "cli_lifecycle.py",
+     "role": "delivery",
+     "size": "substantial",
+     "where": "L49-75 cmd_edit (fact editing, unrelated to the server)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "inbox.serve; lifecycle.edit_fact",
+   "hash": "c0872aa34a41",
+   "layer": "frameworks",
+   "purpose": "Typer commands to start the review inbox server and to edit a fact.",
+   "role": "delivery"
+  },
+  "cli_lifecycle.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "_report plus three commands",
+   "hash": "41e22d0fc2a5",
+   "layer": "frameworks",
+   "purpose": "Typer commands to supersede, retract and change visibility of facts.",
+   "role": "delivery"
+  },
+  "cli_migrate.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "cmd_migrate_memory, _text",
+   "hash": "9051a9519e8b",
+   "layer": "frameworks",
+   "purpose": "Typer command that imports Claude memory files and prints the report.",
+   "role": "delivery"
+  },
+  "cli_parity.py": {
+   "also": [
+    {
+     "move_to": "tests/test_cli_parity support",
+     "role": "composition-root",
+     "size": "small",
+     "where": "L78-85 client_actions, LAYER_MODULES"
+    },
+    {
+     "move_to": "tests or a click adapter",
+     "role": "delivery",
+     "size": "small",
+     "where": "L88-96 resolve_command (click tree walking)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "ACTIONS dict, resolve_command, actions_without_command",
+   "hash": "968d3a04b36f",
+   "layer": "frameworks",
+   "purpose": "Registry mapping actions to CLI command paths, with checks that commands exist.",
+   "role": "technical-utility"
+  },
+  "cli_privacy.py": {
+   "also": [
+    {
+     "move_to": "a to_json on the result, as other commands do",
+     "role": "adapter",
+     "size": "small",
+     "where": "L43-46 _resolution_json (serialization of the resolution)"
+    },
+    {
+     "move_to": "a privacy check use case",
+     "role": "use-case",
+     "size": "small",
+     "where": "L32-40 _db_context (assembles rule context from the db for the check)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "cmd_privacy_check, _edit_rules",
+   "hash": "500f8420e53d",
+   "layer": "frameworks",
+   "purpose": "Typer commands to check and edit the privacy rules.",
+   "role": "delivery"
+  },
+  "cli_review.py": {
+   "also": [
+    {
+     "move_to": "a review presenter module",
+     "role": "adapter",
+     "size": "small",
+     "where": "L18-22 _review_json"
+    },
+    {
+     "move_to": "review use case result (severity) and request object",
+     "role": "use-case",
+     "size": "small",
+     "where": "L25-30 _review_exit_code (outcome severity policy), L94-98 cmd_approve ref/--all selection, 'all' sentinel"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "@app.command('review-pending'/'approve'/'reject') calling ctx.obj.queries/review and print().",
+   "hash": "dd7b77df9e66",
+   "layer": "adapters",
+   "purpose": "Typer commands that list, approve and reject pending facts and print the results.",
+   "role": "delivery"
+  },
+  "cli_snapshot.py": {
+   "also": [
+    {
+     "move_to": "restore use case taking a source value object",
+     "role": "use-case",
+     "size": "small",
+     "where": "L64-68 cmd_restore_tables (exactly-one-source rule, choice between snapshot and export restore)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "cmd_snapshot/restore/migrate call ctx.obj.db_* and print; register() adds them to the db group.",
+   "hash": "5cf6588ea3a1",
+   "layer": "adapters",
+   "purpose": "Typer commands for migrating, snapshotting and restoring the database.",
+   "role": "delivery"
+  },
+  "cli_sources.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "@app.command('ids') calls c.queries.source_ids and prints text or JSON.",
+   "hash": "de729d3a0c4c",
+   "layer": "adapters",
+   "purpose": "Typer command that shows a source's persistent identifiers.",
+   "role": "delivery"
+  },
+  "cli_subjects.py": {
+   "also": [
+    {
+     "move_to": "subject presenter module",
+     "role": "adapter",
+     "size": "small",
+     "where": "L57-64 cmd_list, L79-90 cmd_show, L93-110 _report (text/JSON formatting)"
+    },
+    {
+     "move_to": "delete or move to the tests",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "L41-43 _rows (unused by any command; docstring says used by fixture tests)"
+    },
+    {
+     "move_to": "the subject service should load known subjects itself",
+     "role": "use-case",
+     "size": "small",
+     "where": "L120-121, L128-129, L137-138 (_known fetched by the CLI and passed back into the same service)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "@app.command handlers calling ctx.obj.subjects, printing and raising typer.Exit.",
+   "hash": "a35d209d85df",
+   "layer": "adapters",
+   "purpose": "Typer commands to list, show, alias, describe and deprecate subjects.",
+   "role": "delivery"
+  },
+  "client/__init__.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "Docstring only; no statements.",
+   "hash": "edc252a9e0be",
+   "layer": "frameworks",
+   "purpose": "Package marker whose docstring indexes the optional client sources.",
+   "role": "infrastructure"
+  },
+  "client/artist_directory.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "ArtistDirectory.resolve calls music.add_artist and caches by artist_key.",
+   "hash": "ac123d403e57",
+   "layer": "use-cases",
+   "purpose": "Resolves source artist names to artist ids for one import run, adding new artists through the repository.",
+   "role": "use-case"
+  },
+  "client/artist_identity_service.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "seed_members resolves names and calls add_artist_member.",
+   "hash": "f591da9ea413",
+   "layer": "use-cases",
+   "purpose": "Extends the artist directory to record configured group memberships.",
+   "role": "use-case"
+  },
+  "client/artist_rules.py": {
+   "also": [
+    {
+     "move_to": "a rules-file reader adapter beside the Inputs-based loader",
+     "role": "adapter",
+     "size": "small",
+     "where": "L27-37 parse_artist_rules (validates the artist_rules.json file schema and names the path in errors)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "canonical_artist_name/artist_key are pure; parse_artist_rules validates a dict.",
+   "hash": "cd17142b5846",
+   "layer": "entities",
+   "purpose": "Canonicalizes and keys artist names and builds ArtistRules from parsed data.",
+   "role": "business-rule"
+  },
+  "client/backfill_snapshot_date.py": {
+   "also": [
+    {
+     "move_to": "measurement rules",
+     "role": "business-rule",
+     "size": "small",
+     "where": "L25 MEASUREMENTS_LEGACY_DATE"
+    },
+    {
+     "move_to": "the composition root",
+     "role": "composition-root",
+     "size": "small",
+     "where": "L78-81 main builds Container()"
+    },
+    {
+     "move_to": "a backfill use case over file ports",
+     "role": "use-case",
+     "size": "substantial",
+     "where": "L28-47 find_problems, write_snapshot (validate, then idempotent locked write)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "argparse main() with --apply, printing results and returning an exit code.",
+   "hash": "13e6eaddf684",
+   "layer": "adapters",
+   "purpose": "One-off command that writes measurements_snapshot.json if it is absent.",
+   "role": "delivery"
+  },
+  "client/bootstrap.py": {
+   "also": [
+    {
+     "move_to": "per-source schema/test fixture modules",
+     "role": "infrastructure",
+     "size": "small",
+     "where": "L16-27, L41 (table names, report ordering, raw INSERT SQL used by the leak self-test)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "register(registry) calls registry.add(ClientSource(...)) with file paths and module names.",
+   "hash": "6a7b71664269",
+   "layer": "frameworks",
+   "purpose": "Registers each client source with its steps, schema, inputs, tables and tools.",
+   "role": "composition-root"
+  },
+  "client/claims_port.py": {
+   "also": [
+    {
+     "move_to": "delete the unused module, or a claim records module",
+     "role": "domain-model",
+     "size": "small",
+     "where": "L14-23 ClaimId, NewClaim"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "class ClaimRepository(Protocol); grep finds no user outside this file.",
+   "hash": "5f64f5c41032",
+   "layer": "use-cases",
+   "purpose": "Defines a claim repository protocol that no adapter in the repo implements.",
+   "role": "port"
+  },
+  "client/clean_concerts_csv.py": {
+   "also": [
+    {
+     "move_to": "a concerts CSV file adapter",
+     "role": "adapter",
+     "size": "small",
+     "where": "L21, L27-31 (CSV parse and serialise)"
+    },
+    {
+     "move_to": "the composition root",
+     "role": "composition-root",
+     "size": "small",
+     "where": "L37-43 main builds Container() and resolves CONCERTS_CSV"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "clean() reads, calls clean_concert_rows, rewrites the file and prints a summary.",
+   "hash": "f6545207c616",
+   "layer": "adapters",
+   "purpose": "Command that de-duplicates the concerts CSV in place.",
+   "role": "delivery"
+  },
+  "client/concerts.py": {
+   "also": [
+    {
+     "move_to": "inject the composed service from the build runner",
+     "role": "composition-root",
+     "size": "small",
+     "where": "L21 music_ingest.compose(con, ...)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "run(con, ctx) calls compose(...).import_concerts() and prints result.lines.",
+   "hash": "a5f42f8687b0",
+   "layer": "adapters",
+   "purpose": "Build step that runs the concert import and prints its report lines.",
+   "role": "delivery"
+  },
+  "client/export_music_taste.py": {
+   "also": [
+    {
+     "move_to": "the composition root",
+     "role": "composition-root",
+     "size": "small",
+     "where": "L64-67 main builds Container() and open_reads"
+    },
+    {
+     "move_to": "a music export use case module",
+     "role": "use-case",
+     "size": "substantial",
+     "where": "L21-38 build_export, L46-49 (assembles summary and closes reads)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "argparse main(), json.dumps to a file or stdout.",
+   "hash": "b6ffffedd851",
+   "layer": "adapters",
+   "purpose": "Command that exports ratings and concert data from the database as one JSON document.",
+   "role": "delivery"
+  },
+  "client/link_fact_measurements.py": {
+   "also": [
+    {
+     "move_to": "a fact-entry reader port supplied by the composition root",
+     "role": "adapter",
+     "size": "small",
+     "where": "L13 facts.load_items(ctx) (imports another build step to read the fact files)"
+    },
+    {
+     "move_to": "a measurements composition module",
+     "role": "composition-root",
+     "size": "small",
+     "where": "L12 builds SqliteFactMeasurementLinks and deps"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "run(con, ctx) builds FactLinksDeps, calls the use case and prints a count.",
+   "hash": "6eaad85deec7",
+   "layer": "adapters",
+   "purpose": "Build step that links facts to the measurements of the metric they cite.",
+   "role": "delivery"
+  },
+  "client/measurement_rules.py": {
+   "also": [
+    {
+     "move_to": "client/snapshot_date.py",
+     "role": "adapter",
+     "size": "substantial",
+     "where": "L53-87 validate_snapshot_date, parse_snapshot_text, missing_snapshot_message, validate_config (JSON file parsing, CLI hint); L11-12 file names"
+    },
+    {
+     "move_to": "the vault reader adapter, or a vault mapping module",
+     "role": "adapter",
+     "size": "substantial",
+     "where": "L106-137 vault_db_sources (vault table names, origin path strings), L147-157/267-272/313-314 vault column maps"
+    },
+    {
+     "move_to": "client/measurements.py",
+     "role": "delivery",
+     "size": "small",
+     "where": "L371-376 summary_lines"
+    },
+    {
+     "move_to": "measurement records module",
+     "role": "domain-model",
+     "size": "small",
+     "where": "L90-102 Measurement, L355-368 LoadSummary"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "bloodwork_measurement, dexa_measurements, strength_measurements assign trust and recheck_by.",
+   "hash": "55ac9f20123e",
+   "layer": "entities",
+   "purpose": "Maps vault readings into measurements with metric labels, trust levels and recheck rules.",
+   "role": "business-rule"
+  },
+  "client/measurements.py": {
+   "also": [
+    {
+     "move_to": "a measurements composition module, like music_ingest",
+     "role": "composition-root",
+     "size": "substantial",
+     "where": "L27-34 (opens vault database, builds SqliteVaultReader, repository and stores)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "run(con, ctx) constructs MeasurementsDeps and calls load_measurements.",
+   "hash": "abe4a27022c5",
+   "layer": "adapters",
+   "purpose": "Build step that wires the vault and database adapters, runs the measurements load and prints its summary.",
+   "role": "delivery"
+  },
+  "client/measurements_port.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "class MeasurementRepository(Protocol).",
+   "hash": "a0ab8069c8f8",
+   "layer": "use-cases",
+   "purpose": "Defines what the measurements load writes to the knowledge database.",
+   "role": "port"
+  },
+  "client/measurements_records.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "@dataclass(frozen=True) NewMetric, NewMeasurement, NewTrainingSet and others.",
+   "hash": "1342a7f2b7ff",
+   "layer": "entities",
+   "purpose": "Frozen records exchanged with the measurement repository.",
+   "role": "domain-model"
+  },
+  "client/measurements_service.py": {
+   "also": [
+    {
+     "move_to": "client/measurements_port.py",
+     "role": "port",
+     "size": "small",
+     "where": "L28-37 SubjectDirectory, FactLinks protocols"
+    },
+    {
+     "move_to": "a measurement directory module, like artist_directory",
+     "role": "technical-utility",
+     "size": "substantial",
+     "where": "L55-123 _Run (get-or-create id caches and source creation)"
+    },
+    {
+     "move_to": "its own link use case module",
+     "role": "use-case",
+     "size": "small",
+     "where": "L229-243 link_fact_measurements (second, separate use case)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "load_measurements and link_fact_measurements operate only on injected ports and commit.",
+   "hash": "25a39363bb69",
+   "layer": "use-cases",
+   "purpose": "Loads vault readings into the database and links facts to measurements.",
+   "role": "use-case"
+  },
+  "client/measurements_store.py": {
+   "also": [
+    {
+     "move_to": "a fact_links_store module",
+     "role": "adapter",
+     "size": "small",
+     "where": "L90-105 SqliteFactMeasurementLinks (a second port's adapter)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "sqlite3 INSERT/SELECT statements in SqliteMeasurementRepository.",
+   "hash": "bdb09bda71ae",
+   "layer": "adapters",
+   "purpose": "SQLite implementation of the measurement repository and fact-measurement links.",
+   "role": "adapter"
+  },
+  "client/music_export_port.py": {
+   "also": [
+    {
+     "move_to": "a music export records module",
+     "role": "domain-model",
+     "size": "small",
+     "where": "L7-30 AlbumRecord, ConcertRecord, ArtistRecord"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "class MusicExportReads(Protocol).",
+   "hash": "aa4c7e50c524",
+   "layer": "use-cases",
+   "purpose": "Defines the reads the music export needs.",
+   "role": "port"
+  },
+  "client/music_export_store.py": {
+   "also": [
+    {
+     "move_to": "keep in a named view or the export use case",
+     "role": "business-rule",
+     "size": "small",
+     "where": "L16-30, L32 (member-credit counting, inclusion filter, ranking, rounding held in SQL)"
+    },
+    {
+     "move_to": "the composition root",
+     "role": "composition-root",
+     "size": "small",
+     "where": "L69-71 open_reads"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "ALBUMS_SQL/ARTISTS_SQL run over sqlite3.connect(db_path).",
+   "hash": "c3c6219aabd3",
+   "layer": "adapters",
+   "purpose": "SQLite implementation of the music export reads.",
+   "role": "adapter"
+  },
+  "client/music_ingest.py": {
+   "also": [
+    {
+     "move_to": "client/music_port.py",
+     "role": "port",
+     "size": "small",
+     "where": "L9-11 ports() (registry of the source's port types)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "compose() builds MusicIngestDeps and returns bind_all(music_service, ...).",
+   "hash": "7b0f1cb301d9",
+   "layer": "frameworks",
+   "purpose": "Binds the music services to the SQLite repository for a build connection.",
+   "role": "composition-root"
+  },
+  "client/music_ingest_rules.py": {
+   "also": [
+    {
+     "move_to": "source-format parser adapters (concerts CSV, RYM, Last.fm)",
+     "role": "adapter",
+     "size": "substantial",
+     "where": "L16-20 csv_rows, L76-92 RYM column names, L98-110 Last.fm payload shape, L113 CONCERT_COLUMNS"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:48Z",
+   "commit": "0426110",
+   "evidence": "parse_row, album_from_row, scrobbles_from_pages, clean_concert_rows are pure.",
+   "hash": "b599cd77d1b6",
+   "layer": "entities",
+   "purpose": "Parses concert, album and scrobble rows and de-duplicates concerts.",
+   "role": "business-rule"
+  },
+  "client/music_port.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "class MusicRepository(Protocol).",
+   "hash": "3835538a55a4",
+   "layer": "use-cases",
+   "purpose": "Defines the repository the music imports write through.",
+   "role": "port"
+  },
+  "client/music_ratings.py": {
+   "also": [
+    {
+     "move_to": "inject the composed service from the build runner",
+     "role": "composition-root",
+     "size": "small",
+     "where": "L26 music_ingest.compose(con, ...)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "run(con, ctx) calls compose(...).import_ratings() and prints.",
+   "hash": "f1a19d48db05",
+   "layer": "adapters",
+   "purpose": "Build step that runs the ratings import and prints its report lines.",
+   "role": "delivery"
+  },
+  "client/music_records.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "NewAttendance, NewAlbum, NewScrobble, ArtistRules dataclasses.",
+   "hash": "7506bb6f1e17",
+   "layer": "entities",
+   "purpose": "Frozen records and id types for the music source.",
+   "role": "domain-model"
+  },
+  "client/music_service.py": {
+   "also": [
+    {
+     "move_to": "an artist rules reader adapter behind a port",
+     "role": "adapter",
+     "size": "small",
+     "where": "L39, L51-61 ARTIST_RULES_FILENAME, load_artist_rules (file location, read and JSON error handling)"
+    },
+    {
+     "move_to": "the step modules",
+     "role": "delivery",
+     "size": "small",
+     "where": "L100-104, L129-130, L142, L173-175, L185 (builds the console report lines)"
+    },
+    {
+     "move_to": "one module per import",
+     "role": "use-case",
+     "size": "substantial",
+     "where": "L64-185 holds four separate use cases in one module"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "import_concerts/ratings/scrobbles resolve artists, replace rows and commit.",
+   "hash": "a8be323d8ff4",
+   "layer": "use-cases",
+   "purpose": "Imports concerts, ratings, scrobbles and group memberships through the music repository.",
+   "role": "use-case"
+  },
+  "client/music_store.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "SqliteMusicRepository runs INSERT/SELECT/DELETE on sqlite3.",
+   "hash": "8ec7b923a107",
+   "layer": "adapters",
+   "purpose": "SQLite implementation of the music repository.",
+   "role": "adapter"
+  },
+  "client/scrobbles.py": {
+   "also": [
+    {
+     "move_to": "inject the composed service from the build runner",
+     "role": "composition-root",
+     "size": "small",
+     "where": "L25 music_ingest.compose(con, ...)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "run(con, ctx) calls compose(...).import_scrobbles() and prints.",
+   "hash": "178f1888caba",
+   "layer": "adapters",
+   "purpose": "Build step that runs the scrobble import and prints its report lines.",
+   "role": "delivery"
+  },
+  "client/seed_artist_members.py": {
+   "also": [
+    {
+     "move_to": "inject the composed service from the build runner",
+     "role": "composition-root",
+     "size": "small",
+     "where": "L17 music_ingest.compose(con, ...)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "run(con, ctx) calls compose(...).seed_artist_members() and prints.",
+   "hash": "709a33f8bdfc",
+   "layer": "adapters",
+   "purpose": "Build step that runs the artist membership seeding and prints its report line.",
+   "role": "delivery"
+  },
+  "client/seed_claims.py": {
+   "also": [
+    {
+     "move_to": "a claims file reader adapter",
+     "role": "adapter",
+     "size": "small",
+     "where": "L15-26 load_claims (file read and schema check)"
+    },
+    {
+     "move_to": "a claim seeding use case over a claim repository port and unit of work",
+     "role": "use-case",
+     "size": "substantial",
+     "where": "L29-37 (validate all, insert claims and premises, commit on a raw cursor)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "run(con, ctx) reads, normalizes, inserts via ctx.stores, con.commit() and prints.",
+   "hash": "d36a8d90f548",
+   "layer": "adapters",
+   "purpose": "Build step that loads claims.json and inserts the claims and their fact links.",
+   "role": "delivery"
+  },
+  "client/snapshot_date.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "read_snapshot_date/read_config call inputs.read_text/read_json.",
+   "hash": "a1c7b4e22970",
+   "layer": "adapters",
+   "purpose": "Reads the measurements snapshot date and configuration files.",
+   "role": "adapter"
+  },
+  "client/vault_reader_port.py": {
+   "also": [
+    {
+     "move_to": "a vault records module",
+     "role": "domain-model",
+     "size": "small",
+     "where": "L15-78 VaultRow, WorkoutSet, JefitSet, MealLog, FoodLog, ColumnTable"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "class VaultReader(Protocol).",
+   "hash": "9e51a0601f9c",
+   "layer": "use-cases",
+   "purpose": "Defines typed reads of the vault database.",
+   "role": "port"
+  },
+  "client/vault_reader_store.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "SELECT * scans mapped to records and dicts.",
+   "hash": "056100ad5859",
+   "layer": "adapters",
+   "purpose": "SQLite implementation of the vault reader.",
+   "role": "adapter"
+  },
+  "client_bootstrap.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "files.load_module(path) then register(found).",
+   "hash": "157582a8d2ee",
+   "layer": "frameworks",
+   "purpose": "Loads client/bootstrap.py if present and builds the client registry.",
+   "role": "composition-root"
+  },
+  "client_registry.py": {
+   "also": [
+    {
+     "move_to": "a report/export layout module",
+     "role": "business-rule",
+     "size": "substantial",
+     "where": "L203-217, L225-269 (export table sets and report table ordering, separate from step pipeline)"
+    },
+    {
+     "move_to": "the build command printer",
+     "role": "delivery",
+     "size": "small",
+     "where": "L299-303 note (console line)"
+    },
+    {
+     "move_to": "a client source records module",
+     "role": "domain-model",
+     "size": "small",
+     "where": "L21-59 Step, Input, Tool, ClientSource"
+    },
+    {
+     "move_to": "schema/test support module",
+     "role": "infrastructure",
+     "size": "small",
+     "where": "L57, L296-297 leak_rows (SQL for the leak self-test); L198 'schema.sql' file names"
+    },
+    {
+     "move_to": "a client_sources_port module",
+     "role": "port",
+     "size": "small",
+     "where": "L306-317 ClientSources(Protocol)"
+    },
+    {
+     "move_to": "a shared ordering helper",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "L168-182, L252-262 (two hand-rolled cycle-checking traversals)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "ClientRegistry.add validates conflicts; steps_for and report_tables order topologically.",
+   "hash": "ef2d88355c1b",
+   "layer": "use-cases",
+   "purpose": "Describes optional client sources and resolves their step, schema and report ordering for a build.",
+   "role": "business-rule"
+  },
+  "clock.py": {
+   "also": [
+    {
+     "move_to": "the composition root",
+     "role": "composition-root",
+     "size": "small",
+     "where": "L50-54 from_environment (reads KNOWLEDGE_FROZEN_NOW and picks the implementation)"
+    },
+    {
+     "move_to": "stays with FixedClock or a time-parsing helper",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "L20-26 parse"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "datetime.now(timezone.utc) and FixedClock.",
+   "hash": "63cc48f5ddcf",
+   "layer": "frameworks",
+   "purpose": "Implements the clock with a system and a fixed variant.",
+   "role": "infrastructure"
+  },
+  "clock_port.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "class Clock(Protocol).",
+   "hash": "f1742e35b365",
+   "layer": "use-cases",
+   "purpose": "Defines the application's clock interface.",
+   "role": "port"
+  },
+  "container.py": {
+   "also": [
+    {
+     "move_to": "a locations/configuration module",
+     "role": "infrastructure",
+     "size": "small",
+     "where": "93-119 db_export, db_import, db_snapshots, db_migrations, db_restore_tables: default paths such as 'export/' and notes 'sources'"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "Container cached_property methods call X.compose(...) and construct adapters (lines 37-177).",
+   "hash": "bd4ec6b192a6",
+   "layer": "frameworks",
+   "purpose": "Wires every use case and adapter for one set of locations and one clock.",
+   "role": "composition-root"
+  },
+  "datafiles_port.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "class DataFiles(Protocol) with read_text, write_text_atomic, load_entries, locked (lines 10-17).",
+   "hash": "c493363e3708",
+   "layer": "use-cases",
+   "purpose": "Defines the locked, atomic data-file access that maintenance tools need from outside.",
+   "role": "port"
+  },
+  "db_export.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "compose_export/compose_import call bind_all with SqliteExportReads, DirExportFiles, SqliteImportTarget (lines 21-32).",
+   "hash": "772580a7b7c5",
+   "layer": "frameworks",
+   "purpose": "Binds the export and import use cases to the SQLite and directory adapters.",
+   "role": "composition-root"
+  },
+  "db_snapshot.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "compose_snapshots, compose_migrations, compose_restore_tables build Deps objects and bind_all (lines 28-46).",
+   "hash": "d8ece29d4479",
+   "layer": "frameworks",
+   "purpose": "Binds the snapshot, migration and table-restore use cases to their SQLite adapters.",
+   "role": "composition-root"
+  },
+  "docs.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "compose(root) returns bind_all(docs_service, DocsDeps(RepoDocs(...))) (lines 13-14).",
+   "hash": "82cef6a557aa",
+   "layer": "frameworks",
+   "purpose": "Binds the documentation build/check service to the repository file adapter.",
+   "role": "composition-root"
+  },
+  "docs_files_port.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "class DocsFiles(Protocol): read, write, module_sources, client_module_names (lines 8-12).",
+   "hash": "2a2951480e53",
+   "layer": "use-cases",
+   "purpose": "Defines the file reads and writes the documentation generator needs.",
+   "role": "port"
+  },
+  "docs_rules.py": {
+   "also": [
+    {
+     "move_to": "an architecture-classification rules module",
+     "role": "business-rule",
+     "size": "substantial",
+     "where": "29-45, 182-236 role, module_docs, client_role: layer and role classification of modules by name and suffix"
+    },
+    {
+     "move_to": "a docs records module",
+     "role": "domain-model",
+     "size": "small",
+     "where": "57-94 ArgumentDoc, OptionDoc, CommandDoc, Inputs, ModuleDoc records"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "Pure marker splicing, ast/tomllib parsing and Markdown table rendering (lines 100-347); developer tooling, not product policy.",
+   "hash": "f514e6e2723c",
+   "layer": "adapters",
+   "purpose": "Renders the generated documentation regions from config text, module sources and command descriptions.",
+   "role": "technical-utility"
+  },
+  "docs_service.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "check() and build() read inputs, call rules.render, then compare or write (lines 33-75).",
+   "hash": "f6ad920a342c",
+   "layer": "use-cases",
+   "purpose": "Checks or rewrites the generated documentation regions through the DocsFiles port.",
+   "role": "use-case"
+  },
+  "docs_store.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "RepoDocs uses open and os.listdir (lines 12-47).",
+   "hash": "c08fd854381b",
+   "layer": "adapters",
+   "purpose": "Implements DocsFiles by reading and writing repository files on disk.",
+   "role": "adapter"
+  },
+  "entities.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "compose(locations) builds EntitiesDeps from concrete modules and bind_all (lines 17-23).",
+   "hash": "21e88213683c",
+   "layer": "frameworks",
+   "purpose": "Binds the entity command use cases to the git, file, migration and query adapters.",
+   "role": "composition-root"
+  },
+  "entities_service.py": {
+   "also": [
+    {
+     "move_to": "a commit-message helper beside the rules",
+     "role": "delivery",
+     "size": "small",
+     "where": "46, 55, 63-66 add, alias, set_private: change descriptions and git commit messages"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "Functions call deps.entity_files.edit_file with entity_rules edits (lines 25-85).",
+   "hash": "6392525c7521",
+   "layer": "use-cases",
+   "purpose": "Runs the entity commands (list, find, add, alias, tag, migrate) through ports.",
+   "role": "use-case"
+  },
+  "entities_store.py": {
+   "also": [
+    {
+     "move_to": "delete; callers import entity_rules",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "40-42 re-export of entity_rules names as a facade"
+    },
+    {
+     "move_to": "the entity edit service over a private-edit port",
+     "role": "use-case",
+     "size": "small",
+     "where": "97-109 edit_file: load, apply edit, write and commit flow with clean-tree rule"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "read_file uses json.load, save uses os.open and locks.replace_file (lines 52-85).",
+   "hash": "9dfe74181dd3",
+   "layer": "adapters",
+   "purpose": "Reads and atomically writes entities.json and commits edits to it.",
+   "role": "adapter"
+  },
+  "entity_files_port.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "EntityFileReader and EntityFiles Protocols (lines 10-18).",
+   "hash": "e131eab6a4c7",
+   "layer": "use-cases",
+   "purpose": "Defines reading and editing of the persisted entity file.",
+   "role": "port"
+  },
+  "entity_link_rules.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "is_unprotected compares private ids with visibility; UnprotectedPrivateMention (lines 16-37).",
+   "hash": "c36a0b8aac98",
+   "layer": "entities",
+   "purpose": "Decides which entities a fact mentions and whether a private mention is left unprotected.",
+   "role": "business-rule"
+  },
+  "entity_link_service.py": {
+   "also": [
+    {
+     "move_to": "the caller that serialises the result",
+     "role": "delivery",
+     "size": "small",
+     "where": "33-34 LinkResult.as_dict"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "link_facts adds entities and links via EntityRepository; link_entities raises (lines 37-61).",
+   "hash": "7ad15a035747",
+   "layer": "use-cases",
+   "purpose": "Links facts to mentioned entities and refuses a build with unprotected private mentions.",
+   "role": "use-case"
+  },
+  "entity_migration_port.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "class EntityMigration(Protocol).migrate_keywords (lines 9-10).",
+   "hash": "c73badac90c2",
+   "layer": "use-cases",
+   "purpose": "Defines the keyword-to-entity migration operation the core asks of the outside.",
+   "role": "port"
+  },
+  "entity_migration_rules.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "plan() refuses non-private owners and re-checks resolve_visibility for each keyword (lines 30-54).",
+   "hash": "5734bdc0ac7e",
+   "layer": "use-cases",
+   "purpose": "Plans conversion of privacy keywords into private entities without lowering privacy.",
+   "role": "business-rule"
+  },
+  "entity_migration_store.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "migrate_keywords loads both stores and calls private_edit_store.edit_files (lines 22-41).",
+   "hash": "24c1f520fc0f",
+   "layer": "adapters",
+   "purpose": "Reads and writes the rules and entities files to apply the migration and commit both.",
+   "role": "adapter"
+  },
+  "entity_queries_port.py": {
+   "also": [
+    {
+     "move_to": "a subject queries port",
+     "role": "port",
+     "size": "small",
+     "where": "10-11 known_subjects, subject_rows: subject-hierarchy queries"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "EntityQueries Protocol with entity_link_counts, known_subjects, subject_rows(db: Any) (lines 8-11).",
+   "hash": "00bf3cd22f1b",
+   "layer": "use-cases",
+   "purpose": "Defines read queries for entity link counts and subject listings.",
+   "role": "port"
+  },
+  "entity_queries_store.py": {
+   "also": [
+    {
+     "move_to": "a subject queries store",
+     "role": "adapter",
+     "size": "substantial",
+     "where": "23-58 known_subjects, subject_rows: subject queries, unrelated to entities"
+    },
+    {
+     "move_to": "subject hierarchy rules",
+     "role": "business-rule",
+     "size": "small",
+     "where": "50-54 subject_rows: relation is null without a parent; deprecated coerced"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "SELECT statements over entities, fact_entities, subjects (lines 8-58).",
+   "hash": "f893bbfa6d73",
+   "layer": "adapters",
+   "purpose": "Runs read-only SQLite queries for entity link counts and subjects.",
+   "role": "adapter"
+  },
+  "entity_repository_store.py": {
+   "also": [
+    {
+     "move_to": "entities_store",
+     "role": "adapter",
+     "size": "small",
+     "where": "19-22, 29-30 read_file: reads entities.json as Entity values"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "SqliteEntityRepository INSERTs into entities, entity_aliases, fact_entities (lines 25-59).",
+   "hash": "ddac8509a262",
+   "layer": "adapters",
+   "purpose": "Stores entities, aliases and fact links in the build's SQLite database.",
+   "role": "adapter"
+  },
+  "entity_rules.py": {
+   "also": [
+    {
+     "move_to": "fact_queries or an entity SQL adapter module",
+     "role": "adapter",
+     "size": "small",
+     "where": "197-207 filter_clause: builds SQL over entities and fact_entities tables"
+    },
+    {
+     "move_to": "an entities file codec beside entities_store",
+     "role": "adapter",
+     "size": "substantial",
+     "where": "83-147 parse, to_json: entities.json on-disk format, version and defaults"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "frozen dataclass Entity, parse, match_all, add_entity, set_private; no I/O.",
+   "hash": "89129a24eb4b",
+   "layer": "entities",
+   "purpose": "Defines entities, their validation, whole-word matching and pure edits.",
+   "role": "domain-model"
+  },
+  "export_port.py": {
+   "also": [
+    {
+     "move_to": "an import port module",
+     "role": "port",
+     "size": "small",
+     "where": "48-59 ImportTarget: import-side port"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "Protocols ExportReads, ExportFiles, ExportScope, NotesFiles, ImportTarget (lines 8-59).",
+   "hash": "3a543bbf9046",
+   "layer": "use-cases",
+   "purpose": "Defines what export and import need from the database, export folder, client registry and notes.",
+   "role": "port"
+  },
+  "export_rules.py": {
+   "also": [
+    {
+     "move_to": "export_service",
+     "role": "adapter",
+     "size": "small",
+     "where": "211-228 read_manifest, read_texts: drive file reads through a passed callable"
+    },
+    {
+     "move_to": "an export selection rules module",
+     "role": "business-rule",
+     "size": "substantial",
+     "where": "42-62, 163-165, 231-262 table sets, part_of, select: which tables are exported"
+    },
+    {
+     "move_to": "a name validation helper",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "76-87 check_table, check_note: name safety validation"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "encode_row/decode_table NDJSON, sha256 digest, build/parse_manifest JSON (lines 96-208).",
+   "hash": "f74307f315ae",
+   "layer": "adapters",
+   "purpose": "Defines the deterministic text format, file layout and manifests of a database export.",
+   "role": "technical-utility"
+  },
+  "export_service.py": {
+   "also": [
+    {
+     "move_to": "the directory export adapter",
+     "role": "infrastructure",
+     "size": "small",
+     "where": "56-63 _keep_large_parts_out_of_git: writes a .gitignore into the export folder"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "export_database and verify_export work through ExportDeps ports (lines 66-115).",
+   "hash": "d689b901ef0d",
+   "layer": "use-cases",
+   "purpose": "Exports selected tables and notes to files and verifies them against the database.",
+   "role": "use-case"
+  },
+  "export_store.py": {
+   "also": [
+    {
+     "move_to": "an import store module",
+     "role": "adapter",
+     "size": "substantial",
+     "where": "189-256 SqliteImportTarget: creates and fills a new database"
+    },
+    {
+     "move_to": "a registry scope adapter module",
+     "role": "adapter",
+     "size": "small",
+     "where": "134-156 RegistryScope: client registry adapter"
+    },
+    {
+     "move_to": "a notes store module",
+     "role": "adapter",
+     "size": "small",
+     "where": "159-186 DirNotes: notes directory adapter"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "SqliteExportReads opens a mode=ro URI; DirExportFiles writes atomically (lines 32-131).",
+   "hash": "06b5b2572a2d",
+   "layer": "adapters",
+   "purpose": "Implements the export and import ports over SQLite files and directories.",
+   "role": "adapter"
+  },
+  "fact_entry.py": {
+   "also": [
+    {
+     "move_to": "revisions_store or a log codec",
+     "role": "adapter",
+     "size": "small",
+     "where": "23-24, 182-183 REVISION_KEYS, Revision.log_line: on-disk JSON line format and key order"
+    },
+    {
+     "move_to": "a revision log validation module next to the store",
+     "role": "adapter",
+     "size": "substantial",
+     "where": "186-234 _record_shape_problems: validates raw decoded log records"
+    },
+    {
+     "move_to": "the data-file configuration (locations)",
+     "role": "infrastructure",
+     "size": "small",
+     "where": "25-32, 39 ENTRY_FILES, LEGACY_FILES: data file names and backfill dates"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "frozen FactEntry/Revision with effective, snapshot, first_revision; no I/O (lines 76-183).",
+   "hash": "2fb1e33dc222",
+   "layer": "entities",
+   "purpose": "Models a fact entry and revision with their validity and legacy rules.",
+   "role": "domain-model"
+  },
+  "fact_ingest.py": {
+   "also": [
+    {
+     "move_to": "a build identity adapter module",
+     "role": "adapter",
+     "size": "small",
+     "where": "25-36 BuildIdentity: implements the Identity port over sibling services"
+    },
+    {
+     "move_to": "expose through the composed API",
+     "role": "use-case",
+     "size": "small",
+     "where": "49-51 load_fact_file_entries: database-free entry reader"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "compose(ctx, con) builds FactIngestDeps from ctx.stores and bind_all (lines 39-46).",
+   "hash": "37ebbdd677e8",
+   "layer": "frameworks",
+   "purpose": "Binds the fact ingest use case to the build step's repositories and inputs.",
+   "role": "composition-root"
+  },
+  "fact_ingest_decisions.py": {
+   "also": [
+    {
+     "move_to": "the build step or a presenter",
+     "role": "delivery",
+     "size": "small",
+     "where": "213-226 render: formats the printed report lines, names backfill_source_keys.py"
+    },
+    {
+     "move_to": "an ingest records module",
+     "role": "domain-model",
+     "size": "small",
+     "where": "49-72, 191-210 EntryRef, IngestedFact, IngestReport records"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "screen and plan_fact are pure functions returning Skipped/Screened/FactPlan (lines 92-188).",
+   "hash": "1fee71859c23",
+   "layer": "use-cases",
+   "purpose": "Decides which data-file entries load and what fact row and revision each becomes.",
+   "role": "business-rule"
+  },
+  "fact_ingest_port.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "Protocols FactStore, FactRevisionWriter, Identity, PrivacyFloor (lines 17-49).",
+   "hash": "8fce8e53a083",
+   "layer": "use-cases",
+   "purpose": "Defines the fact store, revision writer, identity and privacy floor the ingest needs.",
+   "role": "port"
+  },
+  "fact_ingest_service.py": {
+   "also": [
+    {
+     "move_to": "the inputs adapter",
+     "role": "adapter",
+     "size": "small",
+     "where": "60-70 read_hints: reads JSON and translates decode errors"
+    },
+    {
+     "move_to": "identity_service default",
+     "role": "adapter",
+     "size": "small",
+     "where": "47-50 _NoDiagnostics: null diagnostics adapter"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "ingest_entries screens, plans, adds, links, applies privacy rules and commits (lines 87-134).",
+   "hash": "118f96b6385f",
+   "layer": "use-cases",
+   "purpose": "Loads fact-file entries into the build database and applies the privacy floor.",
+   "role": "use-case"
+  },
+  "fact_ingest_store.py": {
+   "also": [
+    {
+     "move_to": "revisions_store and a unit-of-work module",
+     "role": "adapter",
+     "size": "small",
+     "where": "60-74 SqliteFactRevisions, SqliteUnitOfWork: revision writer and transaction adapters"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "_INSERT_FACT SQL and SqliteFactRepository (lines 22-57).",
+   "hash": "4880d2dcf535",
+   "layer": "adapters",
+   "purpose": "Writes ingested facts, source links and first revisions to SQLite.",
+   "role": "adapter"
+  },
+  "fact_queries.py": {
+   "also": [
+    {
+     "move_to": "a subject context adapter or service",
+     "role": "adapter",
+     "size": "small",
+     "where": "45-64 subject_context: merges db subjects with subjects from the facts file"
+    },
+    {
+     "move_to": "separate source/audit query modules",
+     "role": "adapter",
+     "size": "substantial",
+     "where": "194-225 source_ids, audit_sources, audit_source_status, latest_build_info, history aliases: audit and provenance reads"
+    },
+    {
+     "move_to": "fact_state",
+     "role": "business-rule",
+     "size": "small",
+     "where": "67-70, 99-105 _visible_statuses, _filters: default status visibility"
+    },
+    {
+     "move_to": "a db connection module",
+     "role": "infrastructure",
+     "size": "small",
+     "where": "27-42 connect, existing_db_path: connection and path handling"
+    },
+    {
+     "move_to": "a history query use case",
+     "role": "use-case",
+     "size": "small",
+     "where": "180-188 fact_as_of: classifies no-fact, no-history, not-yet"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "sqlite3 mode=ro connect and SELECTs in search_facts, list_facts, get_fact (lines 27-177).",
+   "hash": "3cc45b890251",
+   "layer": "adapters",
+   "purpose": "Runs the read-only SQLite queries behind the search, show and list commands.",
+   "role": "adapter"
+  },
+  "fact_reads_port.py": {
+   "also": [
+    {
+     "move_to": "separate audit and build-info ports",
+     "role": "port",
+     "size": "small",
+     "where": "29-36 audit_*, latest_build_info, compare_build_info, subject_context, existing_db_path: audit, build and path queries"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "FactReads Protocol plus DatabaseNotFound and FactQueryError (lines 10-36).",
+   "hash": "85c4a5a8d097",
+   "layer": "use-cases",
+   "purpose": "Defines every read the command line needs from the built database.",
+   "role": "port"
+  },
+  "fact_reads_store.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "_one_shot connects, calls, maps OperationalError and closes (lines 17-31).",
+   "hash": "c137ee7ad74f",
+   "layer": "adapters",
+   "purpose": "Implements FactReads by opening a read-only connection around each query function.",
+   "role": "adapter"
+  },
+  "fact_rules.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "VALID_TRUST, KIND_VALUES, SOURCE_KEY_RE constants (lines 12-26).",
+   "hash": "9571a622da66",
+   "layer": "entities",
+   "purpose": "Defines the allowed values of fact fields and identifier patterns.",
+   "role": "domain-model"
+  },
+  "fact_state.py": {
+   "also": [
+    {
+     "move_to": "the review presenter",
+     "role": "delivery",
+     "size": "small",
+     "where": "23-39 review_word: review page wording for statuses"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "Status/Visibility enums, FactState methods, supersession_cycle (lines 17-110).",
+   "hash": "f21b5e64c80b",
+   "layer": "entities",
+   "purpose": "Models fact status and visibility and the rules for supersession.",
+   "role": "domain-model"
+  },
+  "facts_batch.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "compose(locations, clock, add_fact_api) builds FactsBatchDeps and bind_all (lines 58-64).",
+   "hash": "0db5239d319c",
+   "layer": "frameworks",
+   "purpose": "Binds the batch add-facts use case to git, facts-file and single-fact adapters.",
+   "role": "composition-root"
+  },
+  "facts_batch_rules.py": {
+   "also": [
+    {
+     "move_to": "an input parsing module at the boundary",
+     "role": "adapter",
+     "size": "small",
+     "where": "18-21, 70-87 parse_item: validates raw untyped input dicts"
+    },
+    {
+     "move_to": "a batch results module",
+     "role": "domain-model",
+     "size": "small",
+     "where": "24-67 ItemResult, BatchResult, to_dict serialisation"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "parse_item, build_fact, existing_keys, duplicate_reason (lines 70-118).",
+   "hash": "a22edc8a9741",
+   "layer": "use-cases",
+   "purpose": "Defines batch item parsing, defaults, duplicate detection and result types.",
+   "role": "business-rule"
+  },
+  "facts_batch_service.py": {
+   "also": [
+    {
+     "move_to": "facts_batch_rules",
+     "role": "business-rule",
+     "size": "small",
+     "where": "176-192 add_facts dry run: second implementation of the duplicate test"
+    },
+    {
+     "move_to": "facts_batch_rules or a presenter",
+     "role": "delivery",
+     "size": "small",
+     "where": "232-233, 238 add_facts: commit message and user-facing text"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "add_facts orchestrates deps.add_fact, facts_file and git (lines 85-239).",
+   "hash": "7577be0db91e",
+   "layer": "use-cases",
+   "purpose": "Validates, privacy-resolves, writes and commits a batch of facts.",
+   "role": "use-case"
+  },
+  "facts_file_port.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "class FactsFile(Protocol) with only method stubs.",
+   "hash": "e766919bcd2f",
+   "layer": "use-cases",
+   "purpose": "Declares what the core needs from the new-facts JSON file and its citekey, subject and hash lookups.",
+   "role": "port"
+  },
+  "fixity_rules.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "FILE_STATES, FINGERPRINT_COLUMNS, valid_sha256; imports only re.",
+   "hash": "3fed7ba49489",
+   "layer": "entities",
+   "purpose": "Defines the vocabulary of a file fingerprint record: states, columns and a valid SHA-256.",
+   "role": "domain-model"
+  },
+  "fixity_store.py": {
+   "also": [
+    {
+     "move_to": "a pure fixity audit rule module, fed baselines and hashes through a port",
+     "role": "business-rule",
+     "size": "substantial",
+     "where": "L100-152 audit_sources (changed/missing/moved classification)"
+    },
+    {
+     "move_to": "a sqlite fixity-audit reader adapter",
+     "role": "infrastructure",
+     "size": "substantial",
+     "where": "L100-105 _baseline_rows, L139, L155-160 unbaselined_facts (SQL reads of the facts db)"
+    },
+    {
+     "move_to": "a mime helper module",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "L30-51 _MIME_OVERRIDES, guess_mime"
+    },
+    {
+     "move_to": "locations",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "L35-37 _expand (reads home env var, expands paths)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "hashlib, os.stat, os.walk, db.execute SQL.",
+   "hash": "a22b26e38121",
+   "layer": "adapters",
+   "purpose": "Hashes and stats files and audits fact baselines against what is on disk.",
+   "role": "infrastructure"
+  },
+  "identifiers.py": {
+   "also": [
+    {
+     "move_to": "a source identifier collection module",
+     "role": "business-rule",
+     "size": "small",
+     "where": "L183-218 collect, _report, ID_FIELDS (extracting identifiers from a source's data fields with error policy)"
+    },
+    {
+     "move_to": "the sqlite query adapter",
+     "role": "infrastructure",
+     "size": "small",
+     "where": "L170-180 filter_clause (builds SQL over fact_sources and source_identifiers)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "normalize_* functions with check-digit verification; imports only re.",
+   "hash": "1e9da238bdae",
+   "layer": "entities",
+   "purpose": "Normalizes and validates DOI, ISBN, ISSN, PMID, arXiv and PMC identifiers for sources.",
+   "role": "domain-model"
+  },
+  "identity_rules.py": {
+   "also": [
+    {
+     "move_to": "the diagnostics presenter",
+     "role": "delivery",
+     "size": "small",
+     "where": "L20-23 identifier_conflict_warning (formats a printed warning)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "author_links keeps the position of blank names; no I/O.",
+   "hash": "eaa6ee0f5443",
+   "layer": "entities",
+   "purpose": "Decides how byline names are split and positioned for identity matching.",
+   "role": "business-rule"
+  },
+  "identity_service.py": {
+   "also": [
+    {
+     "move_to": "identity_rules",
+     "role": "domain-model",
+     "size": "small",
+     "where": "L36-45 CitekeyClaims"
+    },
+    {
+     "move_to": "the inputs adapter or a mapper module",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "L103-109 fixity_of (maps Inputs dicts into a FileFixity record)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "SourceIdentity and SubjectIdentity orchestrate SourceRepository, SubjectRepository and Diagnostics.",
+   "hash": "cf8fa0510b09",
+   "layer": "use-cases",
+   "purpose": "Finds or creates sources, vault files and subjects through repository ports during a build.",
+   "role": "use-case"
+  },
+  "ids.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "uuid.uuid4().hex[:12] with an 'f-' prefix.",
+   "hash": "9c65945b7aa6",
+   "layer": "adapters",
+   "purpose": "Produces a random source_key for a new fact.",
+   "role": "adapter"
+  },
+  "ids_port.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "class Ids(Protocol): new_source_key.",
+   "hash": "5833c708e23a",
+   "layer": "use-cases",
+   "purpose": "Declares how the core obtains a fresh source_key.",
+   "role": "port"
+  },
+  "import_service.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "import_database drives ImportTarget, ExportFiles and NotesFiles ports; imports only export_rules and export_port.",
+   "hash": "0cd032528809",
+   "layer": "use-cases",
+   "purpose": "Imports a verified export into a new database and removes it on failure.",
+   "role": "use-case"
+  },
+  "inbox.py": {
+   "also": [
+    {
+     "move_to": "inbox presenter module",
+     "role": "adapter",
+     "size": "substantial",
+     "where": "L184-221 _item_message, _from_review, _from_revise, _from_visibility (presents use-case results; regex-parses reason strings)"
+    },
+    {
+     "move_to": "inbox controller module",
+     "role": "adapter",
+     "size": "substantial",
+     "where": "L224-249 run_action (maps form posts to use cases, default reasons, mutation lock)"
+    },
+    {
+     "move_to": "inbox request-guard module",
+     "role": "business-rule",
+     "size": "substantial",
+     "where": "L329-342, L369-397 _guard, do_POST (loopback, Host, Origin, token and size security checks)"
+    },
+    {
+     "move_to": "inbox HTML renderer module",
+     "role": "delivery",
+     "size": "substantial",
+     "where": "L87-179 esc, CSS, _form, _trust_options, render_fact, render_page, render_flash (HTML view)"
+    },
+    {
+     "move_to": "inbox server module",
+     "role": "infrastructure",
+     "size": "small",
+     "where": "L254-275, L415-425 InboxServer, make_server, serve (socket server lifecycle, token generation)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "InboxServer/Handler over http.server with HTML forms and run_action dispatch.",
+   "hash": "90ff30b36e45",
+   "layer": "adapters",
+   "purpose": "Serves a local web page for reviewing and editing pending facts.",
+   "role": "delivery"
+  },
+  "ingest/__init__.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "Only a docstring and an __arbor__ marker.",
+   "hash": "3388d7ece9e4",
+   "layer": "frameworks",
+   "purpose": "Marks the ingest package.",
+   "role": "infrastructure"
+  },
+  "ingest/apply_fact_revisions.py": {
+   "also": [
+    {
+     "move_to": "the build composition root",
+     "role": "composition-root",
+     "size": "small",
+     "where": "L23-25 run (constructs RevisionApplyDeps from ctx.stores)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "run(con, ctx) calls revision_apply_service.apply_fact_revisions and prints.",
+   "hash": "fca7fee65f01",
+   "layer": "adapters",
+   "purpose": "Build step that applies the revision log to the built database and reports the counts.",
+   "role": "delivery"
+  },
+  "ingest/backfill_dates.py": {
+   "also": [
+    {
+     "move_to": "the composition root",
+     "role": "composition-root",
+     "size": "small",
+     "where": "L96-99 main (builds Container)"
+    },
+    {
+     "move_to": "a backfill-dates use case module",
+     "role": "use-case",
+     "size": "substantial",
+     "where": "L40-65 FILE_DATES, date_adder, find_problems, backfill_dates"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "argparse main, run printing and returning exit codes.",
+   "hash": "f8fc71745627",
+   "layer": "adapters",
+   "purpose": "Command-line tool that backfills legacy date_added values into the fact files.",
+   "role": "delivery"
+  },
+  "ingest/backfill_extracted_hashes.py": {
+   "also": [
+    {
+     "move_to": "the composition root",
+     "role": "composition-root",
+     "size": "small",
+     "where": "L97-100 main (builds Container)"
+    },
+    {
+     "move_to": "a backfill-hashes use case module",
+     "role": "use-case",
+     "size": "substantial",
+     "where": "L37-62 _resolver, make_adder, backfill"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "argparse main and run printing results and returning exit codes.",
+   "hash": "2b7da442060b",
+   "layer": "adapters",
+   "purpose": "Command-line tool that backfills extracted_from_sha256 baselines into legacy fact entries.",
+   "role": "delivery"
+  },
+  "ingest/backfill_rules.py": {
+   "also": [
+    {
+     "move_to": "a backfill rules module",
+     "role": "business-rule",
+     "size": "small",
+     "where": "L15-18 source_key_adder, L90-102 plan_additions (which keys each entry gets; never overwrite)"
+    },
+    {
+     "move_to": "a backfill-dates rules module",
+     "role": "business-rule",
+     "size": "small",
+     "where": "L105-118 date_problems (date_added validity)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "_element_starts, _insertion, rewrite_text work on raw JSON text; no file I/O.",
+   "hash": "517e39e601d0",
+   "layer": "adapters",
+   "purpose": "Inserts keys into JSON array text without changing other bytes and verifies the result.",
+   "role": "technical-utility"
+  },
+  "ingest/backfill_source_keys.py": {
+   "also": [
+    {
+     "move_to": "the composition root",
+     "role": "composition-root",
+     "size": "small",
+     "where": "L102-105 main (builds Container)"
+    },
+    {
+     "move_to": "a backfill CLI module",
+     "role": "delivery",
+     "size": "substantial",
+     "where": "L74-109 run, main (argparse, printing, exit codes)"
+    },
+    {
+     "move_to": "import directly from backfill_rules",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "L38 re-export of rewrite_text, source_key_adder"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "_backfill_file/backfill drive the passed files object with locked, read_array, write_text_atomic.",
+   "hash": "0d04533c04aa",
+   "layer": "use-cases",
+   "purpose": "Backfills source_key into legacy fact files under lock and atomically, with a dry run by default.",
+   "role": "use-case"
+  },
+  "ingest/fact_ingest_rules.py": {
+   "also": [
+    {
+     "move_to": "a fact-hints parser module",
+     "role": "adapter",
+     "size": "substantial",
+     "where": "L46-75 NO_HINTS, HINT_KEYS, parse_hints (validates the fact_hints.json format)"
+    },
+    {
+     "move_to": "a vault note path module",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "L78-94 resolve_origin_path (parses a vault file path out of notes text)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "screen_item, classify_is_personal, require_date_added; no file or db access.",
+   "hash": "f065f7e7eec7",
+   "layer": "entities",
+   "purpose": "Decides which fact entries are loadable, whether they are personal, and whether their dates and keys are valid.",
+   "role": "business-rule"
+  },
+  "ingest/facts.py": {
+   "also": [
+    {
+     "move_to": "fact_ingest",
+     "role": "adapter",
+     "size": "small",
+     "where": "L19-29 load_items (maps entries to underscore-keyed dicts)"
+    },
+    {
+     "move_to": "the build composition root",
+     "role": "adapter",
+     "size": "small",
+     "where": "L33-35 run (discovers optional client personal_fact_keys)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "run(con, ctx) calls fact_ingest.compose(...).ingest_fact_files and prints render lines.",
+   "hash": "ff5e2b48da54",
+   "layer": "adapters",
+   "purpose": "Build step that ingests the fact files and prints the report.",
+   "role": "delivery"
+  },
+  "ingest/link_entities.py": {
+   "also": [
+    {
+     "move_to": "the build composition root",
+     "role": "composition-root",
+     "size": "small",
+     "where": "L18, L23 run (builds repository and EntityLinkDeps)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "run(con, ctx) reads via the entity repository, calls link_entities, commits, prints.",
+   "hash": "59f7efc9a7ab",
+   "layer": "adapters",
+   "purpose": "Build step that loads entities.json and links facts to entities.",
+   "role": "delivery"
+  },
+  "ingest/link_source_relations.py": {
+   "also": [
+    {
+     "move_to": "the build composition root",
+     "role": "composition-root",
+     "size": "small",
+     "where": "L21-23 collect (wires default_readers)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "run(con, ctx) collects relations, calls source_ingest_service.link_relations, commits, prints.",
+   "hash": "9a607f4b3145",
+   "layer": "adapters",
+   "purpose": "Build step that loads source-to-source relations after all sources exist.",
+   "role": "delivery"
+  },
+  "ingest/literature_sources.py": {
+   "also": [
+    {
+     "move_to": "the build composition root",
+     "role": "composition-root",
+     "size": "small",
+     "where": "L13-14 run (constructs repository and reader)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "VaultNotes(...).records() then source_ingest_service.add_sources and print.",
+   "hash": "bd3076185ff8",
+   "layer": "adapters",
+   "purpose": "Build step that inserts sources parsed from the vault citation notes.",
+   "role": "delivery"
+  },
+  "ingest/seed_general_facts.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "calls fact_ingest.compose(ctx, con).ingest_general_facts.",
+   "hash": "8a58e42e9c61",
+   "layer": "adapters",
+   "purpose": "Build step that ingests general_facts.json and prints the report.",
+   "role": "delivery"
+  },
+  "ingest/seed_sources.py": {
+   "also": [
+    {
+     "move_to": "the build composition root",
+     "role": "composition-root",
+     "size": "small",
+     "where": "L22-23 run (constructs repository and reader)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "ManualSources(...).records() then add_sources, commit, print.",
+   "hash": "fd6d3b5c2cd6",
+   "layer": "adapters",
+   "purpose": "Build step that inserts the hand-authored sources.",
+   "role": "delivery"
+  },
+  "ingest/seed_subject_hierarchy.py": {
+   "also": [
+    {
+     "move_to": "the build composition root",
+     "role": "composition-root",
+     "size": "small",
+     "where": "L19, L24 run (builds repository and HierarchyDeps)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "run(con, ctx) reads the file, calls load_hierarchy, commits, prints.",
+   "hash": "e0c30ca0161f",
+   "layer": "adapters",
+   "purpose": "Build step that loads the subject hierarchy from subjects.json.",
+   "role": "delivery"
+  },
+  "ingest/shared.py": {
+   "also": [
+    {
+     "move_to": "fact_ingest_service callers or a hints adapter",
+     "role": "adapter",
+     "size": "small",
+     "where": "L12-18 HINTS_FILENAME, load_hints"
+    },
+    {
+     "move_to": "import directly from fact_ingest_rules",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "L9 re-export of require_date_added"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "get_or_create interpolates table and column into SELECT/INSERT on a cursor.",
+   "hash": "88b771c965fe",
+   "layer": "adapters",
+   "purpose": "Holds shared ingest helpers: hint-file loading and a generic SQL get-or-create.",
+   "role": "infrastructure"
+  },
+  "ingest/source_ingest_rules.py": {
+   "also": [
+    {
+     "move_to": "a source classification rules module",
+     "role": "business-rule",
+     "size": "substantial",
+     "where": "L14-26 TYPE_MAP, L86-95 (source-type classification and filename inference)"
+    },
+    {
+     "move_to": "a source naming rules module",
+     "role": "business-rule",
+     "size": "small",
+     "where": "L97-117 (citation name and description composition)"
+    },
+    {
+     "move_to": "identity_rules",
+     "role": "business-rule",
+     "size": "small",
+     "where": "L139-151 split_authors, byline"
+    },
+    {
+     "move_to": "the manual source reader",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "L154-161 format_origin_path (config placeholder substitution)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "parse_frontmatter and note_to_source_row parse markdown/YAML-like text into a dict.",
+   "hash": "fe8e74683653",
+   "layer": "adapters",
+   "purpose": "Translates a citation note's frontmatter and body into a source row.",
+   "role": "adapter"
+  },
+  "ingest/source_readers.py": {
+   "also": [
+    {
+     "move_to": "the build composition root",
+     "role": "composition-root",
+     "size": "small",
+     "where": "L123-125 default_readers"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "ManualSources and VaultNotes read through inputs and build SourceRecord and Relation.",
+   "hash": "6364f1630146",
+   "layer": "adapters",
+   "purpose": "Reads manual_sources.json and vault notes into SourceRecord objects and relations.",
+   "role": "adapter"
+  },
+  "inputs_port.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "class Inputs(Protocol) with method stubs.",
+   "hash": "c885371581d5",
+   "layer": "use-cases",
+   "purpose": "Declares the files, databases and fingerprints a build step reads from outside.",
+   "role": "port"
+  },
+  "knowledge.py": {
+   "also": [
+    {
+     "move_to": "a CLI runner module",
+     "role": "delivery",
+     "size": "small",
+     "where": "L83-91 main (exit-code translation, argument expansion setting)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "_entry sets ctx.obj = container.Container(); add_typer/register calls.",
+   "hash": "b064e2a015a2",
+   "layer": "frameworks",
+   "purpose": "Assembles the Typer CLI from the command modules and wires the container.",
+   "role": "composition-root"
+  },
+  "leak_rules.py": {
+   "also": [
+    {
+     "move_to": "the leak report presenter",
+     "role": "delivery",
+     "size": "small",
+     "where": "L67-68 format_leaks"
+    },
+    {
+     "move_to": "a leak material model module",
+     "role": "domain-model",
+     "size": "small",
+     "where": "L71-91 PrivateMaterial"
+    },
+    {
+     "move_to": "a text search utility module",
+     "role": "technical-utility",
+     "size": "substantial",
+     "where": "L149-205 _folded_cell, _cells_holding, find_leaks search (optimized multi-string search)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "markers_from, add_marker, find_leaks on plain data; no sqlite or files.",
+   "hash": "95e15e75550d",
+   "layer": "entities",
+   "purpose": "Decides which private strings are markers and whether any appear in a normal-tier database.",
+   "role": "business-rule"
+  },
+  "leak_scan_store.py": {
+   "also": [
+    {
+     "move_to": "leak_rules, with the store returning raw rows and flags",
+     "role": "business-rule",
+     "size": "substantial",
+     "where": "L39-48, L54-58 private_material (SQL defines what is private and what is legitimately shareable)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "sqlite3 mode=ro connections; returns PrivateMaterial.",
+   "hash": "6e67bf08691b",
+   "layer": "adapters",
+   "purpose": "Reads all cells of a normal database and the private rows of the full database, read-only.",
+   "role": "adapter"
+  },
+  "lifecycle.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "compose builds LifecycleDeps with private_git, revisions_store, lifecycle_store and bind_all.",
+   "hash": "77faf1ad70e1",
+   "layer": "frameworks",
+   "purpose": "Wires the lifecycle use case to real adapters and exposes its API.",
+   "role": "composition-root"
+  },
+  "lifecycle_reads_port.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "class LifecycleReads(Protocol): floor_inputs, subjects, DB_ERRORS.",
+   "hash": "e766785f59d3",
+   "layer": "use-cases",
+   "purpose": "Declares the privacy-floor and subject reads that lifecycle decisions need.",
+   "role": "port"
+  },
+  "lifecycle_rules.py": {
+   "also": [
+    {
+     "move_to": "the delivery presenters",
+     "role": "adapter",
+     "size": "small",
+     "where": "L51-54 to_json, L163-166 to_dict (serialization)"
+    },
+    {
+     "move_to": "a lifecycle result types module",
+     "role": "domain-model",
+     "size": "substantial",
+     "where": "L21-55, L149-170 LifecycleResult, ReviseResult, fail"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "decide_* and validate_edit over FactState and privacy; no I/O.",
+   "hash": "32b714e7df1e",
+   "layer": "entities",
+   "purpose": "Decides whether retract, supersede, visibility change or edit is written, unchanged or refused.",
+   "role": "business-rule"
+  },
+  "lifecycle_service.py": {
+   "also": [
+    {
+     "move_to": "lifecycle_rules",
+     "role": "business-rule",
+     "size": "small",
+     "where": "L219-222, L232-233, L283-293 (edit preconditions and which fields trigger the privacy re-check)"
+    },
+    {
+     "move_to": "import from lifecycle_rules",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "L61-62 re-exports of rule types for the facade"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "_run and _revise use LifecycleDeps ports (git, revisions, reviews, lifecycle_reads).",
+   "hash": "e14d3afae283",
+   "layer": "use-cases",
+   "purpose": "Loads fact state, applies lifecycle rules, appends a revision and commits it.",
+   "role": "use-case"
+  },
+  "lifecycle_store.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "privacy_store.load_rules, SQL on subjects, revisions_store.load_entries.",
+   "hash": "272845da3263",
+   "layer": "adapters",
+   "purpose": "Reads the privacy rules file, the database subject tree and entry subjects for lifecycle decisions.",
+   "role": "adapter"
+  },
+  "live_schema_store.py": {
+   "also": [
+    {
+     "move_to": "an audit context store module",
+     "role": "adapter",
+     "size": "small",
+     "where": "L92-101 set_context, clear_context (records who is writing)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "executescript of live.sql and CREATE TRIGGER statements.",
+   "hash": "6be74624804f",
+   "layer": "adapters",
+   "purpose": "Installs live-only tables, audit triggers and append-only guards on a SQLite database.",
+   "role": "infrastructure"
+  },
+  "local_buildfiles.py": {
+   "also": [
+    {
+     "move_to": "a step loader module",
+     "role": "infrastructure",
+     "size": "small",
+     "where": "L20-30 load_module (executes a Python build step)"
+    },
+    {
+     "move_to": "a sqlite header helper",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "L88-98 application_id (parses the SQLite header)"
+    },
+    {
+     "move_to": "the ids adapter",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "L117-118 unique_token"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "thin wrappers over os, shutil, sqlite3, tempfile.",
+   "hash": "45837974c966",
+   "layer": "adapters",
+   "purpose": "Implements the build's file port on the real disk, SQLite and Python module loader.",
+   "role": "adapter"
+  },
+  "local_datafiles.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "delegates to revisions_store and locks.",
+   "hash": "ab25a709eceb",
+   "layer": "adapters",
+   "purpose": "Implements the DataFiles port with real files, atomic writes and locks.",
+   "role": "adapter"
+  },
+  "local_inputs.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "open_retrying, glob, sqlite3.connect, fixity_store, acquisition_store.",
+   "hash": "6c5172bb40dc",
+   "layer": "adapters",
+   "purpose": "Implements the Inputs port with the file system, vault SQLite database, fingerprints and acquisition attributes.",
+   "role": "adapter"
+  },
+  "local_stores.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "each function returns a *_store call, e.g. SqliteSubjects(con), insert_claim(cur, claim)",
+   "hash": "0cfaa5afc226",
+   "layer": "adapters",
+   "purpose": "Implements the build steps' store provider by handing out the concrete SQLite repositories and store functions.",
+   "role": "adapter"
+  },
+  "locations.py": {
+   "also": [
+    {
+     "move_to": "a session/access config value",
+     "role": "business-rule",
+     "size": "small",
+     "where": "line 89 Locations.mcp_mode (access policy setting carried with paths)"
+    },
+    {
+     "move_to": "path_strings.py",
+     "role": "technical-utility",
+     "size": "substantial",
+     "where": "lines 23-66 expand_home, canonical_path, join_path"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "frozen Locations with db_path/data_dir properties; join_path, expand_home, canonical_path; data file name constants",
+   "hash": "461a6e4d6bad",
+   "layer": "adapters",
+   "purpose": "Immutable value of configured data paths plus pure path-string helpers.",
+   "role": "technical-utility"
+  },
+  "locks.py": {
+   "also": [
+    {
+     "move_to": "fs_retry.py",
+     "role": "infrastructure",
+     "size": "substantial",
+     "where": "lines 24-58 replace_file, open_retrying (Windows retry around replace/open)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "file_lock/try_file_lock use fcntl or msvcrt; lock_path under tempfile.gettempdir()",
+   "hash": "ec6da4931745",
+   "layer": "adapters",
+   "purpose": "Inter-process sidecar file locking on POSIX and Windows.",
+   "role": "infrastructure"
+  },
+  "mcp.py": {
+   "also": [
+    {
+     "move_to": "an adapter module for the session",
+     "role": "adapter",
+     "size": "small",
+     "where": "lines 15-18 RunSession (Session port implementation)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "compose() builds McpDeps and bind_all(mcp_service, ...)",
+   "hash": "c2c051860c67",
+   "layer": "frameworks",
+   "purpose": "Wires the MCP message handler to the capture, lookup, session and source-page dependencies.",
+   "role": "composition-root"
+  },
+  "mcp_moded_store.py": {
+   "also": [
+    {
+     "move_to": "modes.py (visible_statuses) applied in modes_store",
+     "role": "business-rule",
+     "size": "small",
+     "where": "lines 41-48 search_facts: private-mode status filter, limit and truncation"
+    },
+    {
+     "move_to": "a write-gate in the capture use case",
+     "role": "business-rule",
+     "size": "small",
+     "where": "lines 57-67 ModedCapture: refuses writes while mode is off"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "ModedFactLookup opens fact_queries.connect and calls modes_store; translates sqlite3.OperationalError",
+   "hash": "db198d77f046",
+   "layer": "adapters",
+   "purpose": "Applies the session mode to MCP fact reads and writes over the SQLite stores.",
+   "role": "adapter"
+  },
+  "mcp_port.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "Protocol classes FactCapture, Session, SourcePages, FactLookup; SourceUnreadable",
+   "hash": "0d69306cb266",
+   "layer": "use-cases",
+   "purpose": "Interfaces the MCP handler needs: fact capture, session identity, source page reading and fact lookup.",
+   "role": "port"
+  },
+  "mcp_rules.py": {
+   "also": [
+    {
+     "move_to": "jsonrpc.py",
+     "role": "adapter",
+     "size": "substantial",
+     "where": "lines 108-158 result_message, error_message, encode, decode, initialize_result, tool_result, rows_result"
+    },
+    {
+     "move_to": "new_fact.py, beside settle_auto_approval",
+     "role": "business-rule",
+     "size": "small",
+     "where": "lines 207-219 auto_approval_blocker"
+    },
+    {
+     "move_to": "mcp_replies.py",
+     "role": "delivery",
+     "size": "substantial",
+     "where": "lines 241-270 problems_result, add_fact_result"
+    },
+    {
+     "move_to": "cli_parity.py",
+     "role": "delivery",
+     "size": "small",
+     "where": "lines 27-32 PARITY_ACTIONS (CLI parity map)"
+    },
+    {
+     "move_to": "mcp_arguments.py",
+     "role": "technical-utility",
+     "size": "substantial",
+     "where": "lines 163-236 _shape_problems, parse_add_fact, parse_search, parse_subjects (schema validation and input mapping)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "_ADD_FACT_PROPS JSON schema, json.loads/dumps, -32700 codes, add_fact_result text",
+   "hash": "c8892f97bd5f",
+   "layer": "adapters",
+   "purpose": "Defines the MCP tool catalog, JSON-RPC envelopes, argument checks and reply wording.",
+   "role": "delivery"
+  },
+  "mcp_server.py": {
+   "also": [
+    {
+     "move_to": "mcp.py / container",
+     "role": "composition-root",
+     "size": "small",
+     "where": "lines 27 and 40-41 serve/main: build Container, compose handler, generate session id"
+    },
+    {
+     "move_to": "cli_parity.py",
+     "role": "delivery",
+     "size": "small",
+     "where": "line 21 re-export of PARITY_ACTIONS"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "serve() iterates reader, writes writer, handles BrokenPipeError",
+   "hash": "79cf170fd51b",
+   "layer": "adapters",
+   "purpose": "Runs the MCP stdio loop, reading lines and writing replies.",
+   "role": "delivery"
+  },
+  "mcp_service.py": {
+   "also": [
+    {
+     "move_to": "a record-researched-fact use case",
+     "role": "use-case",
+     "size": "substantial",
+     "where": "lines 73-86 _check_quote and 90-95 add_fact branch of _run_tool (quote-checked auto-approval then record)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "method == 'initialize'/'ping'/'tools/list'/'tools/call'; rules.decode/encode",
+   "hash": "c85f28db0126",
+   "layer": "adapters",
+   "purpose": "Dispatches one JSON-RPC message to the matching MCP method or tool and returns the reply line.",
+   "role": "delivery"
+  },
+  "memory_files_port.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "Protocol MemoryFiles with discover, read_memory_file, existing_entries, run_lock",
+   "hash": "9e33bd339e63",
+   "layer": "use-cases",
+   "purpose": "Interface for discovering and reading source memory files during import.",
+   "role": "port"
+  },
+  "migrate_memory.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "compose() builds MigrateMemoryDeps(git=private_git, memory=migrate_memory_store, ...)",
+   "hash": "59576616a9cb",
+   "layer": "frameworks",
+   "purpose": "Binds the memory import use case to its real adapters.",
+   "role": "composition-root"
+  },
+  "migrate_memory_rules.py": {
+   "also": [
+    {
+     "move_to": "memory_file_format.py",
+     "role": "adapter",
+     "size": "substantial",
+     "where": "lines 49-149 _unquote, parse_frontmatter, _field, parse_modified, parse_memory_bytes (file format parsing)"
+    },
+    {
+     "move_to": "migrate_memory_report.py (exit_code to cli_migrate.py)",
+     "role": "delivery",
+     "size": "substantial",
+     "where": "lines 216-271 FileResult.to_dict, MigrationReport counts, exit_code, to_dict"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "plan_file, build_fact, source_key_for, recheck_date",
+   "hash": "f7a33a347cac",
+   "layer": "use-cases",
+   "purpose": "Decides how each memory file maps to a pending fact, or why it is skipped, changed or rejected.",
+   "role": "business-rule"
+  },
+  "migrate_memory_service.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "migrate(): lock, plan_file, validate_fact, append_fact, commit_private_change",
+   "hash": "1479d56eeced",
+   "layer": "use-cases",
+   "purpose": "Plans and performs the import of memory files as facts and commits the result.",
+   "role": "use-case"
+  },
+  "migrate_memory_store.py": {
+   "also": [
+    {
+     "move_to": "revisions_store / a fact-file reader",
+     "role": "adapter",
+     "size": "small",
+     "where": "lines 102-113 existing_entries (reads the fact data files)"
+    },
+    {
+     "move_to": "locks.py",
+     "role": "infrastructure",
+     "size": "substantial",
+     "where": "lines 79-99 lock_for, run_lock (own fcntl/msvcrt lock, duplicating locks.file_lock)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "os.listdir, glob, symlink skipping, size-capped binary read",
+   "hash": "f2a91a1fcd8d",
+   "layer": "adapters",
+   "purpose": "Finds and reads memory files from the filesystem for the import.",
+   "role": "adapter"
+  },
+  "migration_rules.py": {
+   "also": [
+    {
+     "move_to": "a schema_migrations data module beside schema.sql",
+     "role": "infrastructure",
+     "size": "small",
+     "where": "line 16 MIGRATIONS (registry of SQL statements per schema version)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "plan() refuses wrong application_id, too old/new versions and gaps",
+   "hash": "0da7b126f91a",
+   "layer": "use-cases",
+   "purpose": "Decides which schema migration steps may be applied to a live database, in order.",
+   "role": "business-rule"
+  },
+  "migration_service.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "migrate_database: rules.plan, take_snapshot(prune=False), migrations.apply",
+   "hash": "40968b549948",
+   "layer": "use-cases",
+   "purpose": "Migrates a database schema, taking a snapshot first and applying steps one at a time.",
+   "role": "use-case"
+  },
+  "modes.py": {
+   "also": [
+    {
+     "move_to": "the MCP/CLI delivery layer",
+     "role": "delivery",
+     "size": "small",
+     "where": "lines 139-141 with_mode (response envelope)"
+    },
+    {
+     "move_to": "mode_session.py",
+     "role": "domain-model",
+     "size": "substantial",
+     "where": "lines 56-141 Mode, errors, Session (lock-guarded state), get_mode, set_mode"
+    },
+    {
+     "move_to": "query input validation module",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "lines 199-208 check_limit, check_search_terms"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "visible_statuses, NORMAL_HIDDEN_FIELDS, check_write raises ModeOff/WriteRefused",
+   "hash": "a5e48d7c18e1",
+   "layer": "use-cases",
+   "purpose": "Defines what each access mode (off, normal, private) may read and write.",
+   "role": "business-rule"
+  },
+  "modes_store.py": {
+   "also": [
+    {
+     "move_to": "validtime / query input validation",
+     "role": "business-rule",
+     "size": "small",
+     "where": "lines 54-55 _filters valid_at date check"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "builds WHERE clauses from modes.visible_statuses; con.execute on facts_fts, facts, fact_revisions",
+   "hash": "1d3ba92cd2a8",
+   "layer": "adapters",
+   "purpose": "Runs the mode-filtered SQL queries for facts, subjects and history.",
+   "role": "adapter"
+  },
+  "new_fact.py": {
+   "also": [
+    {
+     "move_to": "add_fact_store.py or fact_entry_format.py",
+     "role": "adapter",
+     "size": "substantial",
+     "where": "lines 156-197 build_entry (facts JSON file format and key order)"
+    },
+    {
+     "move_to": "CLI/MCP presenters",
+     "role": "delivery",
+     "size": "small",
+     "where": "lines 214-224 repeat_reason message naming the knowledge.py edit command (also CLI flag names in check_fact errors, lines 119-141)"
+    },
+    {
+     "move_to": "fact.py",
+     "role": "domain-model",
+     "size": "substantial",
+     "where": "lines 29-71 NewFact"
+    },
+    {
+     "move_to": "add_fact_service / add_fact_store",
+     "role": "use-case",
+     "size": "small",
+     "where": "lines 74-87 AddResult, DataFileError"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "NewFact dataclass, check_fact, settle_auto_approval, find_duplicate",
+   "hash": "c11aaf3b4724",
+   "layer": "entities",
+   "purpose": "Defines a new fact and the rules it must satisfy before it is stored.",
+   "role": "business-rule"
+  },
+  "normal_db.py": {
+   "also": [
+    {
+     "move_to": "cli_normal_db.py",
+     "role": "delivery",
+     "size": "small",
+     "where": "lines 84-99 main (argv parsing, printing, exit codes)"
+    },
+    {
+     "move_to": "callers use the composed service",
+     "role": "delivery",
+     "size": "small",
+     "where": "lines 61-81 public API re-exports and build_normal_db/build_normal_atomic wrappers"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "deps_for() builds NormalDbDeps(normal_db_store, leak_scan_store)",
+   "hash": "40ae23612eae",
+   "layer": "frameworks",
+   "purpose": "Wires the normal-tier database build to the SQLite adapters and serves as its script entry point.",
+   "role": "composition-root"
+  },
+  "normal_db_port.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "Protocol NormalSource, NormalSink, LeakScan",
+   "hash": "106f1058fd1d",
+   "layer": "use-cases",
+   "purpose": "Interfaces for reading the full database, writing the normal one and scanning it for leaks.",
+   "role": "port"
+  },
+  "normal_db_service.py": {
+   "also": [
+    {
+     "move_to": "leak_check_service.py",
+     "role": "use-case",
+     "size": "small",
+     "where": "lines 32-46 scan, derive_markers, scan_against_full (leak check)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "build_normal_atomic: temp file, leak scan, replace, remove both on failure",
+   "hash": "fd052e2a83cf",
+   "layer": "use-cases",
+   "purpose": "Builds the privacy-safe database atomically and refuses it on any leak.",
+   "role": "use-case"
+  },
+  "normal_db_store.py": {
+   "also": [
+    {
+     "move_to": "schema_normal.sql",
+     "role": "infrastructure",
+     "size": "substantial",
+     "where": "lines 14-150 SCHEMA (DDL of the normal DB, with its constraints)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "sqlite3.connect, SELECT/INSERT, PRAGMA foreign_key_check",
+   "hash": "111bf64d3935",
+   "layer": "adapters",
+   "purpose": "Reads rows from the full SQLite database and writes and inspects the normal one.",
+   "role": "adapter"
+  },
+  "normal_rules.py": {
+   "also": [
+    {
+     "move_to": "normal_schema.py; delete qmarks",
+     "role": "adapter",
+     "size": "substantial",
+     "where": "lines 17-34 and 138-148 table/column whitelists as SQL column strings; 41-42 qmarks (unused SQL helper)"
+    },
+    {
+     "move_to": "normal_db_store.py",
+     "role": "adapter",
+     "size": "small",
+     "where": "lines 121-129 check_objects (SQLite FTS shadow table names)"
+    },
+    {
+     "move_to": "normal_db.py",
+     "role": "delivery",
+     "size": "small",
+     "where": "lines 132-133 format_counts"
+    },
+    {
+     "move_to": "normal_db_records.py",
+     "role": "port",
+     "size": "substantial",
+     "where": "lines 151-201 FullDbRows, TableRows, Integrity (port data types)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "SubjectFilter.passes, clean_text, select_content drops private facts, entities and keyword hits",
+   "hash": "6b419d084264",
+   "layer": "use-cases",
+   "purpose": "Selects which rows and text fields may be copied into the privacy-safe database.",
+   "role": "business-rule"
+  },
+  "paths.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "pydantic-settings Settings, TomlConfigSettingsSource, os.environ; load()",
+   "hash": "2468609306c5",
+   "layer": "adapters",
+   "purpose": "Loads the TOML config and environment overrides into Locations.",
+   "role": "infrastructure"
+  },
+  "pipeline_context.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "frozen StepContext(locations, inputs: Any, stores: Any, clients)",
+   "hash": "e579e9d832ea",
+   "layer": "use-cases",
+   "purpose": "Bundle of the locations and dependencies handed to each build step.",
+   "role": "use-case"
+  },
+  "privacy.py": {
+   "also": [
+    {
+     "move_to": "privacy_rules_format.py",
+     "role": "adapter",
+     "size": "substantial",
+     "where": "lines 46-48 and 102-140 parse_rules and validation of the rules file JSON"
+    },
+    {
+     "move_to": "CLI privacy module",
+     "role": "delivery",
+     "size": "small",
+     "where": "lines 255-258 check (CLI 'privacy check' helper)"
+    },
+    {
+     "move_to": "privacy_model.py",
+     "role": "domain-model",
+     "size": "substantial",
+     "where": "lines 54-99 Rules, Reason, Resolution"
+    },
+    {
+     "move_to": "privacy_edits.py",
+     "role": "use-case",
+     "size": "substantial",
+     "where": "lines 145-171 tag_subject, untag_subject, add_keyword, remove_keyword"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "resolve_visibility returns private if any reason forces it; unknown subject fails closed",
+   "hash": "5e8d8108ce51",
+   "layer": "entities",
+   "purpose": "Computes a fact's visibility from the request, subject tags, keywords and private entities.",
+   "role": "business-rule"
+  },
+  "privacy_floor_service.py": {
+   "also": [
+    {
+     "move_to": "privacy_floor_port.py",
+     "role": "port",
+     "size": "small",
+     "where": "lines 23-38 FloorFact, FloorRows"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:50Z",
+   "commit": "0426110",
+   "evidence": "apply_privacy_floor: mark_subject, resolve_visibility, raise_to_private",
+   "hash": "2c32553816e9",
+   "layer": "use-cases",
+   "purpose": "Re-applies current privacy rules to every fact and subject, raising only.",
+   "role": "use-case"
+  },
+  "privacy_rules_port.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "Protocol Rules: load_rules, save_rules, make_dirs, rules_file_exists",
+   "hash": "f176dee05d5c",
+   "layer": "use-cases",
+   "purpose": "Interface for loading and saving privacy rules and preparing their directory.",
+   "role": "port"
+  },
+  "privacy_store.py": {
+   "also": [
+    {
+     "move_to": "privacy_rules_file_store.py (rest is the SQLite repository)",
+     "role": "adapter",
+     "size": "substantial",
+     "where": "lines 30-78 load_rules, _with_entities, save_rules (JSON file, including merging entities.json)"
+    },
+    {
+     "move_to": "a filesystem adapter",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "lines 145-163 data_dir_of, rules_file_exists, existing_ancestor, make_dirs"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "json.load/atomic save_rules; SqlitePrivacyRepository SQL",
+   "hash": "358d62688971",
+   "layer": "adapters",
+   "purpose": "Persists privacy rules in their file and applies them to database rows.",
+   "role": "adapter"
+  },
+  "private_edit_store.py": {
+   "also": [
+    {
+     "move_to": "CLI presenters",
+     "role": "delivery",
+     "size": "small",
+     "where": "lines 28-30 EditResult.to_json"
+    },
+    {
+     "move_to": "the write adapter",
+     "role": "infrastructure",
+     "size": "small",
+     "where": "lines 42-45 and 58 directory probing and makedirs"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "edit_files(compute, write, git: PrivateGit, dry_run)",
+   "hash": "2e3688231561",
+   "layer": "use-cases",
+   "purpose": "Runs the shared edit, clean-tree check, write and commit flow for hand-curated data files.",
+   "role": "use-case"
+  },
+  "private_git.py": {
+   "also": [
+    {
+     "move_to": "CLI presenters",
+     "role": "delivery",
+     "size": "small",
+     "where": "lines 61-63 ensure_clean_tree message telling the user to pass --allow-dirty"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "subprocess.run(['git', '-C', ...]) for status, add, commit, rev-parse",
+   "hash": "962b1dae7e1c",
+   "layer": "adapters",
+   "purpose": "Runs git to check, describe and commit the private data repository.",
+   "role": "infrastructure"
+  },
+  "private_git_port.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "Protocol PrivateGit; PrivateGitError",
+   "hash": "a22bb190153a",
+   "layer": "use-cases",
+   "purpose": "Interface and error type for git operations on the private repository.",
+   "role": "port"
+  },
+  "queries.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "compose() builds QueriesDeps(fact_reads_store, clock, locations)",
+   "hash": "d37ee040432b",
+   "layer": "frameworks",
+   "purpose": "Binds the read service to the SQLite read adapter.",
+   "role": "composition-root"
+  },
+  "queries_service.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "each function delegates to deps.fact_reads with deps.locations.db_path",
+   "hash": "3c4ef22b7718",
+   "layer": "use-cases",
+   "purpose": "Read-side operations over facts, subjects, history, audits and build info.",
+   "role": "use-case"
+  },
+  "quote_check_rules.py": {
+   "also": [
+    {
+     "move_to": "the source page adapter",
+     "role": "adapter",
+     "size": "small",
+     "where": "lines 17-19 and 26-32 fetch_address (rewrites PubMed/PMC links to NCBI efetch URLs)"
+    },
+    {
+     "move_to": "page_text.py beside the page fetcher",
+     "role": "adapter",
+     "size": "substantial",
+     "where": "lines 20-23 and 35-68 _Text HTMLParser and page_text"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "quote_problem with MIN_WORDS/MIN_CHARS and boundary regexes",
+   "hash": "f4dfdcabe5c4",
+   "layer": "use-cases",
+   "purpose": "Decides whether a quote appears word for word in a source's text.",
+   "role": "business-rule"
+  },
+  "restore_tables_service.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "_apply stages, checks new_violations, applies or discards",
+   "hash": "d57e30843dc7",
+   "layer": "use-cases",
+   "purpose": "Replaces chosen database tables from a snapshot or export, with safety snapshot and rollback.",
+   "role": "use-case"
+  },
+  "review.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "compose() builds ReviewDeps(private_git, revisions_store, privacy_store, review_store)",
+   "hash": "4beda05b5bf5",
+   "layer": "frameworks",
+   "purpose": "Binds the review use case to its real adapters.",
+   "role": "composition-root"
+  },
+  "review_reads_port.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "Protocol ReviewReads",
+   "hash": "fb488756b617",
+   "layer": "use-cases",
+   "purpose": "Interface for reading the pending queue and current fact states.",
+   "role": "port"
+  },
+  "review_rules.py": {
+   "also": [
+    {
+     "move_to": "review page presenter",
+     "role": "delivery",
+     "size": "small",
+     "where": "lines 50-52 status_word and 97-109 overlay_pending (review page view model)"
+    },
+    {
+     "move_to": "review_service / CLI",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "lines 69-78 parse_ref (input parsing)"
+    },
+    {
+     "move_to": "review_results.py",
+     "role": "use-case",
+     "size": "substantial",
+     "where": "lines 17-47 OUTCOMES, ItemResult, ReviewResult"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "pending_keys, visibility_basis, key_from_id_row",
+   "hash": "28f2e6a93fa2",
+   "layer": "use-cases",
+   "purpose": "Pure decisions for reviewing pending facts: which are pending, why private, and how refs resolve.",
+   "role": "business-rule"
+  },
+  "review_service.py": {
+   "also": [
+    {
+     "move_to": "a shared private-commit helper",
+     "role": "adapter",
+     "size": "small",
+     "where": "220-228 commit message formatting and git outcome handling"
+    },
+    {
+     "move_to": "review_rules",
+     "role": "business-rule",
+     "size": "small",
+     "where": "126-139 resolve_ref; 158-195 batch planning and de-duplication (error/unknown chosen by 'database' substring at 180)"
+    },
+    {
+     "move_to": "a review inbox query use case / presenter",
+     "role": "delivery",
+     "size": "substantial",
+     "where": "67-122 rules_with_db_context, pending_view (inbox page view model, error strings)"
+    },
+    {
+     "move_to": "review query module",
+     "role": "use-case",
+     "size": "small",
+     "where": "57-64, 74-77 list_pending, current_states, default_data_dir pass-through queries"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "_transition() calls revisions.append_revision then git.commit_private_change, all via ReviewDeps ports.",
+   "hash": "612a57064302",
+   "layer": "use-cases",
+   "purpose": "Lists pending facts and approves or rejects them by appending revisions and committing the log.",
+   "role": "use-case"
+  },
+  "review_store.py": {
+   "also": [
+    {
+     "move_to": "revisions (domain)",
+     "role": "business-rule",
+     "size": "small",
+     "where": "34-46 current_states folds the revision log over implicit revision 1"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "SQL SELECTs on facts/subjects and revisions_store.load_entries/read_log.",
+   "hash": "13ae41b650e2",
+   "layer": "adapters",
+   "purpose": "Reads pending rows, subject parents and current fact states from the built database and data files.",
+   "role": "adapter"
+  },
+  "reviews_port.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "class Reviews(Protocol) with current_states, resolve_ref, rules_with_db_context.",
+   "hash": "1c523afbbae3",
+   "layer": "use-cases",
+   "purpose": "Declares the review operations that other use cases depend on.",
+   "role": "port"
+  },
+  "revision_apply_rules.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "Pure latest_by_key, write_back, validate over mappings; no I/O.",
+   "hash": "d96b812b8618",
+   "layer": "entities",
+   "purpose": "Decides how logged revisions map onto the facts row and validates the log against the original entries.",
+   "role": "business-rule"
+  },
+  "revision_apply_service.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "apply_fact_revisions inserts, writes back, applies privacy rules and commits through repository ports.",
+   "hash": "4f5c00b02bfa",
+   "layer": "use-cases",
+   "purpose": "Applies the revision log to a built database and then re-raises the privacy floor.",
+   "role": "use-case"
+  },
+  "revisions.py": {
+   "also": [
+    {
+     "move_to": "fact keys module",
+     "role": "business-rule",
+     "size": "small",
+     "where": "43-65, 162-175 derive_keys, collect_entries (source_key identity and uniqueness)"
+    },
+    {
+     "move_to": "delete; callers use fact_entry",
+     "role": "domain-model",
+     "size": "small",
+     "where": "68-107 pass-through wrappers over fact_entry.FactEntry; 33-40 re-exports"
+    },
+    {
+     "move_to": "beside fact_entry.Revision",
+     "role": "domain-model",
+     "size": "small",
+     "where": "153-157 RevisionResult"
+    },
+    {
+     "move_to": "a revision log codec module",
+     "role": "technical-utility",
+     "size": "substantial",
+     "where": "178-232 check_array, parse_log, log_line (JSON log format and legacy-field inheritance)"
+    },
+    {
+     "move_to": "revision history query module",
+     "role": "use-case",
+     "size": "small",
+     "where": "309-317 revision_as_of history query"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "plan_revision and validate_sequence are pure and raise RevisionError.",
+   "hash": "8ef23407ee50",
+   "layer": "entities",
+   "purpose": "Defines the rules of the append-only fact revision log: keys, record validity, sequencing and the next revision.",
+   "role": "business-rule"
+  },
+  "revisions_port.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "class Revisions(Protocol): load_entries, append_revision.",
+   "hash": "5a5ede421898",
+   "layer": "use-cases",
+   "purpose": "Declares loading fact entries and appending a revision for the editing use cases.",
+   "role": "port"
+  },
+  "revisions_store.py": {
+   "also": [
+    {
+     "move_to": "a revision history reader adapter",
+     "role": "adapter",
+     "size": "substantial",
+     "where": "201-243 connection, revision_rows, get_history, get_fact_as_of (db read side)"
+    },
+    {
+     "move_to": "a fact entry file adapter",
+     "role": "adapter",
+     "size": "small",
+     "where": "43-75 read_array, load_entries, entry_base (entry file reader)"
+    },
+    {
+     "move_to": "a composition module",
+     "role": "composition-root",
+     "size": "small",
+     "where": "185-198 _ConnectionCommit, apply_revisions binds the use case to SQLite"
+    },
+    {
+     "move_to": "a shared file-write utility (subjects_store.save duplicates it)",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "89-106 atomic_write_text"
+    },
+    {
+     "move_to": "a revision append use case over ports",
+     "role": "use-case",
+     "size": "substantial",
+     "where": "109-149 append_revision (validate, lock, load, plan, write)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "file_lock + atomic_write_text on the log and SqliteRevisionRepository SQL.",
+   "hash": "80e5b0b78c90",
+   "layer": "adapters",
+   "purpose": "Persists fact revisions in the JSONL log and in SQLite.",
+   "role": "adapter"
+  },
+  "rules_edit.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "compose() builds RulesEditDeps and calls bind_all.",
+   "hash": "b6958b4b0e69",
+   "layer": "frameworks",
+   "purpose": "Wires the privacy-rules editing use case to the real store and git adapters.",
+   "role": "composition-root"
+  },
+  "rules_edit_service.py": {
+   "also": [
+    {
+     "move_to": "a privacy rules query module",
+     "role": "use-case",
+     "size": "small",
+     "where": "68-79 rules_path, rules_file_exists, load_rules read queries"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "edit_rules loads, edits, ensure_clean_tree, save_rules, commit_private_change via ports.",
+   "hash": "9397c924ae2c",
+   "layer": "use-cases",
+   "purpose": "Edits the privacy rules file and commits it under a clean-tree safety check.",
+   "role": "use-case"
+  },
+  "script_runner.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "subprocess.call with env built by child_environment.",
+   "hash": "834702c310d5",
+   "layer": "adapters",
+   "purpose": "Runs repo scripts and modules as child processes with a controlled environment.",
+   "role": "adapter"
+  },
+  "script_runner_port.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "ScriptRunner(Protocol) and the ScriptSettings value.",
+   "hash": "e1e36274248e",
+   "layer": "use-cases",
+   "purpose": "Declares how a use case starts a script or module with given settings.",
+   "role": "port"
+  },
+  "scripts.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "compose() builds ScriptsDeps with script_runner.",
+   "hash": "40c161549405",
+   "layer": "frameworks",
+   "purpose": "Wires the script-backed commands to the real runner.",
+   "role": "composition-root"
+  },
+  "scripts_service.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "build() and run_tool() call deps.runner with child_settings(deps).",
+   "hash": "a8876ea16bf6",
+   "layer": "use-cases",
+   "purpose": "Rebuilds the database or runs a client tool through the ScriptRunner port with matching configuration.",
+   "role": "use-case"
+  },
+  "snapshot_port.py": {
+   "also": [
+    {
+     "move_to": "migrations port module",
+     "role": "port",
+     "size": "small",
+     "where": "23-31 SchemaMigrations (unrelated to snapshots)"
+    },
+    {
+     "move_to": "table restore port module",
+     "role": "port",
+     "size": "small",
+     "where": "34-53 StagedRestore, TableRestore"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "Protocols Snapshots, SchemaMigrations, StagedRestore, TableRestore.",
+   "hash": "93e185ccc940",
+   "layer": "use-cases",
+   "purpose": "Declares the outside operations for database snapshots, schema migration and table restore.",
+   "role": "port"
+  },
+  "snapshot_rules.py": {
+   "also": [
+    {
+     "move_to": "restore rules module",
+     "role": "business-rule",
+     "size": "small",
+     "where": "74-91 check_restorable, new_violations (table restore policy)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "Pure to_prune, next_attempt, check_restorable; HISTORY_TABLES.",
+   "hash": "c613d3ef6540",
+   "layer": "entities",
+   "purpose": "Decides snapshot names, retention pruning and which tables may be restored in place.",
+   "role": "business-rule"
+  },
+  "snapshot_service.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "take_snapshot and restore_snapshot call the Snapshots port and snapshot_rules.",
+   "hash": "a88019c8621d",
+   "layer": "use-cases",
+   "purpose": "Takes, lists, prunes and restores database snapshots.",
+   "role": "use-case"
+  },
+  "snapshot_store.py": {
+   "also": [
+    {
+     "move_to": "migration store module",
+     "role": "adapter",
+     "size": "substantial",
+     "where": "104-149 SqliteSchemaMigrations"
+    },
+    {
+     "move_to": "table restore store module",
+     "role": "adapter",
+     "size": "substantial",
+     "where": "152-252 _Staged, SqliteTableRestore"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "src.backup(out), os.link, BEGIN IMMEDIATE, PRAGMA user_version.",
+   "hash": "b064a0740d38",
+   "layer": "adapters",
+   "purpose": "Implements snapshot, schema migration and table restore against SQLite and the filesystem.",
+   "role": "adapter"
+  },
+  "source_ingest_service.py": {
+   "also": [
+    {
+     "move_to": "source_record",
+     "role": "business-rule",
+     "size": "small",
+     "where": "28-51 new_source record mapping with fingerprint type validation"
+    },
+    {
+     "move_to": "a vault file use case",
+     "role": "use-case",
+     "size": "small",
+     "where": "86-90 vault_file_id (vault file fixity recording)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "add_sources, link_relations, vault_file_id call SourceRepository and SourceIdentity.",
+   "hash": "70aa7af8deec",
+   "layer": "use-cases",
+   "purpose": "Stores source records, their identifiers, authors and relations, and records referenced vault files.",
+   "role": "use-case"
+  },
+  "source_page_store.py": {
+   "also": [
+    {
+     "move_to": "a link safety policy module; mode gate in the calling use case",
+     "role": "business-rule",
+     "size": "small",
+     "where": "30-47, 65 public-https-only link policy (SSRF guard) and mode gate"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "urllib opener, size and time limits, raises SourceUnreadable.",
+   "hash": "c44972195902",
+   "layer": "adapters",
+   "purpose": "Fetches the text of a cited web page over restricted HTTPS.",
+   "role": "adapter"
+  },
+  "source_record.py": {
+   "also": [
+    {
+     "move_to": "identity model module",
+     "role": "domain-model",
+     "size": "small",
+     "where": "50-55 IdentifierConflict"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "Frozen dataclass SourceRecord with invariants in __post_init__.",
+   "hash": "f570a0b74ebe",
+   "layer": "entities",
+   "purpose": "Represents a validated citable source before it has a database id.",
+   "role": "domain-model"
+  },
+  "source_repository_store.py": {
+   "also": [
+    {
+     "move_to": "vault file repository",
+     "role": "adapter",
+     "size": "small",
+     "where": "72-83 vault_files rows and fixity"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "INSERT/SELECT SQL on sources, identifiers, authors, relations.",
+   "hash": "fc11a0b68978",
+   "layer": "adapters",
+   "purpose": "Implements SourceRepository over the build database's source tables.",
+   "role": "adapter"
+  },
+  "source_status.py": {
+   "also": [
+    {
+     "move_to": "the source readers",
+     "role": "adapter",
+     "size": "small",
+     "where": "121-134 as_list parses frontmatter/JSON lists and wiki-link brackets"
+    },
+    {
+     "move_to": "a source status model module",
+     "role": "domain-model",
+     "size": "substantial",
+     "where": "41-117 SourceStatus, SourceState, Relation"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "SourceState.from_raw, check_relations cycle detection, latest_replacements.",
+   "hash": "9f4177ac7cbd",
+   "layer": "entities",
+   "purpose": "Defines source status values and the validity and traversal rules of source relations.",
+   "role": "business-rule"
+  },
+  "source_status_store.py": {
+   "also": [
+    {
+     "move_to": "source_status",
+     "role": "business-rule",
+     "size": "substantial",
+     "where": "32-45, 58 classification of reason and derived supersession"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "SQL over sources, source_relations, fact_sources.",
+   "hash": "07e9b1738760",
+   "layer": "adapters",
+   "purpose": "Queries the database for facts that cite flagged or superseded sources.",
+   "role": "adapter"
+  },
+  "sources_port.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "class SourceReader(Protocol): records, relations.",
+   "hash": "465db7265a9c",
+   "layer": "use-cases",
+   "purpose": "Declares where normalized source records and relations are read from.",
+   "role": "port"
+  },
+  "sql_runner_port.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "class SqlRunner(Protocol): run(path, scripts, statements).",
+   "hash": "23f77fb69ab5",
+   "layer": "use-cases",
+   "purpose": "Declares running SQL scripts and statements against a database file.",
+   "role": "port"
+  },
+  "sql_runner_store.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "sqlite3.connect, executescript, commit.",
+   "hash": "f8e818fcc9e8",
+   "layer": "adapters",
+   "purpose": "Executes supplied SQL against a SQLite file.",
+   "role": "adapter"
+  },
+  "src/knowledge_mcp/__init__.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "main() only prints 'Hello from knowledge-mcp!' (scaffold stub).",
+   "hash": "d48afa4033ae",
+   "layer": "frameworks",
+   "purpose": "Placeholder package entry point that prints a greeting.",
+   "role": "delivery"
+  },
+  "step_stores_port.py": {
+   "also": [
+    {
+     "move_to": "privacy port",
+     "role": "port",
+     "size": "small",
+     "where": "17-18, 28 privacy rule loading and repository"
+    },
+    {
+     "move_to": "claim repository port",
+     "role": "port",
+     "size": "small",
+     "where": "21-22 claim writers"
+    },
+    {
+     "move_to": "narrow per-step ports",
+     "role": "port",
+     "size": "substantial",
+     "where": "19-20, 23-27 entity, subject, source, fact, revision and unit-of-work factories"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "StepStores(Protocol) with 13 methods returning repositories and writers.",
+   "hash": "44bf20fb141d",
+   "layer": "use-cases",
+   "purpose": "Declares the data loaders and repository factories that build steps obtain.",
+   "role": "port"
+  },
+  "subject_files_port.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "class SubjectFiles(Protocol): edit_file(..., git: PrivateGit).",
+   "hash": "1500cfc6d06e",
+   "layer": "use-cases",
+   "purpose": "Declares editing the persisted subject hierarchy file.",
+   "role": "port"
+  },
+  "subject_hierarchy_service.py": {
+   "also": [
+    {
+     "move_to": "subject resolution module",
+     "role": "use-case",
+     "size": "small",
+     "where": "54-64 subject_for_fact (fact filing, separate from hierarchy loading)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "load_hierarchy and subject_for_fact work through SubjectRepository.",
+   "hash": "d1f165df79a2",
+   "layer": "use-cases",
+   "purpose": "Loads the subject hierarchy into storage and resolves or creates a fact's subject.",
+   "role": "use-case"
+  },
+  "subject_repository_store.py": {
+   "also": [
+    {
+     "move_to": "subjects_store behind its own port",
+     "role": "adapter",
+     "size": "small",
+     "where": "69-70 read_file delegates to the JSON file reader"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "INSERT/UPDATE/SELECT SQL; IntegrityError mapped to AliasRejected.",
+   "hash": "bbfa7da3e3c3",
+   "layer": "adapters",
+   "purpose": "Implements SubjectRepository over the SQLite subjects tables.",
+   "role": "adapter"
+  },
+  "subject_rules.py": {
+   "also": [
+    {
+     "move_to": "subject resolution rules",
+     "role": "business-rule",
+     "size": "small",
+     "where": "166-203 identify, canonical, check_new_fact name resolution"
+    },
+    {
+     "move_to": "subject edit rules module",
+     "role": "business-rule",
+     "size": "substantial",
+     "where": "206-274 edit operations"
+    },
+    {
+     "move_to": "hierarchy load rules",
+     "role": "business-rule",
+     "size": "small",
+     "where": "277-312 plan_hierarchy, refuse_alias"
+    },
+    {
+     "move_to": "subject model module",
+     "role": "domain-model",
+     "size": "small",
+     "where": "15-36, 280-292, 315-320 Subject, SubjectPlan, HierarchyTally"
+    },
+    {
+     "move_to": "a subjects file codec beside subjects_store",
+     "role": "technical-utility",
+     "size": "substantial",
+     "where": "65-163 parse and to_json (subjects.json file format and version)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "Pure parse, identify, add_alias, deprecate, plan_hierarchy; imports only stdlib.",
+   "hash": "0ffc73f79e15",
+   "layer": "entities",
+   "purpose": "Defines subject entries, hierarchy and alias rules, edits and the load plan.",
+   "role": "business-rule"
+  },
+  "subjects.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "compose() builds SubjectsDeps and calls bind_all.",
+   "hash": "b7017586bf62",
+   "layer": "frameworks",
+   "purpose": "Wires subject command use cases to git, file and database adapters.",
+   "role": "composition-root"
+  },
+  "subjects_service.py": {
+   "also": [
+    {
+     "move_to": "subject_rules",
+     "role": "business-rule",
+     "size": "small",
+     "where": "35-43 alias resolution and child listing (re-implements subject_rules.identify)"
+    },
+    {
+     "move_to": "subject queries module",
+     "role": "use-case",
+     "size": "small",
+     "where": "22-44 known_subjects, rows, detail read queries"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "Functions call entity_queries and subject_files ports with subject_rules edits.",
+   "hash": "2e4066470814",
+   "layer": "use-cases",
+   "purpose": "Serves subject queries and the alias, describe and deprecate edits.",
+   "role": "use-case"
+  },
+  "subjects_store.py": {
+   "also": [
+    {
+     "move_to": "delete; import from subject_rules",
+     "role": "domain-model",
+     "size": "small",
+     "where": "40-44, 96 re-exports of subject_rules names and EditResult; 87-92 empty section comments"
+    },
+    {
+     "move_to": "shared file-write utility",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "70-84 atomic write"
+    },
+    {
+     "move_to": "subjects_service",
+     "role": "use-case",
+     "size": "small",
+     "where": "99-109 edit_file git-guarded edit flow"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "json.load, os.replace, private_edit_store.edit_files.",
+   "hash": "a770cf570285",
+   "layer": "adapters",
+   "purpose": "Reads and atomically writes subjects.json and commits edits through private git.",
+   "role": "adapter"
+  },
+  "textmatch.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "normalize_term and find_terms, pure regex and unicodedata.",
+   "hash": "a68fe47cc234",
+   "layer": "entities",
+   "purpose": "Defines what it means for text to mention a term as a whole word.",
+   "role": "business-rule"
+  },
+  "timestamps.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "parse_as_of treats a bare date as end of day UTC; no clock or I/O.",
+   "hash": "b8cb9a11e05f",
+   "layer": "entities",
+   "purpose": "Defines how dates and timestamps are read as UTC instants, including as-of cutoffs.",
+   "role": "business-rule"
+  },
+  "validtime.py": {
+   "also": [
+    {
+     "move_to": "the SQL query adapter",
+     "role": "adapter",
+     "size": "small",
+     "where": "77-80 sql_valid_at builds a SQL predicate"
+    },
+    {
+     "move_to": "presenter",
+     "role": "delivery",
+     "size": "small",
+     "where": "83-89 describe human-readable form"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "is_valid_boundary, problems, contains.",
+   "hash": "14a133403467",
+   "layer": "entities",
+   "purpose": "Defines validity intervals on facts with partial-precision dates.",
+   "role": "business-rule"
+  },
+  "wiring.py": {
+   "also": [
+    {
+     "move_to": "per-composition-root port maps",
+     "role": "composition-root",
+     "size": "substantial",
+     "where": "24-58, 88-105 central registry importing every core port"
+    },
+    {
+     "move_to": "a port conformance module",
+     "role": "technical-utility",
+     "size": "substantial",
+     "where": "112-205 reflective port conformance checker"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "0426110",
+   "evidence": "bind_all calls verify then partially applies deps.",
+   "hash": "56d0aacfebfb",
+   "layer": "frameworks",
+   "purpose": "Verifies that adapters conform to port protocols and binds dependencies into service functions.",
+   "role": "composition-root"
+  }
+ }
+}

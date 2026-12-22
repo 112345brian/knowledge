@@ -1,0 +1,1 @@
+{"at": "2026-12-22T22:05:19Z", "commit": "5cd6cbd", "drift": "mostly intent noise: ports were filed under entities, now corrected; 60 important mixed-concerns", "effort": "high", "findings": 15, "reviewers": {"clean-architecture": "Fix", "ddd": "Rebuild (the fact write side only)", "single-implementation": "Fix"}, "scope": "whole repo", "verdict": "Rebuild"}
