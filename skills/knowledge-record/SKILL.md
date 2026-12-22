@@ -41,4 +41,4 @@ Record nothing for chit-chat, opinions or conclusions you formed yourself, or th
 - Do not approve facts yourself. A fact the server did not auto-approve stays pending until the user approves it.
 - An automatic approval proves the quote is in the source, not that your sentence says the same thing. Before you call `add_fact`, reread the statement against the quote: same population, same numbers, no stronger claim.
 - Do not batch unrelated claims into one fact.
-- Facts appear in search after the next rebuild. If you can run commands and some were auto-approved, run `knowledge.py build` once at the end (the checkout is the path `claude mcp get knowledge` shows); otherwise do not tell the user they are searchable.
+- Facts appear in search after the next rebuild. The background rebuild does that on its own about two minutes after the last change: do not run `knowledge.py build` yourself. Only if the user needs a fact searchable right away, or the launch agent `local.knowledge.autobuild` is not installed (`launchctl list | grep knowledge.autobuild` prints nothing), run `knowledge.py build` once at the end (the checkout is the path `claude mcp get knowledge` shows).

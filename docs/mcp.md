@@ -46,7 +46,7 @@ Set `mcp_mode = "private"` if you want the assistant to see your private facts. 
 - Freshness is required: `recheck_by`, or `no_decay` with a `recheck_rationale`.
 - Arguments the schema does not list are refused, not ignored. A dirty private repo refuses the write; a fact written but not committed comes back as an error naming the file.
 - A fact with the same subject and statement as a recorded one (ignoring case and spacing) is refused, with the recorded fact's key, even when search cannot show that fact because it is pending or private. A reworded claim is not caught.
-- Search reads the last built database: a new fact shows up after `knowledge.py build`.
+- Search reads the last built database. With the background rebuild installed (`knowledge.py autobuild --install`), a new fact shows up about two minutes after the last change; otherwise after `knowledge.py build`.
 
 ## Layers
 
