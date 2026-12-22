@@ -275,22 +275,15 @@ def _replacement_problem(key, by, states):
     return None
 
 
-def plan_revision(source_key, changes, reason, via, session_id, expect, entries, records, now_iso, revisions_path):
-    """The next revision of `source_key` given the loaded `entries` (collect_entries) and log
-    `records` (parse_log), or the reasons it cannot be written. Pure: the caller holds the lock,
-    supplies the time and writes the line. Returns RevisionResult; may raise RevisionError when the
-    existing log is inconsistent."""
+def latest_states(entries, records, revisions_path):
+    """{source_key: latest revision} from the loaded `entries` (collect_entries) and log `records` (parse_log), in
+    entry order. Raises RevisionError when the log is inconsistent."""
     by_key = {e["key"]: e for e in entries}
-    if source_key not in by_key:
-        return RevisionResult(False, [f"unknown source_key {source_key!r}"])
     first = {e["key"]: e["entry"].get("date_added") or e["legacy_date"] for e in entries}
-    validate_sequence(revisions_path, records, first, set(by_key),
-                      {e["key"]: implicit_revision(e["key"], e["entry"], e["legacy_date"], e["file"])["freshness"]
-                       for e in entries})
+    implicit = {k: implicit_revision(k, e["entry"], e["legacy_date"], e["file"]) for k, e in by_key.items()}
+    validate_sequence(revisions_path, records, first, set(by_key), {k: s["freshness"] for k, s in implicit.items()})
     latest = {r["source_key"]: r for _, r in records}
-    states = {k: latest.get(k) or implicit_revision(k, e["entry"], e["legacy_date"], e["file"])
-              for k, e in by_key.items()}
-    return plan_next(source_key, changes, reason, via, session_id, expect, states, now_iso)
+    return {k: latest.get(k) or s for k, s in implicit.items()}
 
 
 def plan_next(source_key, changes, reason, via, session_id, expect, states, now_iso):

@@ -1,5 +1,5 @@
-"""The two adapters of `fact_repository_port.FactRepository`, and the files one of `FactRepositories`. Which revision may be written is `revisions`' alone;
-these load, lock and save."""
+"""The two adapters of `fact_repository_port.FactRepository`, and the files one of `FactRepositories`. What may be saved
+is `fact_save`'s alone; these load, lock and store."""
 
 __arbor__ = {"ring": "infrastructure"}
 
@@ -7,6 +7,7 @@ import sqlite3
 from contextlib import closing
 
 import build_rules
+import fact_save
 import privacy
 import privacy_store
 import revision_apply_rules
@@ -18,6 +19,11 @@ from locations import join_path
 _HISTORY = ("SELECT " + ", ".join(REVISION_KEYS) + " FROM fact_revisions WHERE source_key = ? ORDER BY revision")
 _LATEST = ("SELECT " + ", ".join(f"r.{k}" for k in REVISION_KEYS) + " FROM fact_revisions r WHERE r.revision = "
            "(SELECT MAX(revision) FROM fact_revisions WHERE source_key = r.source_key)")
+_SUBJECTS = "SELECT s.name, p.name FROM subjects s LEFT JOIN subjects p ON p.id = s.parent_id"
+_STORED_TEXT = ("SELECT f.source_key, s.name, f.source_quote, "
+                "(SELECT group_concat(COALESCE(fs.locator, '') || ' ' || COALESCE(fs.quote, ''), char(10)) "
+                "FROM fact_sources fs WHERE fs.fact_id = f.id) "
+                "FROM facts f JOIN subjects s ON s.id = f.subject_id WHERE f.source_key IS NOT NULL")
 
 
 class FileFactRepository:
@@ -66,13 +72,20 @@ class SqliteFactRepository:
         history = self.history(source_key)
         return history[-1] if history else None
 
+    def _snapshot(self, con):
+        states = {row[0]: dict(zip(REVISION_KEYS, row)) for row in con.execute(_LATEST)}
+        rows = con.execute(_STORED_TEXT).fetchall()
+        return fact_save.Snapshot(states, {key: subject for key, subject, _, _ in rows},
+                                  {key: {"source_quote": quote, "source_locator": cited}
+                                   for key, _, quote, cited in rows},
+                                  dict(con.execute(_SUBJECTS)))
+
     def history(self, source_key):
         with closing(self._connect()) as con:
             return [dict(zip(REVISION_KEYS, row)) for row in con.execute(_HISTORY, (source_key,))]
 
     def append_revision(self, source_key, changes, reason, via, session_id=None, expect=None, *, clock):
-        changes, bad = revisions.normalize_changes(changes)
-        errors = [bad] if bad else revisions.check_request(changes, reason, via, session_id, expect)
+        changes, errors = fact_save.check(changes, reason, via, session_id, expect)
         if errors:
             return revisions.RevisionResult(False, errors)
         try:
@@ -86,11 +99,12 @@ class SqliteFactRepository:
         con.execute("BEGIN IMMEDIATE")           # closing without COMMIT undoes everything
         if con.execute("PRAGMA application_id").fetchone()[0] != build_rules.LIVE_APPLICATION_ID:
             return revisions.RevisionResult(False, ["this database is built from files; change the fact there"])
-        states = {row[0]: dict(zip(REVISION_KEYS, row)) for row in con.execute(_LATEST)}
-        result = revisions.plan_next(source_key, changes, reason, via, session_id, expect, states, clock.now_iso())
+        result = fact_save.plan(source_key, changes, reason, via, session_id, expect, self._snapshot(con), rules,
+                                clock.now_iso())
         if not result.ok:
             return result
         rev = result.revision
+        assert rev is not None          # an ok result always carries one
         ids = dict(con.execute("SELECT source_key, id FROM facts WHERE source_key IS NOT NULL"))
         repository = revisions_store.SqliteRevisionRepository(con)
         repository.insert(ids[source_key], rev)

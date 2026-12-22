@@ -99,9 +99,10 @@ def test_a_database_built_from_files_is_never_written(world, tmp_path):
     assert len(repo.history("a")) == 1
 
 
-def test_the_privacy_rules_apply_to_what_is_saved_and_a_bad_rules_file_saves_nothing(world, tmp_path):
+@pytest.mark.parametrize("storage", [files_repository, database_repository], ids=["files", "database"])
+def test_the_privacy_rules_apply_to_what_is_saved_and_a_bad_rules_file_saves_nothing(world, tmp_path, storage):
     world.seed(general=[entry("a", statement="A.", date_added="2026-09-01", visibility="normal")])
-    repo = database_repository(world, tmp_path)
+    repo = storage(world, tmp_path)
     with open(rules_file(world), "w") as f:
         json.dump({"version": 1, "keywords": ["zebra"]}, f)
     result = revise(repo, "a", {"statement": "My zebra."})

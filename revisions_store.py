@@ -22,10 +22,14 @@ import uuid
 from typing import Mapping, Sequence, Tuple
 
 import build_records as r
+import fact_save
 import locks
+import privacy
+import privacy_store
 import revision_apply_rules
 import revision_apply_service
 import revisions
+import subjects_store
 from revisions import ENTRY_FILES, REVISIONS_FILENAME, REVISION_KEYS, RevisionError, RevisionResult
 from locations import join_path
 
@@ -106,6 +110,21 @@ def atomic_write_text(path, text):
         raise
 
 
+def load_snapshot(data_dir, revisions_path=None):
+    """Every fact as the files hold it, with the subject tree of subjects.json. Raises RevisionError,
+    subjects_store.SubjectsError or OSError."""
+    revisions_path = join_path(data_dir, REVISIONS_FILENAME) if revisions_path is None else revisions_path
+    entries = load_entries(data_dir)
+    states = revisions.latest_states(entries, read_log(revisions_path, entry_base(entries)), revisions_path)
+    listed = subjects_store.read_file(subjects_store.data_path(data_dir)) or []
+    subjects = {}
+    for e in entries:
+        name = e["entry"].get("subject")
+        subjects[e["key"]] = subjects_store.canonical(name, listed)[0] if isinstance(name, str) else None
+    return fact_save.Snapshot(states, subjects, {e["key"]: e["entry"] for e in entries},
+                              {s["name"]: s["parent"] for s in listed})
+
+
 def append_revision(source_key, changes, reason, via, session_id=None, data_dir=None, revisions_path=None, expect=None, *, clock):
     """Append one revision to a fact: locked, validated, atomic. Never raises for bad input and
     never touches the original entry files; returns RevisionResult(ok, errors, revision).
@@ -121,18 +140,14 @@ def append_revision(source_key, changes, reason, via, session_id=None, data_dir=
     if data_dir is None:
         raise ValueError("append_revision needs the data dir the entry files and the revision log live in")
     revisions_path = join_path(data_dir, REVISIONS_FILENAME) if revisions_path is None else revisions_path
-    changes, bad = revisions.normalize_changes(changes)
-    if bad:
-        return RevisionResult(False, [bad])
-    errors = revisions.check_request(changes, reason, via, session_id, expect)
+    changes, errors = fact_save.check(changes, reason, via, session_id, expect)
     if errors:
         return RevisionResult(False, errors)
     try:
         with locks.file_lock(locks.lock_path(revisions_path)):
-            entries = load_entries(data_dir)
-            records = read_log(revisions_path, entry_base(entries))
-            result = revisions.plan_revision(source_key, changes, reason, via, session_id, expect,
-                                             entries, records, clock.now_iso(), revisions_path)
+            rules = privacy_store.load_rules(join_path(data_dir, privacy.RULES_FILENAME))
+            result = fact_save.plan(source_key, changes, reason, via, session_id, expect,
+                                    load_snapshot(data_dir, revisions_path), rules, clock.now_iso())
             if not result.ok:
                 return result
             existing = ""
@@ -142,7 +157,7 @@ def append_revision(source_key, changes, reason, via, session_id=None, data_dir=
             if existing and not existing.endswith("\n"):
                 existing += "\n"
             atomic_write_text(revisions_path, existing + revisions.log_line(result.revision) + "\n")
-    except RevisionError as e:
+    except (RevisionError, privacy.PrivacyRulesError, subjects_store.SubjectsError) as e:
         return RevisionResult(False, [str(e)])
     except OSError as e:
         return RevisionResult(False, [f"could not write {revisions_path}: {e}"])

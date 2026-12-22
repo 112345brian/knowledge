@@ -132,10 +132,11 @@ def test_lowering_is_refused_for_a_keyword_hit_in_the_current_statement(lw):
 
 def test_refusal_agrees_with_the_build_which_would_have_raised_it_again(lw):
     w = lw
-    write_rules(w, keywords=["quenby"])
     w.seed(general=[entry("a", visibility="private", statement="Quenby again.")])
-    assert w.append("a", {"visibility": "normal"}, "forced past the check", at=T2).ok
+    assert w.append("a", {"visibility": "normal"}, "before the rule existed", at=T2).ok
+    write_rules(w, keywords=["quenby"])
     assert vis(w.build(), "a") == "private"          # a silent no-op revision: why the command refuses
+    assert not w.append("a", {"notes": "x", "visibility": "normal"}, "again", at=T3).revision["visibility"] == "normal"
 
 
 def test_lowering_without_a_db_is_refused_but_raising_is_fine(lw):

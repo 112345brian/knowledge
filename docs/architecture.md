@@ -294,6 +294,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `fact_ingest_rules` | domain_services | domain service | Fact ingest rules (steps 04 and 11), domain: no file, no db. |
 | `fact_reads_port` | domain_services | domain service | Port for reading the built knowledge.db: what `knowledge.py search\|facts\|show\|subjects\|history\|audit-*\|build-info` need, without a… |
 | `fact_repository_port` | domain_services | domain service | Ports for loading a fact and saving its next revision, wherever facts are kept: the entry files and revision log today, the database once… |
+| `fact_save` | domain_services | domain service | What one save of a fact may write, whichever storage holds it: the request's shape, the next revision (`revisions.plan_next`) and the… |
 | `facts_batch_rules` | domain_services | domain service | Batch add_facts, the rules (domain: no file, db, git, clock or mode state). |
 | `facts_file_port` | domain_services | domain service | Port for the persisted fact-entry file and its validation lookups. |
 | `identity_rules` | domain_services | domain service | Identity rules the build shares, pure: how names and keys are normalized before they are compared. |

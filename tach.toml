@@ -277,6 +277,11 @@ layer = "model"
 depends_on = []
 
 [[modules]]
+path = "fact_save"      # DOMAIN SERVICE: what one save of a fact may write, for every storage
+layer = "domain_services"
+depends_on = ["privacy", "revisions"]
+
+[[modules]]
 path = "revisions"      # DOMAIN: entries, keys, freshness, log format, the next revision (pure)
 layer = "domain_services"
 depends_on = [
@@ -306,12 +311,16 @@ depends_on = ["database_revision_service", "entity_repository_store", "fact_repo
 [[modules]]
 path = "fact_repository_store"  # ADAPTERS for facts: the files, and the database that is the source of truth
 layer = "infrastructure"
-depends_on = ["build_rules", "fact_entry", "locations", "privacy", "privacy_store", "revision_apply_rules", "revisions", "revisions_store"]
+depends_on = ["build_rules", "fact_entry", "locations", "privacy", "privacy_store", "revision_apply_rules", "revisions", "revisions_store", "fact_save"]
 
 [[modules]]
 path = "revisions_store"  # ADAPTER for revisions: entry files, the log file and its lock, the clock, the db
 layer = "infrastructure"
 depends_on = [
+    "fact_save",
+    "privacy",
+    "privacy_store",
+    "subjects_store",
     "build_records",
     "locks",
     "revision_apply_rules",

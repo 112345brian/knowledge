@@ -87,21 +87,41 @@ def rules(w, text):
         f.write(text)
 
 
-# Today, on files: only `edit` applies the privacy rules to what it saves. The next change makes every save do it.
 @pytest.mark.parametrize("name", ["approve", "reject", "retract", "supersede"])
-def test_today_a_status_change_stores_a_rule_tripping_fact_as_normal(lw, name):
+def test_a_status_change_stores_a_rule_tripping_fact_as_private(lw, name):
     w = lw
     w.seed(general=[entry("a", statement="My zebra.", visibility="normal"), entry("b", statement="B."),
                     pend("p", "A zebra.", visibility="normal")])
     rules(w, json.dumps({"version": 1, "keywords": ["zebra"]}))
     result = run(name, data_dir=w.env.data_dir, commit=False)
     assert result.ok
-    assert json.loads(w.log_lines()[-1])["visibility"] == "normal"
+    assert json.loads(w.log_lines()[-1])["visibility"] == "private"
 
 
-@pytest.mark.parametrize("name", ["approve", "reject", "retract", "supersede", "set_visibility"])
-def test_today_a_broken_rules_file_does_not_stop_these(lw, name):
+@pytest.mark.parametrize("name", sorted(MESSAGES))
+def test_a_broken_rules_file_stops_every_save(lw, name):
     w = lw
     seed(w)
     rules(w, "{broken")
-    assert run(name, data_dir=w.env.data_dir, commit=False).ok
+    result = run(name, data_dir=w.env.data_dir, commit=False)
+    assert not result.ok
+    assert not os.path.exists(w.log)
+
+
+def test_a_fact_under_a_private_subject_is_saved_private(lw):
+    w = lw
+    seed(w)
+    rules(w, json.dumps({"version": 1, "subject_tags": {"health": "private"}}))
+    with open(os.path.join(w.env.data_dir, "subjects.json"), "w") as f:
+        json.dump({"version": 1, "subjects": [{"name": "health"}, {"name": "alpha", "parent": "health"}]}, f)
+    assert run("retract", data_dir=w.env.data_dir, commit=False).ok
+    assert json.loads(w.log_lines()[-1])["visibility"] == "private"
+
+
+def test_a_broken_subjects_file_stops_a_save(lw):
+    w = lw
+    seed(w)
+    with open(os.path.join(w.env.data_dir, "subjects.json"), "w") as f:
+        f.write("{broken")
+    assert not run("retract", data_dir=w.env.data_dir, commit=False).ok
+    assert not os.path.exists(w.log)
