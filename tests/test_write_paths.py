@@ -40,6 +40,8 @@ WRITERS = {
     "subjects_store.py": {"edit_files"},
     "entity_migration_store.py": {"save_rules", "edit_files"},
     "private_edit_store.py": {"commit_private_change"},
+    "switch_back_store.py": {"append_records", "commit_private_change"},  # writes the database back into the files
+    "side_by_side_service.py": {"append_records", "append_revision"},     # mirrors a files write to the second database
     "switch_store.py": {"commit_private_change"},          # commits the marker the switch leaves in the data directory
 }
 READERS = {

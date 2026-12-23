@@ -227,3 +227,23 @@ def test_the_copy_the_switch_kept_restores_a_lost_database(switched):
     switched.ok("add-fact", "Written after the restore.", "--subject", "topic-a", "--trust", "low", "--not-personal",
                 "--no-decay", "--recheck-rationale", "r")
     assert switched.rows("SELECT COUNT(*) FROM facts WHERE statement = 'Written after the restore.'") == [(1,)]
+
+
+@pytest.mark.parametrize("published", [False, True])
+def test_a_switch_that_died_around_publishing_is_loud_or_live_and_a_rerun_finishes_it(switched, published):
+    os.remove(switched.markers[0])
+    with open(switched.markers[1], "w") as f:
+        json.dump({"pending": True, "data_commit": "abc"}, f)
+    git(switched.data, "commit", "-qam", "drop the marker")
+    if not published:
+        with sqlite3.connect(switched.db) as con:
+            con.execute("PRAGMA application_id = 0")
+        r = switched.cli("retract", "p-1", "--reason", "r")
+        assert r.returncode == 1 and "db switch" in r.stderr, r.stderr
+        switched.ok("db", "switch")
+    else:
+        assert "missing markers" in switched.ok("db", "switch")
+    for path in switched.markers:
+        with open(path, encoding="utf-8") as f:
+            assert "pending" not in json.load(f)
+    assert switched.rows("PRAGMA application_id") == [(build_rules.LIVE_APPLICATION_ID,)]

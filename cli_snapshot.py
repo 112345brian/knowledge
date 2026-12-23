@@ -81,6 +81,67 @@ def cmd_switch(ctx: typer.Context,
         raise typer.Exit(3)
 
 
+def _print_differences(differences, here, there):
+    for name, only_here, only_there in differences:
+        print(f"differs: {name}")
+        for label, keys in ((here, only_here), (there, only_there)):
+            if keys:
+                print(f"  only {label}: {', '.join(keys[:10])}{' ...' if len(keys) > 10 else ''}")
+
+
+def cmd_compare_start(ctx: typer.Context):
+    """Build the second database and say where it is."""
+    result = ctx.obj.db_compare(lambda line: print(line, file=sys.stderr)).start()
+    if result.refused is not None:
+        fail(result.refused)
+    print(f"side-by-side period started {result.started_at}; the files are still the source of truth")
+
+
+def cmd_compare(ctx: typer.Context):
+    """Report the period."""
+    result = ctx.obj.db_compare(lambda line: print(line, file=sys.stderr)).compare()
+    if result.refused is not None:
+        fail(result.refused)
+    print(f"started {result.started_at}: {result.days} day(s), {result.writes} write(s), "
+          f"{len(result.failures)} failure(s), {len(result.differences)} kind(s) of difference")
+    for failure in result.failures[:20]:
+        print(f"failed: {failure}")
+    _print_differences(result.differences, "in the second database", "in a fresh build")
+    print("ready to switch" if result.ready else "not ready to switch (wanted: 14 days, 50 writes, nothing failed or differing)")
+    if result.failures or result.differences:
+        raise typer.Exit(1)
+
+
+def cmd_compare_stop(ctx: typer.Context):
+    """Remove the second database."""
+    result = ctx.obj.db_compare().stop()
+    if result.refused is not None:
+        fail(result.refused)
+    print("side-by-side period ended; the second database is removed")
+
+
+def cmd_switch_back(ctx: typer.Context,
+                    dry_run: bool = typer.Option(False, "--dry-run", help="Say what would be written and lost, and change nothing."),
+                    accept: bool = typer.Option(False, "--accept-differences", help="Go back although a build of the files would differ. Never overrides a private fact becoming visible.")):
+    """Write the database's changes into the files and go back to them."""
+    result = ctx.obj.db_switch_back(lambda line: print(line, file=sys.stderr)).switch_back(dry_run, accept)
+    if result.refused is not None:
+        fail(result.refused)
+    if result.written:
+        print(("would write " if dry_run else "wrote ") + ", ".join(f"{n} {what}" for what, n in result.written.items()))
+    _print_differences(result.differences, "in the database", "in a build of the files")
+    if dry_run:
+        print("dry run: nothing was changed")
+    elif result.done:
+        print("the files are the source of truth again" + (f" (commit {result.commit})" if result.commit else ""))
+        if result.previous:
+            print(f"The database as it was: {result.previous}")
+    for problem in result.problems:
+        print(f"error: {problem}", file=sys.stderr)
+    if result.problems:
+        raise typer.Exit(3)
+
+
 def cmd_restore_tables(ctx: typer.Context, table: List[str] = typer.Option(..., "--table", help="A table to replace (repeatable)."),
                        from_snapshot: Optional[str] = typer.Option(None, "--from-snapshot", help="Take the rows from this snapshot file."),
                        from_export: Optional[str] = typer.Option(None, "--from-export", help="Take the rows from this export folder."),
@@ -137,5 +198,9 @@ def register(db_app: typer.Typer) -> None:
     db_app.command("snapshot", help="Take a verified snapshot of the database and keep only the newest ones.")(cmd_snapshot)
     db_app.command("snapshots", help="List the snapshots, newest first.")(cmd_snapshots)
     db_app.command("switch", help="Make a fresh build of the files the source of truth, after copying the current database aside. The files stop being written.")(cmd_switch)
+    db_app.command("compare-start", help="Start a side-by-side period: the files stay the truth and a second database receives every write.")(cmd_compare_start)
+    db_app.command("compare", help="Compare the second database with a fresh build and report the period so far.")(cmd_compare)
+    db_app.command("compare-stop", help="End the side-by-side period and remove the second database.")(cmd_compare_stop)
+    db_app.command("switch-back", help="Write what the database received since the switch into the files and make them the source of truth again.")(cmd_switch_back)
     db_app.command("restore", help="Copy a snapshot to a NEW database file. Never overwrites.")(cmd_restore)
     db_app.command("restore-tables", help="Replace chosen tables inside an existing database from a snapshot or an export folder, in one transaction.")(cmd_restore_tables)

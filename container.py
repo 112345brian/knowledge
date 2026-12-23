@@ -31,6 +31,8 @@ import local_buildfiles
 import normal_outputs
 import queries
 import db_switch
+import db_side_by_side
+import db_switch_back
 import refresh
 import snapshot_store
 import review
@@ -183,6 +185,21 @@ class Container:
         """Make a fresh build the source of truth (`db_switch.compose`)."""
         outputs = normal_outputs.NormalOutputs(local_buildfiles, self.locations)
         return db_switch.compose(self.locations, self.clock, self.build_use_case(outputs), outputs, emit)
+
+    def db_compare(self, emit=lambda line: None):
+        """The side-by-side commands (`db_side_by_side.compose`)."""
+        outputs = normal_outputs.NormalOutputs(local_buildfiles, self.locations)
+        return db_side_by_side.compose(self.locations, self.clock, self.build_use_case(outputs), emit)
+
+    def db_switch_back(self, emit=lambda line: None):
+        """The way back to the files (`db_switch_back.compose`)."""
+        outputs = normal_outputs.NormalOutputs(local_buildfiles, self.locations)
+
+        def build_for(locations):
+            return building.compose(locations, self.clock, normal_outputs.NormalOutputs(local_buildfiles, locations),
+                                    registry=self.build_steps,
+                                    sessions=building.compose_sessions(locations, inputs=self.inputs))
+        return db_switch_back.compose(self.locations, self.clock, build_for, outputs, emit)
 
     def build_use_case(self, outputs, files=None):
         """The rebuild use case (`build_service`): `rebuild(emit)`, `check(emit)`, `build_database(path, sources, emit)`.

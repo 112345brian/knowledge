@@ -267,10 +267,22 @@ These amend increments 3-5 above; where they differ, this section wins.
   The one-time backfill scripts (`ingest/backfill_*`, `client/backfill_snapshot_date.py`) write fact files without
   asking; what they write after a switch reaches no database.
 - Compare on real use, not only a copy: for a set period (suggested: two weeks and at least 50 writes) files stay the
-  truth, each write also goes to a second database, and that is compared with a fresh build.
+  truth, each write also goes to a second database, and that is compared with a fresh build. **Built, not started:**
+  `db compare-start` builds `shadow/knowledge.db` beside the database; every write through the application (facts,
+  revisions, entity and subject commands, privacy rule changes) is repeated there by the adapters that would serve it
+  after a switch, and a failure to repeat is logged without affecting the write. `db compare` merges the inputs into it
+  (`db refresh`), compares the curated data with a fresh build by natural key and reports days, writes, failures and
+  differences; `db compare-stop` removes it. Hand edits of the data files are not repeated and show as differences.
+  Imported tables are not compared. Restart the MCP server before starting, so its writes are repeated.
 - Test every writer against every other: two sessions, the CLI during an import, a crash between steps.
 - **Rollback, defined before switching:** a git tag, a snapshot, and a tool that writes post-switch changes back into the
-  JSON files. None exists: the export is a different format and `db import` only makes a new database.
+  JSON files. **Built:** `db switch-back [--dry-run] [--accept-differences]`. In a copy of the data directory it appends
+  the facts added since the switch (`added_entries`, the entry each was made from) to `general_facts.json` and later
+  revisions to `fact_revisions.jsonl`, rewrites `entities.json` and `subjects.json` from their tables and refiles
+  entries of renamed or merged subjects; builds the copy; and compares that build with the database. A difference
+  refuses the whole thing unless accepted; a private fact that would become visible always refuses. Then it commits
+  the files, copies the database to `snapshots/before-switch-back-*.db` and puts a build of the files in its place.
+  Not carried back: the audit log, and anything changed by `db restore-tables`.
 - Move the live file out of the synced folder as its own step.
 
 **Increment 5 (retire files)**

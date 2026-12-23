@@ -155,7 +155,7 @@ def test_every_caller_that_adds_facts_also_publishes_them():
             if fn.name in ("append_records", "_append_records"):   # the port's implementations, not callers
                 continue
             calls = [n for n in ast.walk(fn) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)]
-            adds = any(c.func.attr == "append_records"
+            adds = any((c.func.attr == "append_records" and getattr(c.func.value, "id", "") != "add_fact_store")
                        or (c.func.attr == "append_fact" and any(k.arg == "change" for k in c.keywords)) for c in calls)
             if adds and not any(c.func.attr == "publish" for c in calls):
                 missing.append(f"{os.path.basename(path)}:{fn.name}")

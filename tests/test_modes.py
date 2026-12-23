@@ -571,6 +571,8 @@ def _py_files():
 # Modules allowed to read facts directly: the query layers and the build pipeline (which creates
 # them). Anything else that wants fact rows must go through modes.py.
 FACT_READERS_ALLOWED = {
+    "compare_store.py",      # compares two whole databases, private rows included, and prints only keys
+    "switch_back_store.py",  # writes everything the database holds back into the private files
     "modes.py", "modes_store.py", "knowledge.py", "cli_common.py", "normal_db.py", "revisions.py", "revisions_store.py", "review_store.py", "privacy_store.py", "claims_store.py", "review.py",
     # loads and saves facts for the write use cases; it is not mode filtered, so no read tool may be built on it
     "fact_repository_store.py",

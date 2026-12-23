@@ -176,8 +176,10 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `database_curation` | composition | composition root | Composition root for where entities and subjects are kept. |
 | `database_facts` | composition | composition root | Composition root for where facts are kept. |
 | `db_export` | composition | composition root | Composition root (tach layer `composition`) for exporting the database to text files and importing them into a new database. |
+| `db_side_by_side` | composition | composition root | Composition root (tach layer `composition`) of the side-by-side commands: binds `side_by_side_service` to the second database, the build… |
 | `db_snapshot` | composition | composition root | Composition root (tach layer `composition`) for database snapshots and the in-place restore of chosen tables. |
 | `db_switch` | composition | composition root | Composition root (tach layer `composition`) of `knowledge.py db switch`: binds `switch_service` to the files, the build and the normal… |
+| `db_switch_back` | composition | composition root | Composition root (tach layer `composition`) of `knowledge.py db switch-back`: binds `switch_back_service` to the files, the builds and the… |
 | `docs` | composition | composition root | Composition root for checking and rebuilding the generated documentation regions. |
 | `entities` | composition | composition root | Composition root for entity command use cases. |
 | `fact_ingest` | composition | composition root | The fact ingest (the facade: binds the use case in `fact_ingest_service` to the adapters a build step is given). |
@@ -200,6 +202,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `build_info_store` | infrastructure | infrastructure | Build info and an inputs manifest (#47). |
 | `claims_store` | infrastructure | infrastructure | Adapter for claims: the stale-premise audit (#1) and the claims repository the build seeds through. |
 | `clock` | infrastructure | infrastructure | The system's clocks: where `Clock` (clock_port) is implemented. |
+| `compare_store` | infrastructure | infrastructure | What two databases hold that should be the same: the curated data, by natural key, ids and build times aside. |
 | `curation_store` | infrastructure | infrastructure | SQLite adapter of the curation ports over the database that is the source of truth. |
 | `docs_store` | infrastructure | infrastructure | Adapter for `DocsFiles`: reads and writes the repository's own docs and sources under one root directory. |
 | `entities_store` | infrastructure | infrastructure | Entities as first-class rows (#42): the people, organizations, places, projects and substances facts are about. |
@@ -232,6 +235,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `review_store` | infrastructure | infrastructure | Adapter for review (#6): the reads behind the review queue, from the built db: the pending rows and the subject tree. |
 | `revisions_store` | infrastructure | infrastructure | Adapter for the fact revision log (#30): the entry files, the log file and its lock, the clock and the db. |
 | `script_runner` | infrastructure | infrastructure | Starts the standalone scripts (build.py and the client tools) as child processes: the adapter behind `script_runner_port`. |
+| `side_by_side_store` | infrastructure | infrastructure | Adapter for the side-by-side period (docs/db-source-of-truth.md, increment 4): the files are the truth and a second database, in `shadow/`… |
 | `snapshot_store` | infrastructure | infrastructure | Adapters of snapshots and of the in-place table restore: SQLite's online backup API and one transaction. |
 | `source_page_store` | infrastructure | infrastructure | Reads the web page a fact cites, so its quote can be checked (`mcp_port.SourcePages`). |
 | `source_repository_store` | infrastructure | infrastructure | SQLite adapter for `build_repositories_port.SourceRepository`: the sources, publishers, authors, identifiers, relations and vault_files… |
@@ -239,6 +243,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `sql_runner_store` | infrastructure | infrastructure | Adapter for `sql_runner_port.SqlRunner`: executes scripts and statements against a sqlite file. |
 | `subject_repository_store` | infrastructure | infrastructure | SQLite adapter for `build_repositories_port.SubjectRepository` over the build database's subjects tables. |
 | `subjects_store` | infrastructure | infrastructure | The subject hierarchy as data (#43). |
+| `switch_back_store` | infrastructure | infrastructure | Adapter for `switch_back_port.SwitchBackStore`. |
 | `switch_store` | infrastructure | infrastructure | Adapter for `switch_port.SwitchStore` over the database, the data directory's git repository and the build. |
 | `add_fact_service` | application | application service | Append one ad hoc fact: the use case. |
 | `autobuild_service` | application | application service | The background rebuild, an application service (tach layer `application`): wait until the data has been quiet, rebuild once, and go again… |
@@ -266,10 +271,12 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `revision_apply_service` | application | application service | Apply the revision log to a built database, then re-assert the privacy floor (#30, #31). |
 | `rules_edit_service` | application | application service | Edit the privacy rules file (#31): the use case behind `knowledge.py privacy tag\|untag\|add-keyword\| remove-keyword`, mirroring add-fact's… |
 | `scripts_service` | application | application service | The use cases that are a script run: rebuild the database, or run a tool a client source ships. |
+| `side_by_side_service` | application | application service | The side-by-side period (docs/db-source-of-truth.md, increment 4). |
 | `snapshot_service` | application | application service | Take, list and restore database snapshots. |
 | `source_ingest_service` | application | application service | Application service for loading sources: store the records a reader produced, validate and store their relations, and record the vault… |
 | `subject_hierarchy_service` | application | application service | Subject hierarchy use cases: load the hierarchy file's entries into the stored subjects, and find (or create) the subject a fact is filed… |
 | `subjects_service` | application | application service | Subject command use cases. |
+| `switch_back_service` | application | application service | Go back from the database to the files (docs/db-source-of-truth.md, "Rollback"). |
 | `switch_service` | application | application service | Make a fresh build the source of truth (docs/db-source-of-truth.md). |
 | `add_fact_port` | domain_services | domain service | Port exposing the single-fact use case to batch and migration flows. |
 | `audit_rules` | domain_services | domain service | Which tables the live database audits and how its fact history is protected (docs/db-source-of-truth.md, "Logging"), pure. |
@@ -329,12 +336,14 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `revision_apply_rules` | domain_services | domain service | What applying the revision log to a built database means (pure; domain service). |
 | `revisions` | domain_services | domain service | Fact revisions (#30): an append-only log of changes to facts, queryable as history. |
 | `script_runner_port` | domain_services | domain service | The port for starting this repo's standalone scripts and tools as separate processes. |
+| `side_by_side_port` | domain_services | domain service | Domain service (tach layer `domain_services`): ports of the side-by-side period. |
 | `snapshot_port` | domain_services | domain service | Domain service (tach layer `domain_services`): ports of snapshots and of the in-place restore of chosen tables. |
 | `snapshot_rules` | domain_services | domain service | Snapshot file names, retention and the restore-tables policy (docs/db-source-of-truth.md, "History and backup"), pure. |
 | `sources_port` | domain_services | domain service | Port for sources: where normalized source records come from. |
 | `sql_runner_port` | domain_services | domain service | Port for running SQL against a database file by path: the leak self-test's fixture builder and its marker-injection step. |
 | `step_stores_port` | domain_services | domain service | Port for the data a build step loads from the private data files and the table writers that belong with them. |
 | `subject_files_port` | domain_services | domain service | Port for editing the persisted subject hierarchy: the I/O only. |
+| `switch_back_port` | domain_services | domain service | Domain service (tach layer `domain_services`): the port of the way back from the database to the files. |
 | `switch_port` | domain_services | domain service | Domain service (tach layer `domain_services`): the port of the switch that makes a database the source of truth. |
 | `acquisition_rules` | model | model | What a source's acquisition record may hold (when, how, from where, a note): the vocabulary and the validation of the data-supplied… |
 | `entity_rules` | model | model | Entities as values: the vocabulary, the validation of an entities file, matching and the pure edits. |

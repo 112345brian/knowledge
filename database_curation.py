@@ -22,6 +22,7 @@ import locks
 import private_edit_store
 import privacy
 import privacy_store
+import side_by_side_store
 import subjects_store
 import wiring
 from database_curation_service import CurationDeps, CurationResult, CurationTarget
@@ -71,6 +72,11 @@ def _files_writer(locations):
         yield
 
 
+def _problem(result):
+    """Why a curation change on the second database did not fully happen, or None."""
+    return "; ".join(result.errors) if not result.ok else result.commit_error
+
+
 class _Configured:
     def __init__(self, locations, clock):
         self._locations, self._clock = locations, clock
@@ -80,6 +86,16 @@ class _Configured:
 
     def _database(self):
         return DatabaseCuration(self._locations, self._clock)
+
+    def _mirrored(self, kind, dry_run, write, repeat):
+        """`write()` on the files; in a side-by-side period, `repeat(second database's curation)` after it."""
+        second = side_by_side_store.Shadow(self._locations)
+        with second.writing():
+            with _files_writer(self._locations):
+                result = write()
+            if not dry_run and second.active():
+                second.replay(kind, lambda: _problem(repeat(DatabaseCuration(second.locations, self._clock))))
+            return result
 
 
 class ConfiguredEntityFiles(_Configured):
@@ -94,15 +110,17 @@ class ConfiguredEntityFiles(_Configured):
     def save(self, entities, path):
         """Store exactly these entities."""
         if not self._live():
-            with _files_writer(self._locations):
-                return entities_store.save(entities, path)
+            return self._mirrored("entity", False, lambda: entities_store.save(entities, path),
+                                  lambda db: db.edit_entities(lambda current: (list(entities), True), "replace the entities"))
         self._database().edit_entities(lambda current: (list(entities), True), "replace the entities")
 
     def edit_file(self, edit, what, message, allow_dirty=False, dry_run=False, *, path, git):
         """Apply a pure entity edit to the storage in use."""
         if not self._live():
-            with _files_writer(self._locations):
-                return entities_store.edit_file(edit, what, message, allow_dirty, dry_run, path=path, git=git)
+            return self._mirrored(
+                "entity", dry_run,
+                lambda: entities_store.edit_file(edit, what, message, allow_dirty, dry_run, path=path, git=git),
+                lambda db: db.edit_entities(edit, what))
         return self._database().edit_entities(edit, what, dry_run)
 
 
@@ -112,8 +130,10 @@ class ConfiguredSubjectFiles(_Configured):
     def edit_file(self, edit, what, message, allow_dirty=False, dry_run=False, *, path, git):
         """Apply a pure subject edit to the storage in use."""
         if not self._live():
-            with _files_writer(self._locations):
-                return subjects_store.edit_file(edit, what, message, allow_dirty, dry_run, path=path, git=git)
+            return self._mirrored(
+                "subject", dry_run,
+                lambda: subjects_store.edit_file(edit, what, message, allow_dirty, dry_run, path=path, git=git),
+                lambda db: db.edit_subjects(edit, what))
         return self._database().edit_subjects(edit, what, dry_run)
 
     def rename(self, edit, old, new, what, message, allow_dirty=False, dry_run=False, *, path, git):
@@ -129,8 +149,10 @@ class ConfiguredSubjectFiles(_Configured):
                     f"{where} names {old!r}, and the build does not follow an alias there, so it would fail; rename "
                     "it once the database is the source of truth, or change that input first")
             return renamed, changed
-        with _files_writer(self._locations):
-            return subjects_store.edit_file(followable, what, message, allow_dirty, dry_run, path=path, git=git)
+        return self._mirrored(
+            "subject", dry_run,
+            lambda: subjects_store.edit_file(followable, what, message, allow_dirty, dry_run, path=path, git=git),
+            lambda db: db.rename_subject(edit, old, new, what))
 
     def _named_without_aliases(self, name):
         """The input that names `name` and is read before the aliases are loaded, or None. Only general_facts.json
@@ -159,9 +181,14 @@ class ConfiguredEntityMigration(_Configured):
     def migrate_keywords(self, allow_dirty=False, dry_run=False, keep_keywords=False, *, git, data_dir):
         """Turn privacy keywords into private entities in the storage in use."""
         if not self._live():
-            with _files_writer(self._locations):
-                return entity_migration_store.migrate_keywords(allow_dirty, dry_run, keep_keywords, git=git,
-                                                               data_dir=data_dir)
+            def take_the_files_entities(db):
+                entities = entity_repository_store.read_file(self._locations.entities_file(data_dir))
+                return db.edit_entities(lambda current: (list(entities or []), True), "migrate keywords")
+            return self._mirrored(
+                "entity", dry_run,
+                lambda: entity_migration_store.migrate_keywords(allow_dirty, dry_run, keep_keywords, git=git,
+                                                                data_dir=data_dir),
+                take_the_files_entities)
         database = self._database()
         rules_file = self._locations.privacy_rules()
         what, message = "migrate keywords to private entities", "entities: migrate privacy keywords to private entities"

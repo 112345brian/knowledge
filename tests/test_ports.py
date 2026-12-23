@@ -21,7 +21,8 @@ from appctx import app
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SERVICES = ("review_service", "lifecycle_service", "add_fact_service", "facts_batch_service", "migrate_memory_service",
             "rules_edit_service", "entities_service", "subjects_service", "subject_hierarchy_service", "fact_ingest_service", "queries_service", "scripts_service", "mcp_service",
-            "privacy_floor_service", "entity_link_service", "revision_apply_service", "client.music_service", "normal_db_service", "build_service", "docs_service", "export_service", "import_service", "snapshot_service", "restore_tables_service", "switch_service")
+            "privacy_floor_service", "entity_link_service", "revision_apply_service", "client.music_service", "normal_db_service", "build_service", "docs_service", "export_service", "import_service", "snapshot_service", "restore_tables_service", "switch_service",
+            "switch_back_service", "side_by_side_service")
 
 
 def test_composing_every_root_verifies_its_adapters_against_their_ports():
@@ -255,7 +256,8 @@ DEPS_CLASSES = {"review_service": "ReviewDeps", "lifecycle_service": "LifecycleD
                 "normal_db_service": "NormalDbDeps", "build_service": "BuildDeps", "docs_service": "DocsDeps",
                 "export_service": "ExportDeps", "import_service": "ImportDeps",
                 "snapshot_service": "SnapshotDeps", "restore_tables_service": "RestoreTablesDeps",
-                "switch_service": "SwitchDeps"}
+                "switch_service": "SwitchDeps", "switch_back_service": "SwitchBackDeps",
+                "side_by_side_service": "SideBySideDeps"}
 
 
 def test_every_service_has_a_frozen_deps_class_with_only_required_ports():

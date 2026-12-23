@@ -41,9 +41,17 @@ class SwitchFiles:
         if pending:
             raise SwitchError(f"{pending[0]} exists: a write to the database was cut off or is still running")
         markers = self._locations.live_markers
-        return SwitchState(self._files.application_id(db) == build_rules.LIVE_APPLICATION_ID,
-                           tuple(m for m in markers if os.path.exists(m)),
-                           tuple(m for m in markers if not os.path.exists(m)))
+        written = tuple(m for m in markers if os.path.exists(m) and not self._record(m).get("pending"))
+        return SwitchState(self._files.application_id(db) == build_rules.LIVE_APPLICATION_ID, written,
+                           tuple(m for m in markers if m not in written))
+
+    def _record(self, path):
+        try:
+            with open(path, encoding="utf-8") as f:
+                record = json.load(f)
+        except (OSError, ValueError):
+            return {}                       # an unreadable marker still counts as one
+        return record if isinstance(record, dict) else {}
 
     def committed_data(self):
         """The data directory's commit; refused unless everything in it is committed."""
@@ -70,10 +78,8 @@ class SwitchFiles:
     def prepare(self, path):
         """Live tables, triggers and the mark; then integrity and reference checks."""
         try:
+            live_schema_store.make_live(path, build_rules.LIVE_APPLICATION_ID)
             with closing(sqlite3.connect(path)) as con:
-                live_schema_store.install(con)
-                con.execute(f"PRAGMA application_id = {build_rules.LIVE_APPLICATION_ID}")
-                con.commit()
                 problems = [r[0] for r in con.execute("PRAGMA integrity_check") if r[0] != "ok"]
                 if problems or con.execute("PRAGMA foreign_key_check").fetchone():
                     raise SwitchError("the new database failed its integrity check: " + "; ".join(problems))
@@ -105,6 +111,21 @@ class SwitchFiles:
         except Exception as e:
             raise SwitchError(f"could not copy the current database aside: {e}") from e
 
+    def mark_pending(self, record):
+        """The marker beside the database, flagged as not finished."""
+        self._write(self._locations.live_markers[1], {**record, "pending": True})
+
+    def clear_pending(self):
+        """Remove the unfinished marker."""
+        self._files.remove_if_exists(self._locations.live_markers[1])
+
+    def _write(self, path, record):
+        partial = path + ".partial"
+        with open(partial, "w", encoding="utf-8") as f:
+            json.dump(dict(record), f, indent=2)
+            f.write("\n")
+        locks.replace_file(partial, path)
+
     def publish(self, path):
         """One atomic replace."""
         locks.replace_file(path, self._locations.db_path)
@@ -123,15 +144,11 @@ class SwitchFiles:
         try:
             for path in (db_marker, data_marker):
                 if os.path.exists(path):
-                    with open(path, encoding="utf-8") as f:
-                        record = json.load(f)
+                    record = self._record(path) or record
                     break
+            record = {k: v for k, v in record.items() if k != "pending"}
             for path in (db_marker, data_marker):
-                partial = path + ".partial"
-                with open(partial, "w", encoding="utf-8") as f:
-                    json.dump(dict(record), f, indent=2)
-                    f.write("\n")
-                locks.replace_file(partial, path)
+                self._write(path, record)
             repo = self._git.find_repo(self._locations.data_dir)
             if repo is not None:
                 self._commit(data_marker, repo)

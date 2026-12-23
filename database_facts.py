@@ -13,6 +13,8 @@ import local_buildfiles
 import local_inputs
 import live_storage
 import local_stores
+import side_by_side_service
+import side_by_side_store
 import locks
 import wiring
 from types import SimpleNamespace
@@ -73,5 +75,9 @@ class ConfiguredFactRepositories:
         """The repository that holds the facts for this call."""
         if live_storage.is_live(self._locations, self._files):
             return compose(self._locations, files=self._files)
-        return fact_repository_store.FileFactRepository(data_dir, db, self._git, facts_file,
-                                                        lambda: live_storage.files_writer(self._locations, self._files))
+        repository = fact_repository_store.FileFactRepository(
+            data_dir, db, self._git, facts_file, lambda: live_storage.files_writer(self._locations, self._files))
+        second = side_by_side_store.Shadow(self._locations)
+        return side_by_side_service.MirroredRepository(
+            repository, second,
+            lambda: compose(second.locations, db_path=second.db_path, db_dir=second.directory, files=self._files))

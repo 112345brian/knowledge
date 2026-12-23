@@ -74,7 +74,12 @@ def _switch(deps, result):
             return result
         stamp = deps.clock.now().strftime("%Y%m%d-%H%M%S")
         result.previous = store.keep_previous(stamp)
-        store.publish(fresh)
+        store.mark_pending(_record(deps, result))
+        try:
+            store.publish(fresh)
+        except BaseException:
+            store.clear_pending()       # the old database is still in place
+            raise
         result.switched = True          # from here the database is the truth, whatever else fails
     finally:
         store.discard(fresh)

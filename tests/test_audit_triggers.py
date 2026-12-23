@@ -178,5 +178,5 @@ def test_the_audit_modules_callers_are_the_ones_the_docs_name():
         text = open(path, encoding="utf-8").read()
         if re.search(r"^\s*(import|from)\s+live_schema_store\b", text, re.M):
             callers.append(rel)
-    assert sorted(callers) == ["curation_store.py", "fact_repository_store.py", "refresh_store.py", "snapshot_store.py",
-                              "switch_store.py"], f"{callers} use live_schema_store: update docs/db-source-of-truth.md (2a) and this test"
+    assert sorted(callers) == ["curation_store.py", "fact_repository_store.py", "refresh_store.py",
+                              "side_by_side_store.py", "snapshot_store.py", "switch_store.py"], f"{callers} use live_schema_store: update docs/db-source-of-truth.md (2a) and this test"

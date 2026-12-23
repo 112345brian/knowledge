@@ -10,6 +10,8 @@ __arbor__ = {"ring": "composition"}
 
 import database_curation
 import live_storage
+import locks
+import side_by_side_store
 import private_git
 import rules_edit_service
 from wiring import bind_all
@@ -25,7 +27,17 @@ def compose(locations, clock):
     edit_file_rules = api.edit_rules
 
     def edit_rules(edit, describe, allow_dirty, dry_run):
-        """Edit the rules file; on a database that is the source of truth, raise what the new rules cover."""
+        """Edit the rules file; on a database that is the source of truth, raise what the new rules cover. Held
+        against a switch, so a rule is never committed between the switch's build and its publish."""
+        second = side_by_side_store.Shadow(locations)
+        with second.writing(), locks.file_lock(live_storage.switch_lock_path(locations)):
+            result = locked(edit, describe, allow_dirty, dry_run)
+            if not dry_run and second.active() and not live_storage.is_live(locations):
+                second.replay("rules", lambda: database_curation.DatabaseCuration(second.locations, clock)
+                              .reapply_privacy().commit_error)
+            return result
+
+    def locked(edit, describe, allow_dirty, dry_run):
         result = edit_file_rules(edit, describe, allow_dirty, dry_run)
         if not dry_run and live_storage.is_live(locations):    # also when unchanged: an earlier apply may have failed
             applied = database_curation.DatabaseCuration(locations, clock).reapply_privacy()

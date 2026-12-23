@@ -332,6 +332,7 @@ class SqliteFactRepository:
                 problem = self._ingest(con, entry)
                 if problem:
                     return Added(False, errors=[problem])
+                live_schema_store.record_entry(con, entry)
                 recorded.append(entry)
             privacy_store.SqlitePrivacyRepository(con).raise_history_of_private_facts()
         total = con.execute("SELECT COUNT(*) FROM facts").fetchone()[0]

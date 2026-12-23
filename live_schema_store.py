@@ -11,6 +11,7 @@ with no context is audited as `via='unknown'`, never skipped.
 __arbor__ = {"ring": "infrastructure"}
 
 import contextlib
+import json
 import os
 import sqlite3
 from typing import List, Optional, Sequence
@@ -81,6 +82,22 @@ def install(con: sqlite3.Connection) -> List[str]:
         for sql in statements:
             con.execute(sql)
     return [s.split()[2] for s in statements if s.startswith("CREATE TRIGGER")]
+
+
+def make_live(path, mark):
+    """Give the freshly built database at `path` the live tables and triggers, and the mark."""
+    with contextlib.closing(sqlite3.connect(path)) as con:
+        install(con)
+        con.execute(f"PRAGMA application_id = {int(mark)}")
+        con.commit()
+
+
+def record_entry(con: sqlite3.Connection, entry) -> None:
+    """Keep the entry a fact was added from, inside the caller's transaction. A database without the live tables keeps
+    none."""
+    if con.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'added_entries'").fetchone():
+        con.execute("INSERT OR REPLACE INTO added_entries (source_key, entry_json) VALUES (?, ?)",
+                    (str(entry["source_key"]), json.dumps(entry, ensure_ascii=False)))
 
 
 def trigger_statements(con: sqlite3.Connection) -> List[str]:

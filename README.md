@@ -150,6 +150,9 @@ and `<command> --help` for its options. Read commands accept `--json`.
 | `build` | Rebuild knowledge.db from schema.sql + scripts + data/. |
 | `build-info` | Which inputs and code produced this knowledge.db: the latest build row and its input manifest. |
 | `clean-concerts` | Clean concerts.csv in place (dedupes rows). |
+| `db compare` | Compare the second database with a fresh build and report the period so far. |
+| `db compare-start` | Start a side-by-side period: the files stay the truth and a second database receives every write. |
+| `db compare-stop` | End the side-by-side period and remove the second database. |
 | `db export` | Write the selected tables (default: all) as deterministic files, each part with a manifest. |
 | `db import` | Create a NEW database from the backup folder. |
 | `db migrate` | Apply schema migrations to a database that is the source of truth, after a snapshot. |
@@ -159,6 +162,7 @@ and `<command> --help` for its options. Read commands accept `--json`.
 | `db snapshot` | Take a verified snapshot of the database and keep only the newest ones. |
 | `db snapshots` | List the snapshots, newest first. |
 | `db switch` | Make a fresh build of the files the source of truth, after copying the current database aside. |
+| `db switch-back` | Write what the database received since the switch into the files and make them the source of truth again. |
 | `db verify` | Exit 1 when the backup folder differs from the database for the selection; writes nothing. |
 | `docs build` | Rewrite every generated region of README.md and docs/\*.md from the code. |
 | `docs check` | Fail (exit 1) when a generated region differs from what the code renders; writes nothing. |

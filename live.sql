@@ -71,3 +71,10 @@ CREATE TRIGGER IF NOT EXISTS operation_log_no_delete BEFORE DELETE ON operation_
 BEGIN SELECT RAISE(ABORT, 'operation_log is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS access_log_no_update BEFORE UPDATE ON access_log
 BEGIN SELECT RAISE(ABORT, 'access_log rows are never edited'); END;
+
+-- The entry each fact added to the live database was made from, as a fact file would hold it: what `db switch-back`
+-- writes into general_facts.json.
+CREATE TABLE IF NOT EXISTS added_entries (
+    source_key  TEXT PRIMARY KEY,
+    entry_json  TEXT NOT NULL
+);

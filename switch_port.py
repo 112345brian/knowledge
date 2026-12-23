@@ -14,8 +14,8 @@ class SwitchError(Exception):
 class SwitchState:
     """Whether the configured database already carries the mark, and which marker files outside it exist."""
     marked: bool
-    present: Tuple[str, ...]
-    absent: Tuple[str, ...]
+    present: Tuple[str, ...]           # markers of a switch that got as far as writing them
+    absent: Tuple[str, ...]            # missing, or left pending by a switch that stopped
 
 
 class SwitchStore(Protocol):
@@ -41,6 +41,13 @@ class SwitchStore(Protocol):
 
     def keep_previous(self, stamp: str) -> Optional[str]:
         """A copy of the current database that pruning never touches; None when there is none."""
+
+    def mark_pending(self, record: Mapping[str, object]) -> None:
+        """Before the database is replaced, say beside it that a switch is under way: from then until the markers are
+        written, anything but the marked database is an error."""
+
+    def clear_pending(self) -> None:
+        """Take that back: the database was not replaced."""
 
     def publish(self, path: str) -> None:
         """Put the prepared build in place of the database, in one step."""

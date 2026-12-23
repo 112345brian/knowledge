@@ -18,6 +18,8 @@ import autobuild
 import autobuild_store
 from snapshot_port import SchemaMigrations, Snapshots, TableRestore
 from switch_port import SwitchStore
+from switch_back_port import SwitchBackStore
+from side_by_side_port import Builds, SecondDatabase
 from export_port import ExportFiles, ExportReads, ExportScope, ImportTarget, NotesFiles
 from build_port import BuildOutputs, BuildSession, ProvenanceReader, SessionFactory, StepRegistry
 from clock_port import Clock
@@ -59,6 +61,8 @@ import docs_store
 import export_store
 import snapshot_store
 import switch_store
+import switch_back_store
+import side_by_side_store
 from client_registry import ClientRegistry
 import add_fact_store
 import client_bootstrap
@@ -147,6 +151,9 @@ snapshots: Snapshots = snapshot_store.SqliteSnapshots("", "")
 table_restore: TableRestore = snapshot_store.SqliteTableRestore("")
 schema_migrations: SchemaMigrations = snapshot_store.SqliteSchemaMigrations("")
 switch: SwitchStore = switch_store.SwitchFiles(None, None, None, None, "", private_git)
+back: SwitchBackStore = switch_back_store.SwitchBackFiles(None, None, None, None, "", private_git)
+second: SecondDatabase = side_by_side_store.Shadow(None)
+builds: Builds = side_by_side_store.SecondBuilds(None, None, None, None)
 snapshot_reads: ExportReads = export_store.SqliteExportReads("")
 export_scope: ExportScope = export_store.RegistryScope(ClientRegistry(()))
 notes_source: NotesFiles = export_store.DirNotes("")

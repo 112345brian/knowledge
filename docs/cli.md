@@ -99,6 +99,24 @@ Clean concerts.csv in place (dedupes rows).
 
 No options.
 
+### `db compare`
+
+Compare the second database with a fresh build and report the period so far.
+
+No options.
+
+### `db compare-start`
+
+Start a side-by-side period: the files stay the truth and a second database receives every write.
+
+No options.
+
+### `db compare-stop`
+
+End the side-by-side period and remove the second database.
+
+No options.
+
 ### `db export`
 
 Write the selected tables (default: all) as deterministic files, each part with a manifest. core/ is meant to be committed (add-fact refuses a repo with uncommitted changes); bulk/ and notes/ are git-ignored by a .gitignore written into the folder, which you may edit.
@@ -170,6 +188,13 @@ List the snapshots, newest first.
 Make a fresh build of the files the source of truth, after copying the current database aside. The files stop being written.
 
 - `--dry-run`: Build and check the new database, then keep nothing.
+
+### `db switch-back`
+
+Write what the database received since the switch into the files and make them the source of truth again.
+
+- `--accept-differences`: Go back although a build of the files would differ. Never overrides a private fact becoming visible.
+- `--dry-run`: Say what would be written and lost, and change nothing.
 
 ### `db verify`
 
