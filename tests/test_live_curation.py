@@ -470,3 +470,26 @@ def test_merge_needs_the_database_to_be_the_truth(world):  # noqa: F811
     refused = env.cli("subject", "merge", "beta", "alpha")
     assert refused.returncode != 0 and "source of truth" in refused.stderr
     untouched(env)
+
+
+@pytest.mark.parametrize("args", [("parent", "alpha", "beta"), ("parent", "alpha", "--none"),
+                                  ("parent", "under", "beta")])
+def test_a_private_parent_above_a_name_no_file_can_hold_still_counts(live, args):
+    add(live, "Under fact.", "under")
+    ok(live.cli("privacy", "tag", "gamma"))
+    run_sql(live, "INSERT INTO subjects (name, parent_id) SELECT 'Not A Slug', id FROM subjects WHERE name = 'gamma'",
+            "UPDATE subjects SET parent_id = (SELECT id FROM subjects WHERE name = 'Not A Slug') WHERE name = 'alpha'",
+            "UPDATE subjects SET parent_id = (SELECT id FROM subjects WHERE name = 'alpha') WHERE name = 'under'")
+    before = query(live, "SELECT * FROM subjects")
+    refused = live.cli("subject", *args)
+    assert refused.returncode != 0 and "no change" not in refused.stdout + refused.stderr
+    assert query(live, "SELECT * FROM subjects") == before
+
+
+def test_a_parent_that_would_loop_through_such_a_name_is_refused(live):
+    run_sql(live, "INSERT INTO subjects (name, parent_id) SELECT 'Not A Slug', id FROM subjects WHERE name = 'alpha'",
+            "UPDATE subjects SET parent_id = (SELECT id FROM subjects WHERE name = 'Not A Slug') WHERE name = 'beta'")
+    before = query(live, "SELECT * FROM subjects")
+    refused = live.cli("subject", "parent", "alpha", "beta")
+    assert refused.returncode != 0 and "cycle" in refused.stderr
+    assert query(live, "SELECT * FROM subjects") == before

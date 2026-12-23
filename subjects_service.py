@@ -79,13 +79,23 @@ def deprecate(deps: SubjectsDeps, name, replaced_by, known, allow_dirty=False, d
 
 def _refuse_exposure(deps: SubjectsDeps, entries, new, renames):
     """SubjectsError when the edit from `entries` to `new` would make a private subject stop being private: facts
-    filed under it later would be stored as public. The tags are the privacy rules'; the tree is the database's,
-    with what the entries say on top."""
+    filed under it later would be stored as public; or when it would make the tree loop. The tags are the privacy
+    rules'; the tree is the database's, with what the entries say on top. An entry showing no parent does not hide
+    the database's (a parent these edits cannot name reads as none); only a parent the edit changed replaces it."""
     rules = deps.rules.load_rules(deps.locations.privacy_rules())
     before = dict(deps.entity_queries.subject_parents(deps.locations.db_path))
-    before.update((e["name"], e["parent"]) for e in entries)
-    after = {renames.get(n, n): None if p is None else renames.get(p, p) for n, p in before.items()}
-    after.update((e["name"], e["parent"]) for e in new)
+    before.update((e["name"], e["parent"]) for e in entries if e["parent"] is not None)
+
+    def renamed(name):
+        return None if name is None else renames.get(name, name)
+
+    after = {renamed(n): renamed(p) for n, p in before.items()}
+    was = {renamed(e["name"]): renamed(e["parent"]) for e in entries}
+    changed = [e for e in new if e["parent"] != was.get(e["name"])]
+    after.update((e["name"], e["parent"]) for e in changed)
+    for e in changed:
+        if privacy.subject_chain(e["name"], rules.with_context(parents=after))[1]:
+            raise subject_rules.SubjectsError(f"parent cycle: {e['name']!r} would be its own ancestor")
 
     def private(name, parents):
         return privacy.subject_is_private(name, rules.with_context(parents=parents))
@@ -100,6 +110,10 @@ def _refuse_exposure(deps: SubjectsDeps, entries, new, renames):
 def parent(deps: SubjectsDeps, name, value, relation, known, allow_dirty=False, dry_run=False):
     """Put `name` under `value`, or under nothing when `value` is None."""
     def edit(entries):
+        stored = deps.entity_queries.subject_parents(deps.locations.db_path).get(name)
+        if value is None and stored is not None and not subject_rules.SLUG_RE.match(stored):
+            raise subject_rules.SubjectsError(f"{name!r} is under {stored!r}, a name these commands cannot clear; "
+                                              "put it under another subject first")
         new, changed = subject_rules.set_parent(entries, name, value, relation, known=set(known), domain=known.get(name))
         if changed:
             _refuse_exposure(deps, entries, new, {})

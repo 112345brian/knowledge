@@ -167,3 +167,14 @@ def test_a_refresh_works_when_the_inputs_name_both_names(world, command, now):
         [{"name": n} for n in ("tea", now) if n not in by]))
     cli(env, "db", "refresh")
     assert (rows(db, "subjects"), rows(db, "subject_aliases")) == before
+
+
+def test_a_refresh_works_after_a_rename_and_then_a_merge(world):
+    env, db, root = world
+    live(db)
+    cli(env, "subject", "rename", "tea", "infusion")
+    cli(env, "subject", "merge", "infusion", "topic-a")
+    before = rows(db, "subjects"), rows(db, "subject_aliases")
+    subjects(root, lambda by, all_: all_.extend([{"name": n} for n in ("tea", "infusion") if n not in by]))
+    cli(env, "db", "refresh")
+    assert (rows(db, "subjects"), rows(db, "subject_aliases")) == before
