@@ -8,17 +8,17 @@ its directory, so nothing in the base changes when one is added.
 
 __arbor__ = {"ring": "composition"}
 
-import os
 
 import build_rules
 import local_buildfiles
 from client_registry import ClientRegistry
+import codepaths
 
 BOOTSTRAP = "client/bootstrap.py"
 
 
 def code_dir():
-    return os.path.dirname(os.path.abspath(__file__))
+    return codepaths.code_dir()
 
 
 def registry(files=None, code_dir_path=None) -> ClientRegistry:

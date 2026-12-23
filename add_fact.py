@@ -17,8 +17,9 @@ import ids
 import private_git
 import live_storage
 from wiring import bind_all
+import codepaths
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = codepaths.repo_dir()
 API = ("validate_fact", "build_entry", "resolve_privacy", "canonicalize_subject", "append_fact", "record_fact")
 
 

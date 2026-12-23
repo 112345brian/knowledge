@@ -3875,6 +3875,16 @@
    "purpose": "Edits the privacy rules file and commits it under a clean-tree safety check.",
    "role": "use-case"
   },
+  "codepaths.py": {
+   "also": [],
+   "classified_at": "2026-12-22T21:55:51Z",
+   "commit": "de51cc0",
+   "evidence": "os.path on __file__.",
+   "hash": "5ae29c34a567",
+   "layer": "adapters",
+   "purpose": "Says where the program's own files are.",
+   "role": "adapter"
+  },
   "script_runner.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:51Z",

@@ -15,8 +15,9 @@ from typing import Any, Collection, Iterator, List, Mapping, Optional, Sequence
 
 import audit_rules
 from export_rules import ExportError
+import codepaths
 
-CODE_DIR = os.path.dirname(os.path.abspath(__file__))
+CODE_DIR = codepaths.code_dir()
 
 
 def readonly_uri(path: str) -> str:

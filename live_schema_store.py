@@ -17,8 +17,9 @@ import sqlite3
 from typing import List, Optional, Sequence
 
 import audit_rules
+import codepaths
 
-LIVE_SQL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "live.sql")
+LIVE_SQL = os.path.join(codepaths.code_dir(), "live.sql")
 
 
 _NOW = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"

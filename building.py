@@ -13,7 +13,6 @@ the step registry.
 
 __arbor__ = {"ring": "composition"}
 
-import os
 
 import build_info_store
 import build_service
@@ -25,6 +24,7 @@ import private_git
 from build_port import StepResult
 from pipeline_context import StepContext
 from wiring import bind_all
+import codepaths
 
 API = ("build_database", "build_to_temp", "rebuild", "check")
 
@@ -105,7 +105,7 @@ class Registry:
 
 def code_dir():
     """The checkout the pipeline runs from: where schema.sql and the step scripts are."""
-    return os.path.dirname(os.path.abspath(__file__))
+    return codepaths.code_dir()
 
 
 def register_steps(registry):

@@ -23,7 +23,6 @@ Usage:
 __arbor__ = {"ring": "pipeline"}
 
 import argparse
-import os
 import sys
 
 from ingest import backfill_source_keys
@@ -31,7 +30,6 @@ from ingest import fact_ingest_rules
 from ingest.shared import load_hints
 import revisions
 
-HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def _resolver(inputs, data_dir, vault):

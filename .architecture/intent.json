@@ -376,6 +376,11 @@
    "basis": "docs/architecture.md says 'infrastructure'"
   },
   {
+   "path": "codepaths.py",
+   "layer": "adapters",
+   "basis": "tach.toml layer 'infrastructure'"
+  },
+  {
    "path": "client_bootstrap.py",
    "layer": "frameworks",
    "basis": "tach.toml layer 'composition'"

@@ -202,6 +202,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `build_info_store` | infrastructure | infrastructure | Build info and an inputs manifest (#47). |
 | `claims_store` | infrastructure | infrastructure | Adapter for claims: the stale-premise audit (#1) and the claims repository the build seeds through. |
 | `clock` | infrastructure | infrastructure | The system's clocks: where `Clock` (clock_port) is implemented. |
+| `codepaths` | infrastructure | infrastructure | Where the program's own files are. |
 | `compare_store` | infrastructure | infrastructure | What two databases hold that should be the same: the curated data, by natural key, ids and build times aside. |
 | `curation_store` | infrastructure | infrastructure | SQLite adapter of the curation ports over the database that is the source of truth. |
 | `docs_store` | infrastructure | infrastructure | Adapter for `DocsFiles`: reads and writes the repository's own docs and sources under one root directory. |

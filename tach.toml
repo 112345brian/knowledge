@@ -139,9 +139,14 @@ layer = "infrastructure"
 depends_on = []
 
 [[modules]]
-path = "script_runner"      # ADAPTER: starts this repo's standalone scripts (the only subprocess in the CLI path)
+path = "codepaths"       # where the program's own files are (the only __file__ arithmetic)
 layer = "infrastructure"
 depends_on = []
+
+[[modules]]
+path = "script_runner"      # ADAPTER: starts this repo's standalone scripts (the only subprocess in the CLI path)
+layer = "infrastructure"
+depends_on = ["codepaths"]
 
 [[modules]]
 path = "rules_edit"   # FACADE (composition root): binds rules_edit_service to privacy_store and private_git
@@ -237,7 +242,7 @@ depends_on = [
 [[modules]]
 path = "add_fact"       # COMPOSITION ROOT: binds add_fact_service to the real adapters and keeps the public API
 layer = "composition"
-depends_on = ["add_fact_service", "add_fact_store", "ids", "wiring", "private_git", "database_facts", "live_storage"]
+depends_on = ["add_fact_service", "add_fact_store", "ids", "wiring", "private_git", "database_facts", "live_storage", "codepaths"]
 
 [[modules]]
 path = "add_fact_service"  # USE CASE: add one fact, through ports only
@@ -453,7 +458,7 @@ depends_on = ["export_port", "export_rules"]
 [[modules]]
 path = "export_store"   # INFRASTRUCTURE: SQLite and directory adapters of the export ports
 layer = "infrastructure"
-depends_on = ["audit_rules", "export_rules"]
+depends_on = ["audit_rules", "export_rules", "codepaths"]
 
 [[modules]]
 path = "db_export"      # COMPOSITION ROOT: binds export_service to its adapters
@@ -573,7 +578,7 @@ depends_on = []
 [[modules]]
 path = "live_schema_store"  # INFRASTRUCTURE: installs the live-only tables and generated triggers into a database
 layer = "infrastructure"
-depends_on = ["audit_rules"]
+depends_on = ["audit_rules", "codepaths"]
 
 [[modules]]
 path = "leak_rules"     # DOMAIN SERVICE: how a private marker is matched and which derived strings count (pure)
@@ -654,6 +659,7 @@ depends_on = [
     "sql_runner_store",
     "privacy",          # lazy
     "local_buildfiles",
+    "codepaths",
 ]
 
 [[modules]]
@@ -878,7 +884,7 @@ depends_on = ["build_files_port", "build_port", "build_rules", "client_registry"
 [[modules]]
 path = "building"            # COMPOSITION ROOT: binds build_service; owns the session factory and the step registry
 layer = "composition"
-depends_on = ["build_info_store", "build_port", "build_service", "client_bootstrap", "local_buildfiles", "local_inputs", "local_stores", "pipeline_context", "private_git", "wiring"]
+depends_on = ["build_info_store", "build_port", "build_service", "client_bootstrap", "local_buildfiles", "local_inputs", "local_stores", "pipeline_context", "private_git", "wiring", "codepaths"]
 
 [[modules]]
 path = "build_files_port"    # DOMAIN SERVICE: the disk and process work of a database rebuild
@@ -923,7 +929,7 @@ depends_on = ["db_switch_back", "db_side_by_side", "snapshot_store", "db_switch"
 [[modules]]
 path = "autobuild"             # COMPOSITION ROOT: binds the background rebuild to the data folder and the build
 layer = "composition"
-depends_on = ["autobuild_service", "autobuild_store", "autobuild_rules", "locks", "script_runner", "script_runner_port", "wiring"]
+depends_on = ["autobuild_service", "autobuild_store", "autobuild_rules", "locks", "script_runner", "script_runner_port", "wiring", "codepaths"]
 
 [[modules]]
 path = "autobuild_service"     # APPLICATION SERVICE: wait for quiet data, rebuild once, repeat while it changes
@@ -1003,7 +1009,7 @@ depends_on = []
 [[modules]]
 path = "docs_store"            # INFRASTRUCTURE: repository documentation files
 layer = "infrastructure"
-depends_on = []
+depends_on = ["codepaths"]
 
 [[modules]]
 path = "cli_docs"              # CLI: generated documentation commands
@@ -1473,7 +1479,7 @@ depends_on = ["refresh_rules", ]
 [[modules]]
 path = "client_bootstrap"  # COMPOSITION ROOT: loads client/bootstrap.py once the client directory is recognised
 layer = "composition"
-depends_on = ["build_rules", "client_registry", "local_buildfiles"]
+depends_on = ["build_rules", "client_registry", "local_buildfiles", "codepaths"]
 
 [[modules]]
 path = "curation_port"  # DOMAIN SERVICE: change the entities and subjects of a live database

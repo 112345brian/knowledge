@@ -9,9 +9,9 @@ __arbor__ = {"ring": "infrastructure"}
 import os
 import subprocess
 import sys
+import codepaths
 
 
-HERE = os.path.dirname(os.path.abspath(__file__))
 # The two variables that choose a child's config file and clock; this adapter owns how a child is told. The
 # first is the one paths.py reads (tests/test_paths.py pins that the two spellings agree). The parent's own values
 # are never inherited.
@@ -33,10 +33,10 @@ def child_environment(settings=None, base=None):
 
 def run_script(name, args=(), settings=None):
     """Run `name` (a script next to this file) with `args`, configured with `settings`, and return its exit code."""
-    return subprocess.call([sys.executable, os.path.join(HERE, name), *args], env=child_environment(settings))
+    return subprocess.call([sys.executable, os.path.join(codepaths.repo_dir(), name), *args], env=child_environment(settings))
 
 
 def run_module(module, args=(), settings=None):
     """Run `python -m module` from the repo root (for the tools in the `ingest` package), configured with `settings`, and
     return its exit code."""
-    return subprocess.call([sys.executable, "-m", module, *args], cwd=HERE, env=child_environment(settings))
+    return subprocess.call([sys.executable, "-m", module, *args], cwd=codepaths.code_dir(), env=child_environment(settings))

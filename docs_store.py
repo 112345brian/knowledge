@@ -4,9 +4,10 @@ __arbor__ = {"ring": "infrastructure"}
 
 import os
 from typing import Dict
+import codepaths
 
 PACKAGES = ("ingest", "client")   # sub-packages whose modules are listed by their bare name
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = codepaths.repo_dir()
 
 
 class RepoDocs:

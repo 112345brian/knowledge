@@ -14,6 +14,7 @@ from autobuild_rules import LAUNCH_AGENT_LABEL, launch_agent
 from autobuild_service import AutobuildDeps
 from script_runner_port import ScriptSettings
 from wiring import bind_all
+import codepaths
 
 API = ("run",)
 LOG_PATH = os.path.expanduser("~/Library/Logs/knowledge-autobuild.log")
@@ -47,7 +48,7 @@ def install(locations):
     Returns (plist path, launchctl's exit code)."""
     if locations.config_file is None:
         raise ValueError("these locations were not read from a config file, so the agent could not find them again")
-    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "knowledge.py")
+    script = os.path.join(codepaths.repo_dir(), "knowledge.py")
     job = launch_agent(LAUNCH_AGENT_LABEL, [sys.executable, script, "autobuild"], [locations.private_data_dir],
                        LOG_PATH, script_runner.child_environment(ScriptSettings(locations.config_file), base={}))
     path = plist_path()

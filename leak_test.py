@@ -26,10 +26,11 @@ import client_bootstrap
 import normal_db
 import normal_db_service
 import sql_runner_store
+import codepaths
 from leak_rules import (MIN_MARKER_LEN, add_marker, check_markers, format_leaks, leaks_in_bytes,  # noqa: F401  (the public API)
                         leaks_in_cell, variants as _variants)
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = codepaths.code_dir()
 
 
 def scan(files, normal_path, markers):
