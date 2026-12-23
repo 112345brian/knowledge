@@ -17,9 +17,9 @@ The `knowledge` MCP server, and search results that carry `recheck_by`. If resul
 2. `search_facts` (by subject, or by the topic the user cares about) and compare each fact's `recheck_by` with today. Group the results: overdue, due within about two weeks, fine, and no-decay.
 3. Present overdue and soon-due facts: statement, subject, recheck date, trust.
 4. For the ones the user wants re-checked, research each from the original source where possible (the recorded source quote and locator say where it came from), then:
-   - still true: tell the user, and give them the command that moves the date: `know edit <id> --recheck-by YYYY-MM-DD --reason "..."`. Do not record the claim again; `add_fact` refuses a repeat;
+   - still true: tell the user, and give them the command that moves the date: `uv run --project <checkout> know edit <id> --recheck-by YYYY-MM-DD --reason "..."` (the checkout is the path `claude mcp get knowledge` shows). Do not record the claim again; `add_fact` refuses a repeat;
    - changed: show old and new side by side; ask before recording the new claim through `knowledge-record`, since it conflicts with a recorded fact. Do not edit or delete the old one; a person supersedes facts with the CLI (`know`).
-5. If the user wants every stale fact across the whole base, give them the CLI: `know audit-claims` lists claims whose premises are past `recheck_by`.
+5. If the user wants every stale fact across the whole base, give them the CLI: `uv run --project <checkout> know audit-claims` lists claims whose premises are past `recheck_by`.
 
 ## Do not
 
