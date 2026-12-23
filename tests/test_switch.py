@@ -247,3 +247,13 @@ def test_a_switch_that_died_around_publishing_is_loud_or_live_and_a_rerun_finish
         with open(path, encoding="utf-8") as f:
             assert "pending" not in json.load(f)
     assert switched.rows("PRAGMA application_id") == [(build_rules.LIVE_APPLICATION_ID,)]
+
+
+@pytest.mark.parametrize("args", [("subjects",), ("facts",), ("search", "claim"), ("show", "1"), ("history", "1"),
+                                  ("build-info",), ("audit-claims",), ("audit-sources",), ("review-pending",),
+                                  ("entity", "list"), ("subject", "list"), ("source", "ids", "alpha2020")])
+def test_an_empty_database_is_a_message_on_every_read(tmp_path, args):
+    world = World(tmp_path)
+    open(world.db, "w").close()
+    r = world.cli(*args)
+    assert "Traceback" not in r.stderr, r.stderr

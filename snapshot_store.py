@@ -26,6 +26,11 @@ DATABASE_ERROR = sqlite3.DatabaseError
 _UNREADABLE = {sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_CANTOPEN, sqlite3.SQLITE_NOTADB}
 
 
+def database_empty(path):
+    """Whether the file at `path` is there with nothing in it: SQLite opens it, and finds no tables."""
+    return os.path.isfile(path) and os.path.getsize(path) == 0
+
+
 def database_unreadable(error):
     """Whether the file itself cannot be read; a lock, a constraint or a bad statement is not that."""
     return (getattr(error, "sqlite_errorcode", None) or 0) & 0xFF in _UNREADABLE

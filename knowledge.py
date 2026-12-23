@@ -42,6 +42,7 @@ import sys
 import typer
 
 import build_rules
+from fact_reads_port import FactQueryError
 
 import container
 
@@ -93,8 +94,8 @@ def main(argv=None):
     except build_rules.LiveDatabaseError as e:       # every command that writes or decides can meet it
         print(f"error: {e}", file=sys.stderr)
         return 1
-    except container.Container.DATABASE_ERROR as e:               # a damaged or absent database, met by a command that reads it
-        if not container.Container.database_unreadable(e):
+    except (container.Container.DATABASE_ERROR, FactQueryError) as e:               # a damaged or absent database, met by a command that reads it
+        if not (container.Container.database_unreadable(e.__cause__ or e) or container.Container().database_is_empty()):
             raise
         print(f"error: the database cannot be read ({e}). Rebuild it (`knowledge.py build`); if it is the source of "
               "truth that refuses and says how to restore it", file=sys.stderr)

@@ -47,6 +47,10 @@ class Container:
     DATABASE_ERROR = snapshot_store.DATABASE_ERROR
     database_unreadable = staticmethod(snapshot_store.database_unreadable)
 
+    def database_is_empty(self):
+        """Whether the configured database is a zero-length file."""
+        return snapshot_store.database_empty(self.locations.db_path)
+
     def __init__(self, locations=None, clock=None):
         self._locations = locations
         self._clock = clock
