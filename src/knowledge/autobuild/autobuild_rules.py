@@ -7,10 +7,67 @@ times are plain numbers of seconds on one clock (file modification times and the
 
 __arbor__ = {"ring": "domain_services"}
 
+from dataclasses import dataclass
 from typing import Mapping, Optional, Sequence
 
 DEFAULT_QUIET_SECONDS = 90.0          # how long the data must go unchanged before a rebuild starts
 LAUNCH_AGENT_LABEL = "local.knowledge.autobuild"
+UNIT_NAME = "knowledge-autobuild"     # the systemd units and the Windows scheduled task
+WINDOWS_POLL_MINUTES = 2              # Task Scheduler cannot watch a folder, so Windows checks this often
+TASK_COMMAND_LIMIT = 261              # the longest command `schtasks /TR` accepts
+
+
+@dataclass(frozen=True)
+class AutobuildJob:
+    """What an installed background rebuild runs: this interpreter, watching this folder, with this environment."""
+    python: str
+    watch_dir: str
+    environment: Mapping[str, str]
+
+    def program(self, *options: str) -> list:
+        """The argv of one `know autobuild`."""
+        return [self.python, "-m", "knowledge", "autobuild", *options]
+
+
+def needs_rebuild(newest_change: Optional[float], last_attempt: Optional[float]) -> bool:
+    """For a poll: whether the data changed since the last rebuild was started (or none ever was)."""
+    return last_attempt is None or changed_since(newest_change, last_attempt)
+
+
+def _systemd_text(value: str) -> str:
+    """A value in a unit file, with systemd's `%` specifiers taken literally. A line break would start a new setting."""
+    if "\n" in value or "\r" in value:
+        raise ValueError(f"a systemd unit cannot hold a line break: {value!r}")
+    return value.replace("%", "%%")
+
+
+def _quoted(value: str) -> str:
+    return '"' + _systemd_text(value).replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def systemd_units(program: Sequence[str], watch_dir: str, log_path: str, environment: Mapping[str, str]) -> dict:
+    """{file name: text} of the systemd user units: the path unit watches `watch_dir` (not its subfolders) and starts
+    the service, which runs `program` once; systemd starts no second copy while it runs."""
+    command = " ".join(_quoted(a).replace("$", "$$") for a in program)
+    variables = "".join(f"Environment={_quoted(f'{k}={v}')}\n" for k, v in environment.items())
+    service = ("[Unit]\nDescription=Rebuild the knowledge database\n\n[Service]\nType=oneshot\nNice=10\n"
+               f"IOSchedulingClass=idle\n{variables}ExecStart={command}\n"
+               f"StandardOutput=append:{_systemd_text(log_path)}\nStandardError=append:{_systemd_text(log_path)}\n")
+    watch = ("[Unit]\nDescription=Rebuild the knowledge database when its data changes\n\n[Path]\n"
+             f"PathChanged={_systemd_text(watch_dir)}\nPathModified={_systemd_text(watch_dir)}\n\n"
+             "[Install]\nWantedBy=default.target\n")
+    return {f"{UNIT_NAME}.service": service, f"{UNIT_NAME}.path": watch}
+
+
+def windows_launcher(program: Sequence[str], log_path: str, environment: Mapping[str, str]) -> str:
+    """The script `pythonw` runs from Task Scheduler: it sets the environment (a task carries none), runs `program`
+    without a console window and appends its output to `log_path`."""
+    return ("# Written by `know autobuild --install`; running that again overwrites it.\n"
+            "import os\nimport subprocess\nimport sys\n\n"
+            f"with open({log_path!r}, 'a', encoding='utf-8') as log:\n"
+            f"    sys.exit(subprocess.call({list(program)!r}, env={{**os.environ, **{dict(environment)!r}}}, "
+            "stdin=subprocess.DEVNULL,\n"
+            "                             stdout=log, stderr=log, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)))\n")
 
 
 def seconds_until_quiet(newest_change: Optional[float], now: float, quiet_seconds: float) -> float:

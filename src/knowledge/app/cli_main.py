@@ -105,6 +105,7 @@ def main(argv=None):
 
 def run():
     """The `know` entry point: `main`'s exit code becomes the process's."""
+    container.Container.prepare_console()
     sys.exit(main())
 
 

@@ -13,6 +13,7 @@ from functools import cached_property
 from knowledge.app import add_fact
 from knowledge.app import autobuild
 from knowledge.app import building
+from knowledge.base import console
 from knowledge.base import clock as clocks
 from knowledge.app import entities
 from knowledge.app import db_export
@@ -43,6 +44,8 @@ from knowledge.app import subjects
 
 
 class Container:
+    prepare_console = staticmethod(console.use_utf8)   # called once, by the `know` entry point
+
     # what a command meets when the database it reads is damaged or absent; the CLI answers it without a traceback
     DATABASE_ERROR = snapshot_store.DATABASE_ERROR
     database_unreadable = staticmethod(snapshot_store.database_unreadable)

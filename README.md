@@ -63,6 +63,38 @@ uv run know search "example terms"
 
 `build --check` builds into a throwaway file and reports counts without touching the live database.
 
+### Installing `know` as a command
+
+From a checkout, on macOS, Linux or Windows:
+
+```sh
+uv tool install -e .
+```
+
+`know` then runs from any folder, on the code in that checkout (`uv tool update-shell` puts uv's tool folder on your
+`PATH` if it is not there). This installation is separate from the checkout's `.venv`: after pulling a change to the
+entry points or dependencies, run `uv tool install -e .` again as well as `uv sync`.
+
+### Rebuilding in the background
+
+`know autobuild --install` hands the rebuild to the system's own scheduler, using the Python that runs the command and
+the config file in use. The rebuild starts after the data has been quiet for 90 seconds.
+
+| System | What is installed | Log | To remove it |
+|---|---|---|---|
+| macOS | launch agent `local.knowledge.autobuild`, watching the data folder | `~/Library/Logs/knowledge-autobuild.log` | `launchctl bootout gui/$(id -u)/local.knowledge.autobuild`, then delete the plist in `~/Library/LaunchAgents` |
+| Linux (systemd) | user units `knowledge-autobuild.path` and `.service`, watching the data folder | `~/.local/state/knowledge/autobuild.log` | `systemctl --user disable --now knowledge-autobuild.path`, then delete both units from `~/.config/systemd/user` |
+| Windows | scheduled task `knowledge-autobuild`, checking every 2 minutes | `%LOCALAPPDATA%\knowledge\autobuild.log` | `schtasks /Delete /TN knowledge-autobuild` |
+
+The folder watches cover the data folder itself, not folders inside it. On Linux, user units stop when you log out
+unless lingering is on (`loginctl enable-linger`). On Windows the task runs only while you are logged on and, with
+Task Scheduler's defaults, only on AC power. Elsewhere, run `know autobuild --if-changed` from your own scheduler.
+
+The macOS install is the one in use. The Linux and Windows installs are tested with stand-ins for their schedulers
+and have not been run on those systems.
+
+The source a downloaded file came from is read from its download attributes on macOS only; elsewhere it is left empty.
+
 ### Configuration
 
 The build reads one TOML file: `$KNOWLEDGE_CONFIG` if set, otherwise `~/.config/knowledge/config.toml`

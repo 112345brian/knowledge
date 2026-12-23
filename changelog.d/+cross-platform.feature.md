@@ -1,0 +1,1 @@
+Runs on macOS, Linux and Windows: `know autobuild --install` uses launchd, systemd user units or Task Scheduler, and `know autobuild --if-changed` rebuilds only when the data has changed. Linux and Windows installs have not yet been run on those systems.

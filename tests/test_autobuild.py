@@ -27,6 +27,13 @@ class FakeWorld:
         self.slot_free = slot_free
         self.slept = []
         self.slot_entries = 0
+        self.attempt = None
+
+    def last_attempt(self):
+        return self.attempt
+
+    def record_attempt(self, started):
+        self.attempt = started
 
     def newest_change(self):
         past = [c for c in self.changes if c <= self.t]
@@ -153,20 +160,20 @@ def test_launch_agent_watches_the_data_and_runs_in_the_background():
 # ------------------------------------------------------------------ the adapter
 
 def test_newest_change_sees_edits_additions_and_a_missing_folder(tmp_path):
-    world = autobuild_store.LocalAutobuildWorld(str(tmp_path), str(tmp_path / "slot.lock"))
+    world = autobuild_store.LocalAutobuildWorld(str(tmp_path), str(tmp_path / "slot.lock"), str(tmp_path) + ".attempt")
     (tmp_path / "a.json").write_text("{}")
     os.utime(tmp_path, (100, 100))
     os.utime(tmp_path / "a.json", (200, 200))
     assert world.newest_change() == 200
     os.utime(tmp_path / "a.json", (300, 300))
     assert world.newest_change() == 300
-    assert autobuild_store.LocalAutobuildWorld(str(tmp_path / "missing"), "x").newest_change() is None
+    assert autobuild_store.LocalAutobuildWorld(str(tmp_path / "missing"), "x", str(tmp_path) + ".attempt").newest_change() is None
 
 
 def test_only_one_process_holds_the_waiting_slot(tmp_path):
     path = str(tmp_path / "slot.lock")
-    a = autobuild_store.LocalAutobuildWorld(str(tmp_path), path)
-    b = autobuild_store.LocalAutobuildWorld(str(tmp_path), path)
+    a = autobuild_store.LocalAutobuildWorld(str(tmp_path), path, str(tmp_path) + ".attempt")
+    b = autobuild_store.LocalAutobuildWorld(str(tmp_path), path, str(tmp_path) + ".attempt")
     with a.waiting_slot() as first:
         with b.waiting_slot() as second:
             assert first is True and second is False
@@ -201,7 +208,7 @@ def test_service_runs_against_the_real_adapter(tmp_path):
     (tmp_path / "facts.json").write_text("[]")
     os.utime(tmp_path / "facts.json", (time.time() - 10, time.time() - 10))
     os.utime(tmp_path, (time.time() - 10, time.time() - 10))
-    world = autobuild_store.LocalAutobuildWorld(str(tmp_path), str(tmp_path / "slot.lock"))
+    world = autobuild_store.LocalAutobuildWorld(str(tmp_path), str(tmp_path / "slot.lock"), str(tmp_path) + ".attempt")
     builds = []
     code = autobuild_service.run(AutobuildDeps(world, builder(lambda: builds.append(1) or 0)), 0.5)
     assert code == 0 and builds == [1]

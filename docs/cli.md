@@ -77,7 +77,8 @@ List facts whose source file changed, went missing or moved since the fact was e
 
 Wait until the data has been quiet, rebuild once, and repeat while it keeps changing.
 
-- `--install`: Install the macOS launch agent that runs this when the data changes.
+- `--if-changed`: Do nothing unless the data changed since the last rebuild (for a scheduler that polls).
+- `--install`: Run this from the system's scheduler when the data changes (launchd, systemd or Task Scheduler).
 - `--quiet-seconds QUIET_SECONDS`: How long the data must go unchanged first.
 
 ### `build`

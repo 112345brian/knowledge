@@ -1,5 +1,5 @@
 """Composition root for the background rebuild (tach layer `composition`): binds `autobuild_service` to the data folder and the real rebuild,
-and installs the launch agent that starts it when the data changes."""
+and installs it with the operating system's scheduler."""
 
 __arbor__ = {"ring": "composition"}
 
@@ -10,13 +10,12 @@ from knowledge.autobuild import autobuild_service
 from knowledge.autobuild import autobuild_store
 from knowledge.base import locks
 from knowledge.base import script_runner
-from knowledge.autobuild.autobuild_rules import LAUNCH_AGENT_LABEL, launch_agent
+from knowledge.autobuild.autobuild_rules import AutobuildJob
 from knowledge.autobuild.autobuild_service import AutobuildDeps
 from knowledge.base.script_runner_port import ScriptSettings
 from knowledge.app.wiring import bind_all
 
 API = ("run",)
-LOG_PATH = os.path.expanduser("~/Library/Logs/knowledge-autobuild.log")
 
 
 class ScriptBuild:
@@ -32,22 +31,17 @@ class ScriptBuild:
 
 def compose(locations, scripts):
     """The autobuild for `locations`, rebuilding through `scripts` (the script-backed commands)."""
-    slot = locks.lock_path(os.path.join(locations.db_dir, "autobuild-waiting"))
-    world = autobuild_store.LocalAutobuildWorld(locations.private_data_dir, slot)
+    stem = os.path.join(locations.db_dir, "autobuild")
+    world = autobuild_store.LocalAutobuildWorld(locations.private_data_dir, locks.lock_path(stem + "-waiting"),
+                                                locks.lock_path(stem + "-last-attempt"))
     return bind_all(autobuild_service, AutobuildDeps(world, ScriptBuild(scripts)), API)
 
 
-def plist_path():
-    """Where the launch agent's job file goes: this user's LaunchAgents folder."""
-    return os.path.expanduser(f"~/Library/LaunchAgents/{LAUNCH_AGENT_LABEL}.plist")
-
-
-def install(locations):
-    """Install (or refresh) the launch agent that runs `know autobuild` when the data folder changes.
-    Returns (plist path, launchctl's exit code)."""
+def install(locations, scheduler=None):
+    """Install (or refresh) the background rebuild with this system's scheduler. Returns (the file written, 0 or the
+    exit code of the command that failed)."""
     if locations.config_file is None:
-        raise ValueError("these locations were not read from a config file, so the agent could not find them again")
-    job = launch_agent(LAUNCH_AGENT_LABEL, [sys.executable, "-m", "knowledge", "autobuild"], [locations.private_data_dir],
-                       LOG_PATH, script_runner.child_environment(ScriptSettings(locations.config_file), base={}))
-    path = plist_path()
-    return path, autobuild_store.install_launch_agent(job, path)
+        raise ValueError("these locations were not read from a config file, so the job could not find them again")
+    job = AutobuildJob(sys.executable, locations.private_data_dir,
+                       script_runner.child_environment(ScriptSettings(locations.config_file), base={}))
+    return (scheduler or autobuild_store.system_scheduler()).install(job)

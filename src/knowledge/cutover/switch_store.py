@@ -128,7 +128,7 @@ class SwitchFiles:
 
     def _write(self, path, record):
         partial = path + ".partial"
-        with open(partial, "w", encoding="utf-8") as f:
+        with open(partial, "w", encoding="utf-8", newline="\n") as f:
             json.dump(dict(record), f, indent=2)
             f.write("\n")
         locks.replace_file(partial, path)

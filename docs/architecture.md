@@ -204,6 +204,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `clock` | infrastructure | infrastructure | The system's clocks: where `Clock` (clock_port) is implemented. |
 | `codepaths` | infrastructure | infrastructure | Where the program's own files are. |
 | `compare_store` | infrastructure | infrastructure | What two databases hold that should be the same: the curated data, by natural key, ids and build times aside. |
+| `console` | infrastructure | infrastructure | Adapter for this process's console streams. |
 | `curation_store` | infrastructure | infrastructure | SQLite adapter of the curation ports over the database that is the source of truth. |
 | `docs_store` | infrastructure | infrastructure | Adapter for `DocsFiles`: reads and writes the repository's own docs and sources under one root directory. |
 | `entities_store` | infrastructure | infrastructure | Entities as first-class rows (#42): the people, organizations, places, projects and substances facts are about. |

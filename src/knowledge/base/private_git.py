@@ -28,7 +28,7 @@ from knowledge.base.private_git_port import PrivateGitError  # noqa: F401  (rais
 
 def _git(repo_dir, *args):
     try:
-        return subprocess.run(["git", "-C", repo_dir, *args], capture_output=True, text=True,
+        return subprocess.run(["git", "-C", repo_dir, *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
                               env={**os.environ, "LC_ALL": "C"})
     except FileNotFoundError as e:
         raise PrivateGitError("git is not installed or not on PATH") from e

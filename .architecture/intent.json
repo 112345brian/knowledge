@@ -806,6 +806,11 @@
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
+   "path": "src/knowledge/base/console.py",
+   "layer": "adapters",
+   "basis": "tach.toml layer 'infrastructure'"
+  },
+  {
    "path": "src/knowledge/build/local_plugins.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"

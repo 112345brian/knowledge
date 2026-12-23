@@ -11,7 +11,7 @@ __arbor__ = {"ring": "application"}
 
 from dataclasses import dataclass
 from knowledge.autobuild.autobuild_port import AutobuildWorld, Builder
-from knowledge.autobuild.autobuild_rules import changed_since, seconds_until_quiet
+from knowledge.autobuild.autobuild_rules import changed_since, needs_rebuild, seconds_until_quiet
 
 
 @dataclass(frozen=True)
@@ -21,10 +21,13 @@ class AutobuildDeps:
     builder: Builder
 
 
-def run(deps, quiet_seconds, emit=lambda line: None):
+def run(deps, quiet_seconds, emit=lambda line: None, only_if_changed=False):
     """Wait for quiet, rebuild, repeat while the data keeps changing. Returns the last rebuild's exit code (0 when
-    another autobuild is already waiting and this one did nothing)."""
+    another autobuild is already waiting and this one did nothing). With `only_if_changed` (a scheduler that polls
+    instead of watching), do nothing unless the data changed since the last rebuild started."""
     world = deps.world
+    if only_if_changed and not needs_rebuild(world.newest_change(), world.last_attempt()):
+        return 0
     code = 0
     while True:
         last_started = None
@@ -39,6 +42,7 @@ def run(deps, quiet_seconds, emit=lambda line: None):
                     world.sleep(wait)
                     continue
                 last_started = world.now()
+                world.record_attempt(last_started)
                 emit("rebuilding")
                 code = deps.builder.build()
                 emit(f"rebuild finished with exit code {code}")

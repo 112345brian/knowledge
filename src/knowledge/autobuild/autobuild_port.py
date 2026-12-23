@@ -3,7 +3,9 @@ slot only one waiting autobuild may hold. `autobuild_store` implements it."""
 
 __arbor__ = {"ring": "domain_services"}
 
-from typing import ContextManager, Optional, Protocol
+from typing import ContextManager, Optional, Protocol, Tuple
+
+from knowledge.autobuild.autobuild_rules import AutobuildJob
 
 
 class AutobuildWorld(Protocol):
@@ -20,6 +22,20 @@ class AutobuildWorld(Protocol):
 
     def waiting_slot(self) -> ContextManager[bool]:
         """Hold the one waiting slot: yields True if this process holds it, False if another one does."""
+
+    def last_attempt(self) -> Optional[float]:
+        """When the last rebuild started (seconds, the same clock), or None when that is not known."""
+
+    def record_attempt(self, started: float) -> None:
+        """Remember that a rebuild started at `started`."""
+
+
+class AutobuildScheduler(Protocol):
+    """Installs the background rebuild with the operating system's own scheduler; `autobuild_store` has one for
+    launchd (macOS), systemd (Linux) and Task Scheduler (Windows)."""
+
+    def install(self, job: AutobuildJob) -> Tuple[str, int]:
+        """Write and (re)load `job`. Returns (the file written, 0 or the exit code of the command that failed)."""
 
 
 class Builder(Protocol):

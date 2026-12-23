@@ -49,7 +49,7 @@ def _default_run(args):
     """Run `xattr` and return stdout text, or None on any failure."""
     try:
         # errors="replace": `xattr -p` prints some values as raw bytes; a decode error must not lose the other attribute
-        proc = subprocess.run(args, capture_output=True, text=True, errors="replace", timeout=_TIMEOUT)
+        proc = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=_TIMEOUT)
     except (OSError, subprocess.SubprocessError, ValueError):
         return None
     return proc.stdout if proc.returncode == 0 else None
