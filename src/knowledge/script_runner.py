@@ -31,5 +31,6 @@ def child_environment(settings=None, base=None):
 
 def run_module(module, args=(), settings=None):
     """Run `python -m module` with this interpreter, where the package is installed, configured with `settings`, and
-    return its exit code."""
-    return subprocess.call([sys.executable, "-m", module, *args], env=child_environment(settings))
+    return its exit code. `-P` keeps the current folder off the import path, so a stray `knowledge.py` there is not
+    what runs."""
+    return subprocess.call([sys.executable, "-P", "-m", module, *args], env=child_environment(settings))

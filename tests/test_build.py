@@ -670,3 +670,11 @@ def test_application_id_of_anything_that_is_not_a_marked_database_is_zero(tmp_pa
         f.seek(100)
         f.write(b"\xff" * 200)
     assert local_buildfiles.application_id(str(marked)) == migration_rules.LIVE_APPLICATION_ID
+
+
+def test_a_child_does_not_import_a_stray_package_from_the_current_folder(tmp_path, monkeypatch):
+    """`know build` run from a folder holding a `knowledge.py` (an old checkout) still starts the installed one."""
+    from knowledge import script_runner
+    (tmp_path / "knowledge.py").write_text("raise SystemExit(7)\n")
+    monkeypatch.chdir(tmp_path)
+    assert script_runner.run_module("knowledge", ["--help"]) == 0

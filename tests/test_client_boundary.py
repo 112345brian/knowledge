@@ -43,7 +43,7 @@ def client_imports(path, stems):
         elif isinstance(node, ast.Call):
             fn = ast.unparse(node.func)
             if fn in ("importlib.import_module", "import_module", "__import__") and node.args                     and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
-                name = node.args[0].value
+                name = node.args[0].value.removeprefix("knowledge.")   # a string, so codebase.parse left it
                 if name.split(".")[0] == "client" or name in stems:
                     found.append((node.lineno, f"{fn}({name!r})"))
     return found
@@ -74,9 +74,11 @@ def test_the_scan_catches_each_form_of_client_import(tmp_path):
         "    from knowledge.client.artist_rules import x\n"
         "    import importlib\n"
         "    importlib.import_module('client.concerts')\n"
-        "    __import__('seed_claims')\n")
+        "    __import__('seed_claims')\n"
+        "    importlib.import_module('knowledge.client.concerts')\n"
+        "    importlib.import_module('knowledge.music_records')\n")
     got = client_imports(str(f), {"music_records", "seed_claims"})
-    assert [line for line, _ in got] == [1, 2, 3, 5, 7, 8]
+    assert [line for line, _ in got] == [1, 2, 3, 5, 7, 8, 9, 10]
 
 
 def test_the_core_build_contract_names_no_client_source():
