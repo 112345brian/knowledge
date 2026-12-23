@@ -42,7 +42,8 @@ import subjects
 
 class Container:
     # what a command meets when the database it reads is damaged or absent; the CLI answers it without a traceback
-    UNREADABLE_DATABASE = snapshot_store.UNREADABLE_DATABASE
+    DATABASE_ERROR = snapshot_store.DATABASE_ERROR
+    database_unreadable = staticmethod(snapshot_store.database_unreadable)
 
     def __init__(self, locations=None, clock=None):
         self._locations = locations

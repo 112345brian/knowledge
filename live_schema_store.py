@@ -100,13 +100,18 @@ def trigger_statements(con: sqlite3.Connection) -> List[str]:
 @contextlib.contextmanager
 def writing_as(con: sqlite3.Connection, via: str, session_id: Optional[str] = None):
     """Name the writer inside a transaction the caller has already begun, and forget them before it is committed (by
-    the caller, after this block). Commits nothing itself. A database without the live tables audits nothing."""
+    the caller). Yields `forget()`: a caller that commits inside the block calls it first; otherwise it happens on the
+    way out. Commits nothing itself. A database without the live tables audits nothing."""
     if not con.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'audit_context'").fetchone():
-        yield
+        yield lambda: None
         return
     con.execute("INSERT OR REPLACE INTO audit_context (id, via, session_id) VALUES (1, ?, ?)", (via, session_id))
-    yield
-    con.execute("DELETE FROM audit_context")
+
+    def forget():
+        if con.in_transaction:          # after a commit the context is already gone
+            con.execute("DELETE FROM audit_context")
+    yield forget
+    forget()
 
 
 def set_context(con: sqlite3.Connection, via: str, session_id: Optional[str] = None, at: Optional[str] = None) -> None:

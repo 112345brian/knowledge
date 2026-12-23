@@ -93,7 +93,9 @@ def main(argv=None):
     except build_rules.LiveDatabaseError as e:       # every command that writes or decides can meet it
         print(f"error: {e}", file=sys.stderr)
         return 1
-    except container.Container.UNREADABLE_DATABASE as e:               # a damaged or absent database, met by a command that reads it
+    except container.Container.DATABASE_ERROR as e:               # a damaged or absent database, met by a command that reads it
+        if not container.Container.database_unreadable(e):
+            raise
         print(f"error: the database cannot be read ({e}). Rebuild it (`knowledge.py build`); if it is the source of "
               "truth that refuses and says how to restore it", file=sys.stderr)
         return 1

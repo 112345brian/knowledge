@@ -22,7 +22,13 @@ from snapshot_rules import SnapshotError
 
 
 # what a command meets when the database it reads is damaged or absent; the CLI answers it without a traceback
-UNREADABLE_DATABASE = sqlite3.DatabaseError
+DATABASE_ERROR = sqlite3.DatabaseError
+_UNREADABLE = {sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_CANTOPEN, sqlite3.SQLITE_NOTADB}
+
+
+def database_unreadable(error):
+    """Whether the file itself cannot be read; a lock, a constraint or a bad statement is not that."""
+    return (getattr(error, "sqlite_errorcode", None) or 0) & 0xFF in _UNREADABLE
 
 def _problems(con: sqlite3.Connection) -> List[str]:
     return [r[0] for r in con.execute("PRAGMA integrity_check") if r[0] != "ok"]

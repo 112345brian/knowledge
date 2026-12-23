@@ -16,17 +16,18 @@ from build_repositories_port import AliasRejected
 from curation_port import CurationError
 
 class _UnitOfWork:
-    def __init__(self, con):
-        self._con = con
+    def __init__(self, con, forget):
+        self._con, self._forget = con, forget
 
     def commit(self):
+        self._forget()                  # before the commit: nothing may fail once the change is saved
         self._con.execute("COMMIT")
 
 
 class _Session:
-    def __init__(self, con):
+    def __init__(self, con, forget):
         self._con = con
-        self.unit_of_work = _UnitOfWork(con)
+        self.unit_of_work = _UnitOfWork(con, forget)
 
     def entities(self):
         return entity_repository_store.read_entities(self._con)
@@ -85,8 +86,8 @@ class SqliteCurationStore:
                 con.execute("BEGIN IMMEDIATE")          # closing without COMMIT undoes everything
                 if con.execute("PRAGMA application_id").fetchone()[0] != build_rules.LIVE_APPLICATION_ID:
                     raise CurationError("this database is built from files; change the files instead")
-                with live_schema_store.writing_as(con, "curation"):
-                    yield _Session(con)
+                with live_schema_store.writing_as(con, "curation") as forget:
+                    yield _Session(con, forget)
             finally:
                 con.close()
         except (sqlite3.Error, AliasRejected) as e:
