@@ -10,7 +10,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import mcp_port  # noqa: E402
+import sources_port  # noqa: E402
 import modes  # noqa: E402
 import new_fact  # noqa: E402
 import quote_check_rules as q  # noqa: E402
@@ -101,7 +101,7 @@ def test_a_verified_quote_asks_for_auto_approval_and_names_the_source():
 
 @pytest.mark.parametrize("pages,change", [
     (Pages("another page entirely"), {}),
-    (Pages(error=mcp_port.SourceUnreadable("HTTP 403")), {}),
+    (Pages(error=sources_port.SourceUnreadable("HTTP 403")), {}),
     (Pages(error=RuntimeError("boom")), {}),
 ])
 def test_a_failed_check_stores_the_fact_pending_and_says_why(pages, change):
@@ -214,11 +214,11 @@ def test_the_adapter_returns_readable_text():
     (pages(error=OSError("no route")), URL), (pages(error=TimeoutError()), URL), (pages(error=ValueError("bad")), URL),
 ])
 def test_a_page_that_cannot_be_read_safely_is_unreadable(p, url):
-    with pytest.raises(mcp_port.SourceUnreadable):
+    with pytest.raises(sources_port.SourceUnreadable):
         p.read(url)
 
 
 def test_a_redirect_is_held_to_the_same_rules():
     handler = source_page_store.CheckedRedirects(lambda host: ["10.0.0.1"])
-    with pytest.raises(mcp_port.SourceUnreadable):
+    with pytest.raises(sources_port.SourceUnreadable):
         handler.redirect_request(None, None, 302, "Found", {}, "https://internal.example/")

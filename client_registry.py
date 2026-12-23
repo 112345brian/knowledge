@@ -17,7 +17,29 @@ __arbor__ = {"ring": "domain_services"}
 from dataclasses import dataclass
 from typing import Dict, Iterable, List, Mapping, Optional, Protocol, Sequence, Tuple
 
-from refresh_rules import TableSpec
+
+
+@dataclass(frozen=True)
+class TableSpec:
+    """One imported table. `key` is its natural key (empty: the whole row is its identity), `refs` the columns that
+    hold another imported table's id, `fold` the key columns compared without regard to case."""
+    table: str
+    policy: str                                    # 'insert' | 'upsert' | 'mirror'
+    key: Tuple[str, ...] = ()
+    refs: Tuple[Tuple[str, str], ...] = ()
+    scope: Optional[str] = None
+    fold: Tuple[str, ...] = ()
+    aliases: Optional[str] = None                  # "table.alias_column.id_column" naming other keys of a row
+    unique: Tuple[str, ...] = ()                   # columns whose values only one row of the table may hold
+    moves: Tuple[str, ...] = ()                    # which input a row came from: not part of what the row is
+
+    def __post_init__(self):
+        if self.policy not in ("insert", "upsert", "mirror"):
+            raise ValueError(f"{self.table}: unknown policy {self.policy!r}")
+
+    @property
+    def self_refs(self) -> Tuple[str, ...]:
+        return tuple(column for column, parent in self.refs if parent == self.table)
 
 
 @dataclass(frozen=True)

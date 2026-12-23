@@ -41,7 +41,7 @@ import sys
 
 import typer
 
-import build_rules
+import migration_rules
 from fact_reads_port import FactQueryError
 
 import container
@@ -91,7 +91,7 @@ def main(argv=None):
         app(args=argv, prog_name="knowledge.py", windows_expand_args=False)
     except SystemExit as e:
         return e.code if isinstance(e.code, int) else (0 if e.code is None else 1)
-    except build_rules.LiveDatabaseError as e:       # every command that writes or decides can meet it
+    except migration_rules.LiveDatabaseError as e:       # every command that writes or decides can meet it
         print(f"error: {e}", file=sys.stderr)
         return 1
     except (container.Container.DATABASE_ERROR, FactQueryError) as e:               # a damaged or absent database, met by a command that reads it

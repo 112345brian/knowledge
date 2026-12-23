@@ -11,6 +11,7 @@ import sqlite3
 from contextlib import closing
 
 import build_rules
+import migration_rules
 import live_schema_store
 import locks
 from private_git_port import PrivateGit, PrivateGitError
@@ -44,7 +45,7 @@ class SwitchFiles:
             raise SwitchError(f"{pending[0]} exists: a write to the database was cut off or is still running")
         markers = self._locations.live_markers
         written = tuple(m for m in markers if os.path.exists(m) and not self._record(m).get("pending"))
-        return SwitchState(self._files.application_id(db) == build_rules.LIVE_APPLICATION_ID, written,
+        return SwitchState(self._files.application_id(db) == migration_rules.LIVE_APPLICATION_ID, written,
                            tuple(m for m in markers if m not in written))
 
     def _record(self, path):
@@ -84,7 +85,7 @@ class SwitchFiles:
     def prepare(self, path):
         """Live tables, triggers and the mark; then integrity and reference checks."""
         try:
-            live_schema_store.make_live(path, build_rules.LIVE_APPLICATION_ID)
+            live_schema_store.make_live(path, migration_rules.LIVE_APPLICATION_ID)
             with closing(sqlite3.connect(path)) as con:
                 problems = [r[0] for r in con.execute("PRAGMA integrity_check") if r[0] != "ok"]
                 if problems or con.execute("PRAGMA foreign_key_check").fetchone():

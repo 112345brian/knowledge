@@ -19,6 +19,7 @@ from contextlib import closing
 
 import add_fact_store
 import build_rules
+import migration_rules
 import compare_store
 import entities_store
 import entity_repository_store
@@ -61,7 +62,7 @@ class SwitchBackFiles:
             yield
 
     def _marked(self):
-        return self._files.application_id(self._locations.db_path) == build_rules.LIVE_APPLICATION_ID
+        return self._files.application_id(self._locations.db_path) == migration_rules.LIVE_APPLICATION_ID
 
     def interrupted(self):
         """The database is already a build, and only the marker beside it says otherwise."""

@@ -11,7 +11,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import audit_rules  # noqa: E402
-import build_rules  # noqa: E402
+import migration_rules
 from pipeline_world import build_world  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -96,7 +96,7 @@ def test_a_dry_run_reports_and_changes_nothing(built):
 def test_the_switch_installs_the_live_tables_marks_the_database_and_keeps_both_copies(built):
     before, head = built.digest(), git(built.data, "rev-parse", "HEAD")
     built.ok("db", "switch")
-    assert built.rows("PRAGMA application_id") == [(build_rules.LIVE_APPLICATION_ID,)]
+    assert built.rows("PRAGMA application_id") == [(migration_rules.LIVE_APPLICATION_ID,)]
     triggers = {r[0] for r in built.rows("SELECT name FROM sqlite_master WHERE type = 'trigger'")}
     present = {r[0] for r in built.rows("SELECT name FROM sqlite_master WHERE type = 'table'")}
     assert set(audit_rules.trigger_names([t for t in audit_rules.AUDITED_TABLES if t in present])) <= triggers
@@ -246,7 +246,7 @@ def test_a_switch_that_died_around_publishing_is_loud_or_live_and_a_rerun_finish
     for path in switched.markers:
         with open(path, encoding="utf-8") as f:
             assert "pending" not in json.load(f)
-    assert switched.rows("PRAGMA application_id") == [(build_rules.LIVE_APPLICATION_ID,)]
+    assert switched.rows("PRAGMA application_id") == [(migration_rules.LIVE_APPLICATION_ID,)]
 
 
 @pytest.mark.parametrize("args", [("subjects",), ("facts",), ("search", "claim"), ("show", "1"), ("history", "1"),

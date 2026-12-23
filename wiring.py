@@ -48,7 +48,8 @@ from facts_file_port import FactsFile
 from ids_port import Ids
 from inputs_port import Inputs
 from locations import Locations
-from mcp_port import FactCapture, FactLookup, Session, SourcePages
+from mcp_port import FactCapture, FactLookup, Session
+from sources_port import SourcePages
 from memory_files_port import MemoryFiles
 from normal_db_port import LeakScan, NormalSink, NormalSource
 from private_git_port import PrivateGit

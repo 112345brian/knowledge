@@ -7,7 +7,7 @@ __arbor__ = {"ring": "composition"}
 import contextlib
 from dataclasses import replace
 
-import build_rules
+import migration_rules
 import entity_repository_store
 import entity_rules
 import local_buildfiles
@@ -18,13 +18,13 @@ import privacy_store
 
 def is_live(locations, files=local_buildfiles):
     """Whether the database holds the truth. Asked on each use, so a long-running server follows the mark. Raises
-    LiveDatabaseError when it should and is missing or damaged (`build_rules.database_is_the_truth`)."""
+    LiveDatabaseError when it should and is missing or damaged (`migration_rules.database_is_the_truth`)."""
     try:
         application_id = files.application_id(locations.db_path)
     except OSError:
         application_id = None
     marked = [m for m in locations.live_markers if files.exists(m)]
-    return build_rules.database_is_the_truth(application_id, marked, locations.db_path)
+    return migration_rules.database_is_the_truth(application_id, marked, locations.db_path)
 
 
 def switch_lock_path(locations):

@@ -8,7 +8,7 @@ import sqlite3
 from contextlib import closing, nullcontext
 
 import add_fact_store
-import build_rules
+import migration_rules
 import fact_save
 import live_schema_store
 import migrate_memory_store
@@ -319,7 +319,7 @@ class SqliteFactRepository:
 
     def _add(self, con, rules, records, reject):
         con.execute("BEGIN IMMEDIATE")           # closing without COMMIT undoes everything
-        if con.execute("PRAGMA application_id").fetchone()[0] != build_rules.LIVE_APPLICATION_ID:
+        if con.execute("PRAGMA application_id").fetchone()[0] != migration_rules.LIVE_APPLICATION_ID:
             return Added(False, errors=["this database is built from files; change the fact there"])
         first = records[0] if records else {}
         with live_schema_store.writing_as(con, first.get("captured_via") or "add-fact", first.get("session_id")):
@@ -403,7 +403,7 @@ class SqliteFactRepository:
 
     def _save(self, con, rules, source_key, changes, reason, via, session_id, expect, clock):
         con.execute("BEGIN IMMEDIATE")           # closing without COMMIT undoes everything
-        if con.execute("PRAGMA application_id").fetchone()[0] != build_rules.LIVE_APPLICATION_ID:
+        if con.execute("PRAGMA application_id").fetchone()[0] != migration_rules.LIVE_APPLICATION_ID:
             return revisions.RevisionResult(False, ["this database is built from files; change the fact there"])
         result = fact_save.plan(source_key, changes, reason, via, session_id, expect, self._snapshot(con), rules,
                                 clock.now_iso())

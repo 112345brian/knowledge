@@ -1,4 +1,4 @@
-"""Reads the web page a fact cites, so its quote can be checked (`mcp_port.SourcePages`).
+"""Reads the web page a fact cites, so its quote can be checked (`sources_port.SourcePages`).
 
 Infrastructure ring (tach layer `infrastructure`). The link comes from an assistant that reads untrusted pages, so only
 https on a public address is fetched, redirects included, with a size and a time limit. Every way it can go wrong is
@@ -15,7 +15,7 @@ import urllib.request
 
 import modes
 import quote_check_rules
-from mcp_port import SourceUnreadable
+from sources_port import SourceUnreadable
 
 MAX_BYTES = 8_000_000
 SECONDS = 20
@@ -53,7 +53,7 @@ def _open(url, timeout):
 
 
 class SourcePages:
-    """`mcp_port.SourcePages` over https, refused while the mode is `off`."""
+    """`sources_port.SourcePages` over https, refused while the mode is `off`."""
 
     def __init__(self, session, open_url=_open, resolve=_addresses):
         self._session = session

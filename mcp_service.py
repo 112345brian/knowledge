@@ -15,7 +15,8 @@ from dataclasses import dataclass
 import mcp_rules as rules
 import quote_check_rules
 from fact_reads_port import DatabaseNotFound, FactQueryError
-from mcp_port import FactCapture, FactLookup, Session, SourcePages, SourceUnreadable
+from mcp_port import FactCapture, FactLookup, Session
+from sources_port import SourcePages, SourceUnreadable
 
 
 @dataclass(frozen=True)

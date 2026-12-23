@@ -6,7 +6,7 @@ import sqlite3
 
 import pytest
 
-import build_rules
+import migration_rules
 import fact_repository_store as store
 from fact_repository_port import Fetched, History
 import privacy_store
@@ -28,7 +28,7 @@ def database_repository(world, tmp_path):
     built, path = world.build(), str(tmp_path / "live.db")
     file = sqlite3.connect(path)
     built.backup(file)
-    file.execute(f"PRAGMA application_id = {build_rules.LIVE_APPLICATION_ID}")
+    file.execute(f"PRAGMA application_id = {migration_rules.LIVE_APPLICATION_ID}")
     file.commit()
     file.close()
     return store.SqliteFactRepository(path, privacy_store, rules_file(world))

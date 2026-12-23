@@ -21,3 +21,12 @@ class SourceReader(Protocol):
         """Only the relations the origin declares, read afresh (a reader that has no cheaper way re-reads and
         validates everything)."""
         ...
+
+
+class SourceUnreadable(Exception):
+    """The page a fact cites could not be read, so its quote could not be checked."""
+
+
+class SourcePages(Protocol):
+    """The readable text of the page behind a link; raises `SourceUnreadable`."""
+    def read(self, url: str) -> str: ...

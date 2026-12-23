@@ -6,7 +6,7 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import build_rules  # noqa: E402
+import migration_rules
 import compare_store  # noqa: E402
 from test_switch import World, git  # noqa: E402
 
@@ -106,7 +106,7 @@ def test_a_switch_back_that_would_lose_or_expose_something_changes_nothing(built
         con.execute("UPDATE facts SET visibility = 'private' WHERE source_key = ?", (key,))
     r = built.cli("db", "switch-back", "--accept-differences")
     assert r.returncode == 1 and "private fact" in r.stderr, r.stdout + r.stderr
-    assert built.data_files() == files and built.rows("PRAGMA application_id") == [(build_rules.LIVE_APPLICATION_ID,)]
+    assert built.data_files() == files and built.rows("PRAGMA application_id") == [(migration_rules.LIVE_APPLICATION_ID,)]
     assert built.digest() != db and all(map(os.path.exists, built.markers))
 
 

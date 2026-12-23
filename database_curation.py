@@ -7,7 +7,7 @@ __arbor__ = {"ring": "composition"}
 import contextlib
 
 import add_fact_store
-import build_rules
+import migration_rules
 import curation_store
 import database_curation_service
 import entities_store
@@ -68,7 +68,7 @@ def _files_writer(locations):
     """`live_storage.files_writer` for the commands, which answer a refusal by stopping."""
     with live_storage.files_writer(locations) as refused:
         if refused:
-            raise build_rules.LiveDatabaseError(refused)
+            raise migration_rules.LiveDatabaseError(refused)
         yield
 
 

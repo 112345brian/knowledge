@@ -11,6 +11,7 @@ import os
 import shutil
 
 import build_rules
+import migration_rules
 import compare_store
 import live_schema_store
 import locks
@@ -74,13 +75,13 @@ class Shadow:
 
     def start(self, built, started_at):
         """Make the build at `built` the second database and open the log."""
-        live_schema_store.make_live(built, build_rules.LIVE_APPLICATION_ID)
+        live_schema_store.make_live(built, migration_rules.LIVE_APPLICATION_ID)
         os.replace(built, self.db_path)
         self._append({"started_at": started_at})
 
     def prepare(self, built):
         """A comparison build gets what the second database has, so the two can be compared."""
-        live_schema_store.make_live(built, build_rules.LIVE_APPLICATION_ID)
+        live_schema_store.make_live(built, migration_rules.LIVE_APPLICATION_ID)
 
     def differences(self, built):
         """What the second database and `built` do not agree on."""

@@ -14,7 +14,7 @@ import pytest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
 import build  # noqa: E402
-import build_rules  # noqa: E402
+import migration_rules
 import build_service  # noqa: E402
 import building  # noqa: E402
 import local_buildfiles  # noqa: E402
@@ -616,7 +616,7 @@ def test_a_check_build_takes_no_lock(tmp_path):
 
 def mark_migrated(path):
     con = sqlite3.connect(path)
-    con.execute(f"PRAGMA application_id = {build_rules.LIVE_APPLICATION_ID}")
+    con.execute(f"PRAGMA application_id = {migration_rules.LIVE_APPLICATION_ID}")
     con.close()
 
 
@@ -648,7 +648,7 @@ def test_a_database_migrated_while_the_build_ran_is_not_replaced(env, monkeypatc
     with pytest.raises(SystemExit):
         run_main(env)
     con = sqlite3.connect(env.locations.db_path)
-    assert con.execute("PRAGMA application_id").fetchone()[0] == build_rules.LIVE_APPLICATION_ID
+    assert con.execute("PRAGMA application_id").fetchone()[0] == migration_rules.LIVE_APPLICATION_ID
     con.close()
     assert not [n for n in os.listdir(env.locations.db_dir) if ".building-" in n]
 
@@ -672,4 +672,4 @@ def test_application_id_of_anything_that_is_not_a_marked_database_is_zero(tmp_pa
     with open(marked, "r+b") as f:      # damaged past the header: still recognised
         f.seek(100)
         f.write(b"\xff" * 200)
-    assert local_buildfiles.application_id(str(marked)) == build_rules.LIVE_APPLICATION_ID
+    assert local_buildfiles.application_id(str(marked)) == migration_rules.LIVE_APPLICATION_ID

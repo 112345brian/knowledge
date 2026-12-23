@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from typing import Callable, Optional, Sequence, Tuple
 
 import build_rules
+import migration_rules
 from build_files_port import BuildFiles
 from build_port import BuildOutputs, NormalBuild, ProvenanceReader, SessionFactory, StepRegistry, StepResult
 from build_rules import BuildError, NormalBuildError
@@ -166,7 +167,7 @@ def _prune(files, backup_dir, emit) -> Tuple[str, ...]:
 
 def _refuse_to_write_into_the_truth(files, path) -> None:
     """A build writes into `path`: never one that is marked as the source of truth."""
-    if files.application_id(path) == build_rules.LIVE_APPLICATION_ID:
+    if files.application_id(path) == migration_rules.LIVE_APPLICATION_ID:
         raise BuildError("migrated", f"{path} is the source of truth, not a build of the files; nothing was replaced. "
                                      "Change its schema with `knowledge.py db migrate`")
 
@@ -177,8 +178,8 @@ def _refuse_if_migrated(files, locations) -> None:
     live = locations.db_path
     marked = [m for m in locations.live_markers if files.exists(m)]
     try:
-        truth = build_rules.database_is_the_truth(files.application_id(live), marked, live)
-    except build_rules.LiveDatabaseError as e:
+        truth = migration_rules.database_is_the_truth(files.application_id(live), marked, live)
+    except migration_rules.LiveDatabaseError as e:
         raise BuildError("migrated", str(e)) from e
     if truth:
         _refuse_to_write_into_the_truth(files, live)

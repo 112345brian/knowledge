@@ -7,14 +7,14 @@ import sqlite3
 
 import pytest
 
-import build_rules
+import migration_rules
 import refresh_rules
 from refresh_store import SqliteRefreshStore
 from test_refresh import cli, rows, sql, world  # noqa: F401  (world is a fixture)
 
 
 def live(db):
-    sql(db, f"PRAGMA application_id = {build_rules.LIVE_APPLICATION_ID}")
+    sql(db, f"PRAGMA application_id = {migration_rules.LIVE_APPLICATION_ID}")
 
 
 def query(db, statement):

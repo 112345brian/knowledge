@@ -7,7 +7,7 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import build_rules  # noqa: E402
+import migration_rules
 import curation_store  # noqa: E402
 import knowledge  # noqa: E402
 import live_schema_store  # noqa: E402
@@ -51,7 +51,7 @@ def test_a_curation_change_leaves_nothing_to_do_after_its_commit(tmp_path):
     path = str(tmp_path / "k.db")
     con = sqlite3.connect(path)
     live_schema_store.install(con)
-    con.execute(f"PRAGMA application_id = {build_rules.LIVE_APPLICATION_ID}")
+    con.execute(f"PRAGMA application_id = {migration_rules.LIVE_APPLICATION_ID}")
     con.commit()
     con.close()
     statements = []

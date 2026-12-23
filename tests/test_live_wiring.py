@@ -8,7 +8,7 @@ import sys
 
 import pytest
 
-import build_rules
+import migration_rules
 import database_facts
 import database_revision_service
 import paths
@@ -38,7 +38,7 @@ class Env:
         built, file = world.build(), sqlite3.connect(self.db)
         built.backup(file)
         if live:
-            file.execute(f"PRAGMA application_id = {build_rules.LIVE_APPLICATION_ID}")
+            file.execute(f"PRAGMA application_id = {migration_rules.LIVE_APPLICATION_ID}")
         file.commit()
         file.close()
         self.head = self.commit()

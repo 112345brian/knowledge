@@ -7,7 +7,7 @@ import sqlite3
 
 import pytest
 
-import build_rules
+import migration_rules
 import clock
 import db_snapshot
 import migration_rules as rules
@@ -26,7 +26,7 @@ def make_db(path, version=rules.OLDEST_SUPPORTED, marked=True, script="CREATE TA
     con.executescript(script)
     con.execute(f"PRAGMA user_version = {version}")
     if marked:
-        con.execute(f"PRAGMA application_id = {build_rules.LIVE_APPLICATION_ID}")
+        con.execute(f"PRAGMA application_id = {migration_rules.LIVE_APPLICATION_ID}")
     con.commit()
     con.close()
 

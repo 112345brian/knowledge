@@ -7,7 +7,7 @@ __arbor__ = {"ring": "infrastructure"}
 import contextlib
 import sqlite3
 
-import build_rules
+import migration_rules
 import live_schema_store
 import entity_repository_store
 import privacy_store
@@ -84,7 +84,7 @@ class SqliteCurationStore:
             try:
                 con.execute("PRAGMA foreign_keys = ON")
                 con.execute("BEGIN IMMEDIATE")          # closing without COMMIT undoes everything
-                if con.execute("PRAGMA application_id").fetchone()[0] != build_rules.LIVE_APPLICATION_ID:
+                if con.execute("PRAGMA application_id").fetchone()[0] != migration_rules.LIVE_APPLICATION_ID:
                     raise CurationError("this database is built from files; change the files instead")
                 with live_schema_store.writing_as(con, "curation") as forget:
                     yield _Session(con, forget)

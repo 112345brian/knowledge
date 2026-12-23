@@ -11,6 +11,7 @@ import pytest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
 import build_rules  # noqa: E402
+import migration_rules
 import build_rules  # noqa: E402
 import build_service  # noqa: E402
 import building  # noqa: E402
@@ -246,7 +247,7 @@ def test_normal_failure_after_publication_keeps_the_new_db_and_discards_the_norm
 
 def test_a_migrated_database_is_refused_before_anything_is_built(monkeypatch):
     files = FakeFiles({"/db/knowledge.db": b"the source of truth"})
-    monkeypatch.setattr(files, "marks", {"/db/knowledge.db": build_rules.LIVE_APPLICATION_ID}, raising=False)
+    monkeypatch.setattr(files, "marks", {"/db/knowledge.db": migration_rules.LIVE_APPLICATION_ID}, raising=False)
     deps, files, calls = make(files)
     with pytest.raises(BuildError) as ei:
         build_service.rebuild(deps)
@@ -256,7 +257,7 @@ def test_a_migrated_database_is_refused_before_anything_is_built(monkeypatch):
 
 def test_building_straight_onto_a_migrated_database_is_refused_and_leaves_it(monkeypatch):
     files = FakeFiles({"/db/x": b"the source of truth"})
-    monkeypatch.setattr(files, "marks", {"/db/x": build_rules.LIVE_APPLICATION_ID}, raising=False)
+    monkeypatch.setattr(files, "marks", {"/db/x": migration_rules.LIVE_APPLICATION_ID}, raising=False)
     deps, files, calls = make(files)
     with pytest.raises(BuildError) as ei:
         build_service.build_database(deps, "/db/x")

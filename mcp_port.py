@@ -16,15 +16,6 @@ class Session(Protocol):
     def session_id(self) -> str: ...
 
 
-class SourceUnreadable(Exception):
-    """The page a fact cites could not be read, so its quote could not be checked."""
-
-
-class SourcePages(Protocol):
-    """The readable text of the page behind a link; raises `SourceUnreadable`."""
-    def read(self, url: str) -> str: ...
-
-
 class FactLookup(Protocol):
     def search_facts(self, terms, **filters) -> List[dict]: ...
     def list_subjects(self, include_pending=False) -> List[dict]: ...

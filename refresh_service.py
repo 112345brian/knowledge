@@ -14,7 +14,8 @@ from typing import Dict, Sequence, Tuple
 import refresh_rules as rules
 import snapshot_service
 from build_port import BuildOutputs
-from build_rules import LIVE_APPLICATION_ID, NormalBuildError
+from build_rules import NormalBuildError
+from migration_rules import LIVE_APPLICATION_ID
 from clock_port import Clock
 from privacy_rules_port import Rules
 from refresh_port import RefreshSession, RefreshStore, ScratchBuild

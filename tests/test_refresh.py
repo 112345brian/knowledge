@@ -8,7 +8,7 @@ import sys
 
 import pytest
 
-import build_rules
+import migration_rules
 from pipeline_world import build_world
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -56,7 +56,7 @@ def test_a_database_built_from_files_is_refused(world):
 
 def test_unchanged_inputs_change_nothing_and_curated_edits_survive(world):
     env, db, _ = world
-    sql(db, f"PRAGMA application_id = {build_rules.LIVE_APPLICATION_ID}",
+    sql(db, f"PRAGMA application_id = {migration_rules.LIVE_APPLICATION_ID}",
         "UPDATE facts SET statement = 'edited in the database' WHERE id = 1")
     before = {t: rows(db, t) for t in CURATED + ("sources", "measurements", "scrobbles", "subjects", "artists")}
     out = cli(env, "db", "refresh")
@@ -66,7 +66,7 @@ def test_unchanged_inputs_change_nothing_and_curated_edits_survive(world):
 
 def test_a_changed_input_is_merged_and_lost_links_are_derived_again(world):
     env, db, root = world
-    sql(db, f"PRAGMA application_id = {build_rules.LIVE_APPLICATION_ID}",
+    sql(db, f"PRAGMA application_id = {migration_rules.LIVE_APPLICATION_ID}",
         "UPDATE sources SET status = 'retracted', status_date = '2026-01-01' WHERE citekey = (SELECT MIN(citekey) FROM sources)",
         "DELETE FROM fact_measurements")
     concerts = next(os.path.join(d, f) for d, _, files in os.walk(root) for f in files
@@ -84,7 +84,7 @@ def test_a_changed_input_is_merged_and_lost_links_are_derived_again(world):
 
 def test_a_refused_merge_leaves_the_database_as_it_was(world):
     env, db, root = world
-    sql(db, f"PRAGMA application_id = {build_rules.LIVE_APPLICATION_ID}",
+    sql(db, f"PRAGMA application_id = {migration_rules.LIVE_APPLICATION_ID}",
         "INSERT INTO measurements (subject_id, metric_id, value, measured_at, source_id, trust_level)"
         " SELECT subject_id, metric_id, n.value, measured_at, source_id, trust_level FROM measurements,"
         " (WITH RECURSIVE c(value) AS (SELECT 1000 UNION ALL SELECT value + 1 FROM c WHERE value < 1200) SELECT value FROM c) n"

@@ -10,7 +10,7 @@ import pathlib
 import sqlite3
 
 import add_fact_store
-import build_rules
+import migration_rules
 import build_info_store
 import entities_store
 import fixity_store
@@ -52,7 +52,7 @@ def subject_context(db_path, data_path):
         return None
     try:
         rows = con.execute("SELECT s.name, p.name FROM subjects s LEFT JOIN subjects p ON p.id = s.parent_id").fetchall()
-        live = con.execute("PRAGMA application_id").fetchone()[0] == build_rules.LIVE_APPLICATION_ID
+        live = con.execute("PRAGMA application_id").fetchone()[0] == migration_rules.LIVE_APPLICATION_ID
     except sqlite3.Error:
         return None
     finally:

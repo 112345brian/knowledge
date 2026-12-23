@@ -8,7 +8,8 @@ from add_fact_port import AddFact
 from client_registry import ClientSources
 from datafiles_port import DataFiles
 from fact_reads_port import FactReads
-from mcp_port import FactCapture, FactLookup, Session, SourcePages
+from mcp_port import FactCapture, FactLookup, Session
+from sources_port import SourcePages
 from fact_ingest_port import Identity
 from inputs_port import Inputs
 from script_runner_port import ScriptRunner
