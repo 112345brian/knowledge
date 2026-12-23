@@ -35,7 +35,7 @@ def database_is_the_truth(application_id, marked_outside, db_path) -> bool:
     raise LiveDatabaseError(
         f"{db_path} is the source of truth ({marked_outside[0]} says so) but it is missing, damaged or not that "
         "database. Nothing was written, and the files are not used in its place. If a switch was interrupted, run "
-        "`knowledge.py db switch` again. Otherwise move any file at that path aside, together with its `-journal`, "
+        "`knowledge.py db switch` again; if a switch-back was, run `knowledge.py db switch-back` again. Otherwise move any file at that path aside, together with its `-journal`, "
         "`-wal` and `-shm` files (a leftover one would be replayed onto the restored copy), "
         "then put it back from the newest copy in the `snapshots` folder beside it: `knowledge.py db restore --from "
         "COPY --into " + str(db_path) + "`.")

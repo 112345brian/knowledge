@@ -60,6 +60,8 @@ def _switch(deps, result):
         if not state.absent:
             raise SwitchError("the database is already the source of truth")
         return _finish_earlier(deps, state, result)
+    if store.comparing() and not result.dry_run:
+        raise SwitchError("a side-by-side period is running; end it first (`knowledge.py db compare-stop`)")
     if state.present:
         raise SwitchError(f"{state.present[0]} says the database was already switched, but it is missing, damaged or "
                           "not that database. Restore it from a snapshot instead of switching again")

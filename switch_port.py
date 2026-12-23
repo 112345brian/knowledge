@@ -26,6 +26,9 @@ class SwitchStore(Protocol):
     def state(self) -> SwitchState:
         """The marks as they are now."""
 
+    def comparing(self) -> bool:
+        """Whether a side-by-side period is running."""
+
     def committed_data(self) -> str:
         """The commit the data directory is at; SwitchError unless it is in git with nothing uncommitted."""
 

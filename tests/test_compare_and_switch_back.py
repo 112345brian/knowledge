@@ -125,3 +125,60 @@ def test_there_is_nothing_to_go_back_from_or_compare_against_in_the_wrong_mode(b
     built.ok("db", "switch")
     r = built.cli("db", "compare-start")
     assert r.returncode == 1 and "already the source of truth" in r.stderr
+
+
+def test_renaming_the_subject_of_entries_without_a_key_keeps_their_keys(built):
+    built.ok("db", "switch")
+    before = built.rows("SELECT f.source_key FROM facts f JOIN subjects s ON s.id = f.subject_id WHERE s.name = 'legacy'")
+    assert before and before[0][0].startswith("legacy-")
+    built.ok("subject", "rename", "legacy", "older-things")
+    built.ok("db", "switch-back")
+    built.ok(script="build.py")
+    assert built.rows("SELECT f.source_key FROM facts f JOIN subjects s ON s.id = f.subject_id "
+                      "WHERE s.name = 'older-things'") == before
+
+
+@pytest.mark.parametrize("sql", ["DELETE FROM facts WHERE source_key = ?",
+                                 "UPDATE facts SET source_key = 'another' WHERE source_key = ?"])
+def test_a_private_fact_that_is_gone_or_has_another_key_counts_as_exposed(built, tmp_path, sql):
+    key = built.rows("SELECT source_key FROM facts WHERE visibility = 'private' LIMIT 1")[0][0]
+    other = str(tmp_path / "other.db")
+    with sqlite3.connect(built.db) as source, sqlite3.connect(other) as copy:
+        source.backup(copy)
+    with sqlite3.connect(other) as con:
+        con.execute(sql, (key,))
+    assert compare_store.exposed(built.db, other) == [key]
+
+
+@pytest.mark.parametrize("replaced", [False, True])
+def test_a_switch_back_that_died_part_way_names_itself_and_finishes(built, replaced):
+    built.ok("db", "switch")
+    os.remove(built.markers[0])
+    git(built.data, "commit", "-qam", "switch back: the data marker is gone")
+    if replaced:                                        # the database is a build again, its marker still there
+        with sqlite3.connect(built.db) as con:
+            con.execute("PRAGMA application_id = 0")
+        with open(built.markers[1], "w") as f:
+            f.write('{"returning": true}')
+        r = built.cli("retract", "p-1", "--reason", "r")
+        assert r.returncode == 1 and "db switch-back" in r.stderr, r.stderr
+    built.ok("db", "switch-back")
+    assert built.rows("PRAGMA application_id") == [(0,)] and not any(map(os.path.exists, built.markers))
+
+
+def test_a_write_the_files_refused_is_not_repeated_on_the_second_database(built):
+    built.ok("db", "compare-start")
+    with open(os.path.join(built.data, "stray.txt"), "w") as f:
+        f.write("x")
+    assert built.cli("entity", "add", "Example Widget Works", "--type", "organization").returncode != 0
+    assert built.cli("privacy", "add-keyword", "widget").returncode != 0
+    assert "0 write(s), 0 failure(s), 0 kind(s)" in built.cli("db", "compare").stdout.replace(": 0 day(s), ", ": ")
+
+
+def test_the_switch_waits_for_the_side_by_side_period_to_be_ended(built):
+    built.ok("db", "compare-start")
+    built.ok("db", "switch", "--dry-run")
+    r = built.cli("db", "switch")
+    assert r.returncode == 1 and "compare-stop" in r.stderr, r.stdout + r.stderr
+    built.ok("db", "compare-stop")
+    built.ok("db", "switch")

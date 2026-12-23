@@ -23,6 +23,7 @@ import compare_store
 import entities_store
 import entity_repository_store
 import locks
+import revisions
 import subject_repository_store
 import subjects_store
 from snapshot_store import SqliteSnapshots
@@ -160,9 +161,10 @@ class SwitchBackFiles:
         for name in [f for f, _ in ENTRY_FILES]:
             path = os.path.join(draft, name)
             entries = _read_json(path, [])
-            moved = [e for e in entries if e.get("subject") in renamed]
-            for entry in moved:
-                entry["subject"] = renamed[entry["subject"]]
+            keys = revisions.derive_keys(entries, name)     # before any change: a key without one comes from the subject
+            moved = [(e, key) for e, key in zip(entries, keys) if e.get("subject") in renamed]
+            for entry, key in moved:
+                entry["source_key"], entry["subject"] = key, renamed[entry["subject"]]
             if moved:
                 _write_text(path, json.dumps(entries, indent=2, ensure_ascii=False) + "\n")
             count += len(moved)

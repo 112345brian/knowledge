@@ -508,7 +508,7 @@ depends_on = ["build_rules", "live_schema_store", "locks", "private_git_port", "
 [[modules]]
 path = "db_switch"      # COMPOSITION ROOT of `db switch`
 layer = "composition"
-depends_on = ["live_storage", "local_buildfiles", "private_git", "switch_service", "switch_store", "wiring"]
+depends_on = ["side_by_side_store", "live_storage", "local_buildfiles", "private_git", "switch_service", "switch_store", "wiring"]
 
 [[modules]]
 path = "compare_store" # INFRASTRUCTURE: the curated data of two databases, compared
@@ -548,7 +548,7 @@ depends_on = ["build_rules", "clock_port", "switch_back_port"]
 [[modules]]
 path = "switch_back_store" # INFRASTRUCTURE: writes the database back into the files
 layer = "infrastructure"
-depends_on = ["add_fact_store", "build_rules", "compare_store", "entities_store", "entity_repository_store", "fact_entry", "locations", "locks", "private_git_port", "snapshot_store", "subject_repository_store", "subjects_store", "switch_back_port"]
+depends_on = ["revisions", "add_fact_store", "build_rules", "compare_store", "entities_store", "entity_repository_store", "fact_entry", "locations", "locks", "private_git_port", "snapshot_store", "subject_repository_store", "subjects_store", "switch_back_port"]
 
 [[modules]]
 path = "db_switch_back" # COMPOSITION ROOT of db switch-back

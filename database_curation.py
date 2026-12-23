@@ -72,6 +72,11 @@ def _files_writer(locations):
         yield
 
 
+def _took_effect(result):
+    """Whether a files write changed anything: a save answers None, an edit may be refused or find nothing to do."""
+    return result is None or (result.ok and result.changed)
+
+
 def _problem(result):
     """Why a curation change on the second database did not fully happen, or None."""
     return "; ".join(result.errors) if not result.ok else result.commit_error
@@ -93,7 +98,7 @@ class _Configured:
         with second.writing():
             with _files_writer(self._locations):
                 result = write()
-            if not dry_run and second.active():
+            if not dry_run and _took_effect(result) and second.active():
                 second.replay(kind, lambda: _problem(repeat(DatabaseCuration(second.locations, self._clock))))
             return result
 

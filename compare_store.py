@@ -48,9 +48,11 @@ def differences(first, second):
 
 
 def exposed(live, built):
-    """Source keys of facts that are private in `live` and would be visible in `built`."""
+    """Source keys of facts that are private in `live` and that `built` does not hold as private under the same key:
+    visible there, gone, or re-keyed (and then perhaps visible under the new one)."""
     sql = "SELECT source_key, visibility FROM facts"
     with closing(sqlite3.connect(f"file:{live}?mode=ro", uri=True)) as con:
         private = {key for key, visibility in con.execute(sql) if visibility == "private"}
     with closing(sqlite3.connect(f"file:{built}?mode=ro", uri=True)) as con:
-        return sorted(str(key) for key, visibility in con.execute(sql) if key in private and visibility != "private")
+        kept = {key for key, visibility in con.execute(sql) if visibility == "private"}
+    return sorted(str(key) for key in private - kept)

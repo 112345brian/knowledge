@@ -32,7 +32,7 @@ def compose(locations, clock):
         second = side_by_side_store.Shadow(locations)
         with second.writing(), locks.file_lock(live_storage.switch_lock_path(locations)):
             result = locked(edit, describe, allow_dirty, dry_run)
-            if not dry_run and second.active() and not live_storage.is_live(locations):
+            if not dry_run and result.changed and second.active() and not live_storage.is_live(locations):
                 second.replay("rules", lambda: database_curation.DatabaseCuration(second.locations, clock)
                               .reapply_privacy().commit_error)
             return result

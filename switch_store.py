@@ -24,9 +24,11 @@ class SwitchFiles:
     """`build` is the build use case, `outputs` the normal database outputs, `write_lock` the lock file every write
     to the data files holds while it asks whether they are still the truth."""
 
-    def __init__(self, locations, build, outputs, files, write_lock, git: PrivateGit, emit=lambda line: None):
+    def __init__(self, locations, build, outputs, files, write_lock, git: PrivateGit, emit=lambda line: None,
+                 comparing=lambda: False):
         self._locations, self._build, self._outputs, self._files = locations, build, outputs, files
         self._write_lock, self._git, self._emit = write_lock, git, emit
+        self._comparing = comparing
 
     @contextlib.contextmanager
     def locked(self):
@@ -52,6 +54,10 @@ class SwitchFiles:
         except (OSError, ValueError):
             return {}                       # an unreadable marker still counts as one
         return record if isinstance(record, dict) else {}
+
+    def comparing(self):
+        """Whether the second database's log is there."""
+        return self._comparing()
 
     def committed_data(self):
         """The data directory's commit; refused unless everything in it is committed."""

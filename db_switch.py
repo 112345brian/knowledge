@@ -6,6 +6,7 @@ __arbor__ = {"ring": "composition"}
 import live_storage
 import local_buildfiles
 import private_git
+import side_by_side_store
 import switch_service
 import switch_store
 from switch_service import SwitchDeps
@@ -17,5 +18,6 @@ API = ("switch_database",)
 def compose(locations, clock, build_app, outputs, emit=lambda line: None, files=local_buildfiles):
     """The switch for these `locations`; `build_app` builds the fresh database and `outputs` its normal one."""
     store = switch_store.SwitchFiles(locations, build_app, outputs, files,
-                                     live_storage.switch_lock_path(locations), private_git, emit)
+                                     live_storage.switch_lock_path(locations), private_git, emit,
+                                     side_by_side_store.Shadow(locations).active)
     return bind_all(switch_service, SwitchDeps(store, clock), API)

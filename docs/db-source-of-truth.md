@@ -280,7 +280,8 @@ These amend increments 3-5 above; where they differ, this section wins.
   the facts added since the switch (`added_entries`, the entry each was made from) to `general_facts.json` and later
   revisions to `fact_revisions.jsonl`, rewrites `entities.json` and `subjects.json` from their tables and refiles
   entries of renamed or merged subjects; builds the copy; and compares that build with the database. A difference
-  refuses the whole thing unless accepted; a private fact that would become visible always refuses. Then it commits
+  refuses the whole thing unless accepted; a private fact that would become visible, vanish or change key always refuses. A
+  refiled entry that had no `source_key` is given the one it had. `db switch` refuses while a side-by-side period runs. Then it commits
   the files, copies the database to `snapshots/before-switch-back-*.db` and puts a build of the files in its place.
   Not carried back: the audit log, and anything changed by `db restore-tables`.
 - Move the live file out of the synced folder as its own step.
