@@ -289,7 +289,7 @@ depends_on = ["side_by_side_store", "side_by_side_service", "database_revision_s
 [[modules]]
 path = "fact_repository_store"  # ADAPTERS for facts: the files, and the database that is the source of truth
 layer = "infrastructure"
-depends_on = ["live_schema_store", "fact_entry", "locations", "privacy", "privacy_store", "revision_apply_rules", "revisions", "revisions_store", "fact_save", "review_store", "subjects_store", "fact_repository_port", "add_fact_store", "migrate_memory_store", "new_fact", "migration_rules"]
+depends_on = ["live_schema_store", "fact_entry", "locations", "privacy", "privacy_store", "revision_apply_rules", "revisions", "revisions_store", "fact_save", "subjects_store", "fact_repository_port", "add_fact_store", "new_fact", "migration_rules"]
 
 [[modules]]
 path = "revisions_store"  # ADAPTER for revisions: entry files, the log file and its lock, the clock, the db

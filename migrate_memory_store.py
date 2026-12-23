@@ -97,19 +97,3 @@ def run_lock(data_path):
         yield
     finally:
         f.close()
-
-
-def existing_entries(data_dir):
-    """{source_key: notes or ''} across every entry file. Raises revisions.RevisionError."""
-    out = {}
-    for name, _ in revisions.ENTRY_FILES:
-        path = join_path(data_dir, name)
-        if not os.path.exists(path):
-            continue
-        for item in revisions_store.read_array(path):
-            key = item.get("source_key")
-            if isinstance(key, str):
-                out[key] = item.get("notes") if isinstance(item.get("notes"), str) else ""
-    return out
-
-

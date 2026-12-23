@@ -9,6 +9,9 @@ import os
 import revisions_store
 
 
+subject_parents = revisions_store.subject_parents   # part of the ReviewReads adapter
+
+
 def db_exists(db_path):
     """Whether the built db file is there."""
     return os.path.exists(db_path)
@@ -26,10 +29,3 @@ def list_pending(db):
                WHERE f.status = 'pending' ORDER BY f.date_added, f.id""")
         names = [d[0] for d in cur.description]
         return [dict(zip(names, r)) for r in cur.fetchall()]
-
-
-def subject_parents(db):
-    """{subject name: parent name | None} from the db (read-only). Raises on an unreadable db."""
-    with revisions_store.connection(db) as con:
-        rows = con.execute("SELECT s.name, p.name FROM subjects s LEFT JOIN subjects p ON p.id = s.parent_id").fetchall()
-    return {n: p for n, p in rows}

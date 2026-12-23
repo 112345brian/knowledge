@@ -11,10 +11,8 @@ import add_fact_store
 import migration_rules
 import fact_save
 import live_schema_store
-import migrate_memory_store
 import privacy
 import privacy_store
-import review_store
 import revision_apply_rules
 import revisions
 import revisions_store
@@ -113,7 +111,7 @@ class FileFactRepository:
 
     def source_notes(self):
         try:
-            notes = migrate_memory_store.existing_entries(self._dir)
+            notes = revisions_store.existing_entries(self._dir)
         except (RevisionError, OSError) as e:
             return Recorded(False, errors=[str(e)])
         return Recorded(True, [{"source_key": k, "notes": n} for k, n in notes.items()])
@@ -166,7 +164,7 @@ class FileFactRepository:
         if self._db is None:
             return FloorContext(rules)
         try:
-            return FloorContext(rules, review_store.subject_parents(self._db))
+            return FloorContext(rules, revisions_store.subject_parents(self._db))
         except sqlite3.Error as e:
             if require_tree:
                 return FloorContext(problem=f"cannot read the subject tree from the db: {e} (rebuild it)")

@@ -276,3 +276,24 @@ def get_fact_as_of(db, ref, as_of):
     revisions.parse_as_of(as_of)  # a bad date raises before any query
     with connection(db) as con:
         return revisions.revision_as_of(revision_rows(con, ref), as_of)
+
+
+def existing_entries(data_dir):
+    """{source_key: notes or ''} across every entry file. Raises revisions.RevisionError."""
+    out = {}
+    for name, _ in revisions.ENTRY_FILES:
+        path = join_path(data_dir, name)
+        if not os.path.exists(path):
+            continue
+        for item in read_array(path):
+            key = item.get("source_key")
+            if isinstance(key, str):
+                out[key] = item.get("notes") if isinstance(item.get("notes"), str) else ""
+    return out
+
+
+def subject_parents(db):
+    """{subject name: parent name | None} from the db (read-only). Raises on an unreadable db."""
+    with connection(db) as con:
+        rows = con.execute("SELECT s.name, p.name FROM subjects s LEFT JOIN subjects p ON p.id = s.parent_id").fetchall()
+    return {n: p for n, p in rows}
