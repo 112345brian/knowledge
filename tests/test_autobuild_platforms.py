@@ -45,7 +45,7 @@ def test_macos_writes_the_launch_agent_and_loads_it(tmp_path):
     assert code == 0 and path.endswith("LaunchAgents/local.knowledge.autobuild.plist".replace("/", store.os.sep))
     with open(path, "rb") as f:
         written = plistlib.load(f)
-    assert written["ProgramArguments"] == ["/venv/bin/python", "-m", "knowledge", "autobuild"]
+    assert written["ProgramArguments"] == ["/venv/bin/python", "-P", "-m", "knowledge", "autobuild"]
     assert written["WatchPaths"] == [str(tmp_path / "my data")]
     assert run.calls == [["launchctl", "bootout", "gui/501/local.knowledge.autobuild"],
                          ["launchctl", "bootstrap", "gui/501", path]]
@@ -61,7 +61,7 @@ def test_linux_writes_a_path_unit_and_a_service_and_enables_the_watch(tmp_path):
     service = (units / "knowledge-autobuild.service").read_text(encoding="utf-8")
     assert code == 0 and path == str(units / "knowledge-autobuild.path")
     assert "PathChanged=/home/a/my data\n" in watch and "WantedBy=default.target" in watch
-    assert 'ExecStart="/venv/bin/python" "-m" "knowledge" "autobuild"\n' in service
+    assert 'ExecStart="/venv/bin/python" "-P" "-m" "knowledge" "autobuild"\n' in service
     assert 'Environment="KNOWLEDGE_CONFIG=/home/a/con fig.toml"\n' in service
     assert f"StandardOutput=append:{tmp_path / 'state' / 'knowledge' / 'autobuild.log'}\n" in service
     assert (tmp_path / "state" / "knowledge").is_dir()
@@ -228,3 +228,24 @@ def test_output_is_utf8_on_windows_even_when_redirected(monkeypatch):
     assert raw.getvalue().startswith("\u2192".encode()) and env == {"PYTHONIOENCODING": "utf-8"}
     console.use_utf8("posix", other := {})
     assert other == {}
+
+
+# ------------------------------------------------------------------ what the scheduled job runs
+
+
+def test_python_dash_m_knowledge_prepares_the_console_like_the_know_command(monkeypatch):
+    """The scheduled job runs `python -m knowledge`, not the `know` script."""
+    import runpy
+    from knowledge.app import cli_main, container
+    done = []
+    monkeypatch.setattr(container.Container, "prepare_console", lambda: done.append("console"))
+    monkeypatch.setattr(cli_main, "main", lambda argv=None: done.append("main") or 0)
+    with pytest.raises(SystemExit) as exit_:
+        runpy.run_module("knowledge", run_name="__main__")
+    assert exit_.value.code == 0 and done == ["console", "main"]
+
+
+def test_the_job_keeps_the_scheduler_s_current_folder_off_the_import_path(tmp_path):
+    """systemd starts a user service in the home folder, where a stray `knowledge.py` would shadow the package."""
+    assert job(tmp_path).program("--if-changed") == ["/venv/bin/python", "-P", "-m", "knowledge", "autobuild",
+                                                     "--if-changed"]

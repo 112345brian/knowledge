@@ -26,7 +26,7 @@ class AutobuildJob:
 
     def program(self, *options: str) -> list:
         """The argv of one `know autobuild`."""
-        return [self.python, "-m", "knowledge", "autobuild", *options]
+        return [self.python, "-P", "-m", "knowledge", "autobuild", *options]   # -P: not the current folder
 
 
 def needs_rebuild(newest_change: Optional[float], last_attempt: Optional[float]) -> bool:

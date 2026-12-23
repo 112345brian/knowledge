@@ -2,8 +2,6 @@
 
 __arbor__ = {"ring": "cli"}
 
-import sys
+from knowledge.app.cli_main import run
 
-from knowledge.app.cli_main import main
-
-sys.exit(main())
+run()   # not `main`: run() also prepares the console, which the scheduled background rebuild needs on Windows
