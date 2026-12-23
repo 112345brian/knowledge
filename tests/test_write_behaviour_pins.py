@@ -125,3 +125,13 @@ def test_a_broken_subjects_file_stops_a_save(lw):
         f.write("{broken")
     assert not run("retract", data_dir=w.env.data_dir, commit=False).ok
     assert not os.path.exists(w.log)
+
+
+def test_edit_with_a_broken_rules_file_keeps_the_callers_ref(lw):
+    w = lw
+    seed(w)
+    db = w.build()
+    fact_id = db.execute("SELECT id FROM facts WHERE source_key = 'a'").fetchone()[0]
+    rules(w, "{broken")
+    result = app().lifecycle.edit_fact(fact_id, "why", statement="New.", data_dir=w.env.data_dir, commit=False, db=db)
+    assert not result.ok and (result.ref, result.source_key) == (str(fact_id), "a")
