@@ -111,7 +111,8 @@ class Container:
         `export/` in the private data directory) and the configured notes vault's `sources/` (for the notes part)."""
         vault = self.locations.notes_vault
         return db_export.compose_export(db_path or self.locations.db_path, directory or self.locations.in_data_dir("export"),
-                                        self.locations.in_notes_vault("sources") if vault else None)
+                                        self.locations.in_notes_vault("sources") if vault else None,
+                                        client_sources=self.locations.client_sources)
 
     def db_import(self, db_path, directory=None, notes_into=None):
         """The import use case: build a new database at `db_path` from an export directory (default as for

@@ -19,12 +19,13 @@ from knowledge.build import local_plugins
 
 
 GROUP = "knowledge.client_sources"
+SHIPPED = "knowledge_client"   # this checkout's own client package: never silently left out
 
 
 def registry(plugins=None) -> ClientRegistry:
     """The registry of the client sources in `plugins` (default: the installed ones)."""
     found = ClientRegistry(build_rules.CORE_PIPELINE)
-    for module in local_plugins.installed_plugins(GROUP) if plugins is None else plugins:
+    for module in local_plugins.installed_plugins(GROUP, SHIPPED) if plugins is None else plugins:
         register = getattr(module, "register", None)
         if register is None:
             raise AttributeError(f"{module.__name__} defines no register(registry)")

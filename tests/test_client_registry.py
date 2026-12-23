@@ -145,3 +145,19 @@ def test_data_tables_and_schema_files_for_tables_name_what_a_backup_needs():
     assert registry.schema_files_for_tables(["other"]) == ["schema.sql", "client/a.sql", "client/b.sql"]
     assert registry.schema_files_for_tables(["unknown"]) == ["schema.sql"]
     assert ClientRegistry(build_rules.CORE_PIPELINE).data_tables() == []
+
+
+def test_a_checkout_whose_entry_point_is_not_registered_is_refused_instead_of_losing_its_sources(monkeypatch):
+    """A checkout used without `uv sync`: the code imports, the entry point is unknown. An empty registry would build,
+    export and leak-test without any client table and say nothing."""
+    from knowledge.build import local_plugins
+    monkeypatch.setattr(local_plugins, "entry_points", lambda group: ())
+    with pytest.raises(RuntimeError, match="uv sync"):
+        client_bootstrap.registry()
+
+
+def test_without_the_client_package_there_is_nothing_to_miss(monkeypatch):
+    from knowledge.build import local_plugins
+    monkeypatch.setattr(local_plugins, "entry_points", lambda group: ())
+    monkeypatch.setattr(local_plugins, "find_spec", lambda name: None)
+    assert client_bootstrap.registry().names == ()

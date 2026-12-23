@@ -688,3 +688,23 @@ def test_an_existing_gitignore_in_the_export_folder_is_never_overwritten(w):
 def test_a_core_only_export_writes_no_gitignore(w):
     w.export(groups=("facts",))
     assert not os.path.exists(os.path.join(w.dir, ".gitignore"))
+
+
+# ------------------------------------------------------------------ a missing client source is never silent
+
+
+def test_an_export_is_refused_when_the_client_entry_point_is_not_registered(w, monkeypatch):
+    from knowledge.build import local_plugins
+    monkeypatch.setattr(local_plugins, "entry_points", lambda group: ())
+    with pytest.raises(RuntimeError, match="uv sync"):
+        w.api()
+    assert not os.path.exists(w.dir)
+
+
+def test_an_export_is_refused_when_a_configured_client_source_is_not_installed(w):
+    from knowledge.base.locations import Locations
+    locations = Locations(knowledge_db_dir=w.root, private_data_dir=os.path.join(w.root, "data"),
+                          client_sources=("concerts", "not_installed"))
+    with pytest.raises(ValueError, match="not_installed"):
+        app(locations).db_export(w.db, w.dir)
+    assert not os.path.exists(w.dir)

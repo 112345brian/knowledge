@@ -18,11 +18,16 @@ EXPORT_API = ("export_database", "verify_export")
 IMPORT_API = ("import_database",)
 
 
-def compose_export(db_path, directory, notes_dir=None, scope=None):
+def compose_export(db_path, directory, notes_dir=None, scope=None, client_sources=()):
     """The export use cases for the database at `db_path`, the export directory `directory` and the notes directory
-    `notes_dir` (needed only for the notes part)."""
+    `notes_dir` (needed only for the notes part). ValueError if one of the configured `client_sources` is not
+    installed: its tables would be left out of the export."""
+    if scope is None:
+        registry = client_bootstrap.registry()
+        registry.check(client_sources)
+        scope = RegistryScope(registry)
     return bind_all(export_service, ExportDeps(SqliteExportReads(db_path), DirExportFiles(directory),
-                                               scope or RegistryScope(client_bootstrap.registry()), DirNotes(notes_dir)), EXPORT_API)
+                                               scope, DirNotes(notes_dir)), EXPORT_API)
 
 
 def compose_import(db_path, directory, notes_into=None, scope=None):
