@@ -1,6 +1,7 @@
 """#31: deterministic privacy rules. Synthetic names only, and only in this file: the public repo
 must never contain real names, and a test below greps the tracked files to prove the fixtures
 live here and nowhere else."""
+import codebase
 import ast
 import json
 import os
@@ -411,10 +412,11 @@ def test_every_module_that_writes_facts_goes_through_the_privacy_rules():
     silently store an unchecked value, so any non-test module inserting into `facts` or building a
     fact entry must reference `privacy`."""
     offenders = []
-    for name in sorted(os.listdir(REPO)):
-        if not name.endswith(".py") or name in ("privacy.py", "add_fact_port.py"):  # protocols declare, but do not implement, fact entry creation
+    for m in codebase.modules():
+        name = m.name + ".py"
+        if m.folder == "client" or name in ("privacy.py", "add_fact_port.py"):  # protocols declare, but do not implement, fact entry creation
             continue
-        src = open(os.path.join(REPO, "ingest" if os.path.exists(os.path.join(REPO, "ingest", name)) else "", name)).read()
+        src = open(m.path, encoding="utf-8").read()
         if name in WRITES_FACTS_FOR:   # the repository adapter only inserts; its caller sequences the privacy floor
             continue
         if ("INSERT INTO facts" in src or "def build_entry" in src) and "privacy." not in src:

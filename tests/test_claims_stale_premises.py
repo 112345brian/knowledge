@@ -1,6 +1,7 @@
 """#1 part 2: claims.inference_type + stale-premise audit (part 1, the pinned old behaviour, is
 test_claims_audit.py). Superseded/retracted facts are written straight into a fixture db built from
 the real schema.sql, since nothing in the pipeline can set that status yet (#8)."""
+import codebase
 import glob
 import os
 import sqlite3
@@ -175,7 +176,6 @@ def test_no_other_module_reads_claim_facts():
     # lands it must use audit_claims, so this scan lists the only allowed readers
     allowed = {"claims_audit.py", "claims_store.py", "seed_claims.py", "build.py", "build_rules.py",
                "audit_rules.py", "export_rules.py"}  # build* only count rows; audit_rules names the table to put an audit trigger on it
-    for path in glob.glob(os.path.join(REPO, "*.py")):
-        name = os.path.basename(path)
-        if name not in allowed:
-            assert "claim_facts" not in open(path, encoding="utf-8").read(), name
+    for m in codebase.modules():
+        if m.folder != "client" and m.name + ".py" not in allowed:
+            assert "claim_facts" not in open(m.path, encoding="utf-8").read(), m.rel

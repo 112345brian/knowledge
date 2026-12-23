@@ -5,6 +5,7 @@ deliberately: writes to a database adapter, reads to a logged read. These tests 
 write or read path cannot appear (or an old one be forgotten) without an edit here, and pin what each CLI write
 command changes on disk and commits, so the later change can be compared with it. Temp dirs and a temp git repo only.
 """
+import codebase
 import ast
 import os
 import subprocess
@@ -68,15 +69,12 @@ def _called_seams(path, seams):
 def _scan(seams):
     """{module path relative to the repo: seams called} for every non-test, non-port, non-definition source file."""
     found = {}
-    for base, dirs, files in os.walk(REPO):
-        dirs[:] = [d for d in dirs if d not in {"tests", ".venv", "docs", "__pycache__", ".git", ".claude"}]
-        for name in files:
-            if not name.endswith(".py") or name.endswith("_port.py"):
-                continue
-            rel = os.path.relpath(os.path.join(base, name), REPO)
-            called = _called_seams(os.path.join(base, name), seams)
-            if called:
-                found[rel] = called
+    for m in codebase.modules():
+        if m.name.endswith("_port"):
+            continue
+        called = _called_seams(m.path, seams)
+        if called:
+            found[m.rel] = called
     return found
 
 

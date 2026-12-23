@@ -3,6 +3,7 @@ issue #17 (build to a temp file, swap atomically, a failed rebuild never loses
 data). Everything runs against a temp dir with a tiny schema and fake steps, so
 the real knowledge.db and the real ingest scripts are never touched.
 """
+import codebase
 import client_bootstrap
 import os
 import sqlite3
@@ -559,10 +560,11 @@ def test_callers_of_the_rebuild_handle_a_normal_failure_separately_from_a_build_
     `rebuild`/`check` has to name NormalBuildError. Scans the code, not the tests."""
     import ast
     offenders = []
-    for name in sorted(os.listdir(REPO)):
-        if not name.endswith(".py") or name in ("build_service.py", "building.py"):
+    for m in codebase.modules():
+        name = m.rel
+        if name in ("build_service.py", "building.py"):
             continue
-        text = open(os.path.join(REPO, name), encoding="utf-8").read()
+        text = open(m.path, encoding="utf-8").read()
         calls = [n for n in ast.walk(ast.parse(text)) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
                  and n.func.attr in ("rebuild", "check") and ast.unparse(n.func.value) in ("app", "build_service", "self.app")]
         if calls and "NormalBuildError" not in text:

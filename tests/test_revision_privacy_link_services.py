@@ -1,6 +1,7 @@
 """The revision, privacy-floor and entity-link use cases against fake ports (no sqlite, no file, no clock), the
 SQLite adapters against a real in-memory schema, and the two structural guards: the ports carry no SQL, and
 nobody discards the unprotected-mention result."""
+import codebase
 import ast
 import dataclasses
 import inspect
@@ -458,20 +459,19 @@ def test_no_caller_discards_the_unprotected_mention_result():
     wrappers = {"link_facts", "link_entities"}
     homes = {"entity_link_service.py"}
     offenders, inspected = [], []
-    for root, dirs, files in os.walk(REPO):
-        dirs[:] = [d for d in dirs if d not in {".venv", ".git", "tests", "node_modules", ".claude"}]
-        for f in files:
-            if not f.endswith(".py") or f in homes:
-                continue
-            tree = ast.parse(open(os.path.join(root, f)).read())
-            for fn in [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]:
-                calls = {n.func.attr if isinstance(n.func, ast.Attribute) else getattr(n.func, "id", None)
-                         for n in ast.walk(fn) if isinstance(n, ast.Call)}
-                if calls & wrappers:
-                    inspected.append(f"{f}:{fn.name}")
-                    src = ast.unparse(fn)
-                    if "link_entities(" not in src.replace("link_facts(", "") and "unprotected" not in src:
-                        offenders.append(f"{os.path.relpath(os.path.join(root, f), REPO)}:{fn.name}")
+    for m in codebase.modules():
+        root, f = os.path.split(m.path)
+        if f in homes:
+            continue
+        tree = ast.parse(open(m.path).read())
+        for fn in [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]:
+            calls = {n.func.attr if isinstance(n.func, ast.Attribute) else getattr(n.func, "id", None)
+                     for n in ast.walk(fn) if isinstance(n, ast.Call)}
+            if calls & wrappers:
+                inspected.append(f"{f}:{fn.name}")
+                src = ast.unparse(fn)
+                if "link_entities(" not in src.replace("link_facts(", "") and "unprotected" not in src:
+                    offenders.append(f"{os.path.relpath(os.path.join(root, f), REPO)}:{fn.name}")
     assert offenders == []
     assert "link_entities.py:run" in inspected          # the scan sees the build step, so it cannot pass vacuously
 
@@ -483,11 +483,8 @@ def test_only_the_entity_repository_adapter_writes_the_entity_tables():
     allowed = {"entity_repository_store.py", "leak_test.py"}
     writer = re.compile(r"\b(INSERT\s+(OR\s+\w+\s+)?INTO|UPDATE|DELETE\s+FROM|REPLACE\s+INTO)\s+(entities|entity_aliases|fact_entities)\b", re.I)
     offenders = []
-    for root, dirs, files in os.walk(REPO):
-        dirs[:] = [d for d in dirs if d not in {".venv", ".git", "tests", "node_modules", ".claude"}]
-        for f in files:
-            if f.endswith(".py") and f not in allowed:
-                if writer.search(open(os.path.join(root, f), encoding="utf-8").read()):
-                    offenders.append(os.path.relpath(os.path.join(root, f), REPO))
+    for m in codebase.modules():
+        if m.name + ".py" not in allowed and writer.search(open(m.path, encoding="utf-8").read()):
+            offenders.append(m.rel)
     assert offenders == []
     assert writer.search(open(os.path.join(REPO, "entity_repository_store.py"), encoding="utf-8").read())

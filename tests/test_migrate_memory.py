@@ -4,6 +4,7 @@ Synthetic memory files in temp dirs only; the data dir is a throwaway git repo; 
 can read ~/.claude or touch the real knowledge-private (KNOWLEDGE_PRIVATE_DIR is only used so the
 modules import).
 """
+import codebase
 import ast
 import concurrent.futures
 import json
@@ -523,12 +524,8 @@ def test_cli_missing_root_is_exit_1(w):
 # ------------------------------------------------------------------ callers must check .ok
 
 def _py_files():
-    skip = {".venv", ".git", ".claude", "tests", "__pycache__", "docs"}
-    for root, dirs, files in os.walk(REPO):
-        dirs[:] = [d for d in dirs if d not in skip]
-        for f in files:
-            if f.endswith(".py"):
-                yield os.path.join(root, f)
+    for m in codebase.modules():
+        yield m.path
 
 
 def _discarded_calls(tree, name):

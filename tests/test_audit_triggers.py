@@ -2,6 +2,7 @@
 
 Fixture databases are built from the real schema.sql in memory; nothing here touches a real database.
 """
+import codebase
 import os
 import re
 import sqlite3
@@ -168,12 +169,10 @@ def test_identifiers_and_keyless_tables_are_refused():
 def test_the_audit_modules_callers_are_the_ones_the_docs_name():
     """docs/db-source-of-truth.md (2a) names who installs the audit triggers and who names the writer. A new caller
     updates that paragraph (and any release note) in the same change."""
-    import glob
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     callers = []
-    for path in glob.glob(os.path.join(root, "**", "*.py"), recursive=True):
-        rel = os.path.relpath(path, root).replace(os.sep, "/")
-        if rel.startswith(("tests/", ".venv/")) or rel == "live_schema_store.py":
+    for m in codebase.modules():
+        rel, path = m.rel, m.path
+        if rel == "live_schema_store.py":
             continue
         text = open(path, encoding="utf-8").read()
         if re.search(r"^\s*(import|from)\s+live_schema_store\b", text, re.M):

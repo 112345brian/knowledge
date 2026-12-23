@@ -4,6 +4,7 @@ These pin what the callers of the music repository see: the rows, their ids in f
 replaces, what is committed when, and the edge inputs (blank, NUL, partial objects, a failure on the second
 attempt). They go through the composition root only, so they hold across a change of the port beneath it.
 """
+import codebase
 import ast
 import glob
 import json
@@ -214,10 +215,8 @@ def test_members_without_a_rules_file_insert_nothing(db):
 def _calls(attr):
     """(file, line, discarded) of every `.attr(...)` call outside tests and the worktrees."""
     found = []
-    for path in glob.glob(os.path.join(REPO, "**", "*.py"), recursive=True):
-        rel = os.path.relpath(path, REPO).replace(os.sep, "/")
-        if rel.startswith((".venv/", ".claude/", "tests/")):
-            continue
+    for m in codebase.modules():
+        rel, path = m.rel, m.path
         tree = ast.parse(open(path, encoding="utf-8").read())
         discarded = {id(n.value) for n in ast.walk(tree) if isinstance(n, ast.Expr)}
         for node in ast.walk(tree):

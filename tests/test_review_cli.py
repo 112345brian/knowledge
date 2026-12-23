@@ -6,6 +6,7 @@ dirty-tree refusal, commit failure, and the edge inputs. Temp dirs and temp git 
 (GIT_CONFIG_GLOBAL=/dev/null, as in test_private_git.py); the real knowledge-private data and the
 live db are never touched.
 """
+import codebase
 import json
 import os
 import sqlite3
@@ -332,12 +333,12 @@ def test_no_caller_discards_the_result_of_review_approve_or_reject():
     treats "did not raise" as "succeeded". Every call to review.approve / review.reject in the
     repo's modules must use its result (not be a bare expression statement)."""
     import ast
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     offenders = []
-    for name in sorted(os.listdir(root)):
-        if not name.endswith(".py") or name == "review.py":
+    for m in codebase.modules():
+        name = m.rel
+        if name == "review.py":
             continue
-        with open(os.path.join(root, name)) as f:
+        with open(m.path, encoding="utf-8") as f:
             tree = ast.parse(f.read())
         for node in ast.walk(tree):
             if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):

@@ -1,5 +1,6 @@
 """Issue #8: lifecycle.supersede / retract and the `supersede` / `retract` commands.
 Temp dirs and temp git repos only; nothing here touches real knowledge-private data or the live db."""
+import codebase
 import ast
 import concurrent.futures
 import json
@@ -336,16 +337,12 @@ def test_a_data_dir_outside_git_is_written_with_a_note(lw):
 # ---------------------------------------------------------------- results must not be discarded
 
 def _py_files():
-    for root, dirs, files in os.walk(REPO):
-        dirs[:] = [d for d in dirs if d not in {".git", ".claude", ".venv", "__pycache__", "node_modules"}]
-        for name in files:
-            if name.endswith(".py"):
-                path = os.path.join(root, name)
-                try:
-                    with open(path, encoding="utf-8") as f:
-                        yield path, ast.parse(f.read())
-                except SyntaxError:
-                    continue
+    for m in codebase.modules(tests=True):
+        try:
+            with open(m.path, encoding="utf-8") as f:
+                yield m.path, ast.parse(f.read())
+        except SyntaxError:
+            continue
 
 
 def test_no_caller_discards_a_lifecycle_result_and_every_append_revision_result_is_checked():

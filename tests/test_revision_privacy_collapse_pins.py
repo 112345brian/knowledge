@@ -5,6 +5,7 @@ Written against the code before the lane ports were removed, kept as the contrac
 keep: the commit points of the revision step, what a failing second pass leaves behind, a corrupt rules or entities
 file, history chunking, and that nobody discards what the privacy pass reports.
 """
+import codebase
 import ast
 import json
 import os
@@ -178,12 +179,8 @@ def test_apply_rules_returns_raised_facts_in_id_order_with_their_explanation():
 # ------------------------------------------------------------------------------------------ structural scans
 
 def _python_sources():
-    root = REPO
-    for dirpath, dirs, files in os.walk(root):
-        dirs[:] = [d for d in dirs if d not in {".git", ".venv", "tests", ".claude", "__pycache__", "node_modules"}]
-        for name in files:
-            if name.endswith(".py"):
-                yield os.path.join(dirpath, name)
+    for m in codebase.modules():
+        yield m.path
 
 
 def test_no_caller_discards_what_the_privacy_pass_reports():

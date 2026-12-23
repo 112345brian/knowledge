@@ -85,8 +85,10 @@ def ring_problems(sources, base_roles=None):
 
 
 def _sources(directory):
-    return {path.stem: path.read_text(encoding="utf-8")
-            for path in sorted(directory.glob("*.py")) if path.name != "__init__.py"}
+    found = {path.stem: path.read_text(encoding="utf-8")
+             for path in sorted(directory.glob("*.py")) if path.name != "__init__.py"}
+    assert found, f"no modules in {directory}: the ring check would pass on nothing"
+    return found
 
 
 def test_new_client_modules_are_checked_by_name_convention_only():

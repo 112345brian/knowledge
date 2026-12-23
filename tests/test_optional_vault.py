@@ -3,6 +3,7 @@
 A checkout with only a database directory and a private data directory must load and build the core. The
 vault is `notes_vault`; a step that needs a missing path says which
 setting to define instead of formatting `None` into a path."""
+import codebase
 import client_bootstrap
 import os
 import re
@@ -82,12 +83,9 @@ def test_no_vault_means_no_citation_notes():
 def test_the_core_does_not_name_the_bodybuilding_vault():
     """The old setting name is gone: the config file takes `notes_vault` only."""
     offenders = []
-    for folder in (REPO, os.path.join(REPO, "ingest")):
-        for name in sorted(os.listdir(folder)):
-            if name.endswith(".py"):
-                text = open(os.path.join(folder, name), encoding="utf-8").read()
-                if re.search(r"bodybuilding_vault|BODYBUILDING_VAULT", text):
-                    offenders.append(os.path.relpath(os.path.join(folder, name), REPO))
+    for m in codebase.modules():
+        if m.folder != "client" and re.search(r"bodybuilding_vault|BODYBUILDING_VAULT", open(m.path, encoding="utf-8").read()):
+            offenders.append(m.rel)
     assert offenders == []
 
 

@@ -1,0 +1,55 @@
+"""The production modules, listed in one place for every test that scans them.
+
+A scan that finds nothing passes. These tests used to list the repo root each for itself, so a module moved into a
+folder would have left their checks without any of them failing. Here the walk is recursive, and a walk that
+misses the known modules raises instead of returning less.
+
+A module's `rel` does not change when it moves between folders of the package: `privacy.py`, `ingest/facts.py`,
+`client/music_service.py`. Module names are unique, so it identifies the file.
+"""
+import os
+from typing import NamedTuple
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CODE_ROOT = REPO                    # where the importable code lives
+STEP_FOLDERS = ("ingest", "client")  # the two folders that are part of a module's identity
+SKIP = {"tests", "docs", "scripts", "src", "node_modules"}
+# If the walk does not reach these, it is looking in the wrong place.
+SENTINELS = {"build_service.py", "privacy.py", "knowledge.py", "ingest/facts.py", "client/music_service.py"}
+MINIMUM = 250
+
+
+class Module(NamedTuple):
+    rel: str
+    path: str
+    name: str      # the module's stem
+    folder: str    # "", "ingest" or "client"
+
+
+def _walk(top, skip):
+    for base, dirs, files in os.walk(top):
+        dirs[:] = sorted(d for d in dirs if d not in skip and not d.startswith((".", "__")))
+        for f in sorted(files):
+            if f.endswith(".py"):
+                yield os.path.join(base, f)
+
+
+def modules(*, tests=False):
+    """Every production module; with `tests=True` the test files too, as `tests/<name>.py`."""
+    found = []
+    for path in _walk(CODE_ROOT, SKIP):
+        parts = os.path.relpath(path, CODE_ROOT).split(os.sep)
+        folder = parts[0] if len(parts) > 1 and parts[0] in STEP_FOLDERS else ""
+        name = parts[-1]
+        found.append(Module(f"{folder}/{name}" if folder else name, path, name[:-3], folder))
+    rels = [m.rel for m in found if m.name != "__init__"]
+    twice = sorted({r for r in rels if rels.count(r) > 1})
+    if twice:
+        raise AssertionError(f"two modules share a name: {twice}")
+    missing = SENTINELS - set(rels)
+    if missing or len(rels) < MINIMUM:
+        raise AssertionError(f"the module scan is looking in the wrong place: {len(rels)} modules, missing {sorted(missing)}")
+    if tests:
+        found += [Module("tests/" + os.path.basename(p), p, os.path.basename(p)[:-3], "tests")
+                  for p in _walk(os.path.join(REPO, "tests"), set())]
+    return found

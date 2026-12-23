@@ -1,5 +1,6 @@
 """The source lane: the application service against a fake repository, the SQLite adapter against the real schema,
 and the composed readers against an in-memory world. No file system, no private checkout."""
+import codebase
 import dataclasses
 import json
 import os
@@ -108,9 +109,8 @@ def test_only_identity_service_decides_which_identifier_a_source_owns():
     import glob
     allowed = {"identity_service.py", "source_repository_store.py"}
     offenders = []
-    for path in glob.glob(os.path.join(REPO, "**", "*.py"), recursive=True):
-        posix = path.replace(os.sep, "/")
-        if "/.venv/" in posix or "/.claude/" in posix or "/tests/" in posix or os.path.basename(path) in allowed:
+    for path in [m.path for m in codebase.modules()]:
+        if os.path.basename(path) in allowed:
             continue
         for node in ast.walk(ast.parse(open(path, encoding="utf-8").read())):
             if isinstance(node, ast.Call) and getattr(node.func, "attr", "") in ("add_identifier", "record_identifier_conflict"):

@@ -4,6 +4,7 @@ Everything runs on a throwaway db built from the real schema.sql; nothing reads 
 Private texts in the fixture all contain a marker from PRIVATE_MARKERS; the leak checks assert
 that none of them appears anywhere in a normal-mode answer.
 """
+import codebase
 import ast
 import inspect
 import os
@@ -560,12 +561,8 @@ def test_a_visibility_written_by_a_normal_session_matches_what_a_normal_session_
 # ---------------------------------------------------------------- callers can't discard / bypass
 
 def _py_files():
-    skip = {".venv", ".git", ".claude", "tests", "__pycache__", "docs"}
-    for root, dirs, files in os.walk(REPO):
-        dirs[:] = [d for d in dirs if d not in skip]
-        for f in files:
-            if f.endswith(".py"):
-                yield os.path.join(root, f)
+    for m in codebase.modules():
+        yield m.path
 
 
 # Modules allowed to read facts directly: the query layers and the build pipeline (which creates

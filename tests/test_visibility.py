@@ -2,6 +2,7 @@
 
 The resolver that computes visibility (#31) is not built here; this only stores it.
 """
+import codebase
 import ast
 import json
 import os
@@ -147,19 +148,14 @@ def test_callers_of_the_validating_functions_do_not_discard_the_result():
     return value would silently drop that refusal, so every call outside add_fact_service.py's own
     definitions must use the result."""
     offenders = []
-    for root, dirs, files in os.walk(REPO):
-        dirs[:] = [d for d in dirs if d not in (".git", ".claude", "tests", "__pycache__", "node_modules")]
-        for name in files:
-            if not name.endswith(".py"):
-                continue
-            path = os.path.join(root, name)
-            tree = ast.parse(open(path, encoding="utf-8").read())
-            for node in ast.walk(tree):
-                if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
-                    f = node.value.func
-                    fname = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
-                    if fname in ("append_fact", "validate_fact"):
-                        offenders.append(f"{path}:{node.lineno}")
+    for path in [m.path for m in codebase.modules()]:
+        tree = ast.parse(open(path, encoding="utf-8").read())
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
+                f = node.value.func
+                fname = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
+                if fname in ("append_fact", "validate_fact"):
+                    offenders.append(f"{path}:{node.lineno}")
     assert offenders == []
 
 

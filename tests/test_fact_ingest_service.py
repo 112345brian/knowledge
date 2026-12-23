@@ -4,6 +4,7 @@
 key checks, duplicates, freshness, provenance, the implicit revision, the order of the writes) is asserted on the
 fake's log and on the domain records it returns.
 """
+import codebase
 import ast
 import dataclasses
 import os
@@ -418,16 +419,15 @@ def test_a_step_holds_no_decision_and_no_sql_of_its_own(step):
 def test_no_caller_discards_an_ingest_report():
     """A step that called `ingest_fact_files(...)` and dropped the report would print nothing and hide a skipped fact."""
     offenders = []
-    for folder in ("ingest", "client"):
-        for name in sorted(os.listdir(os.path.join(REPO, folder))):
-            if not name.endswith(".py"):
-                continue
-            for node in ast.walk(_parse(os.path.join(folder, name))):
-                if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
-                    f = node.value.func
-                    called = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
-                    if called in ("ingest_fact_files", "ingest_general_facts", "ingest_entries"):
-                        offenders.append(f"{folder}/{name}:{node.lineno}")
+    for m in codebase.modules():
+        if m.folder == "":
+            continue
+        for node in ast.walk(ast.parse(open(m.path, encoding="utf-8").read())):
+            if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
+                f = node.value.func
+                called = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
+                if called in ("ingest_fact_files", "ingest_general_facts", "ingest_entries"):
+                    offenders.append(f"{m.rel}:{node.lineno}")
     assert offenders == [], offenders
 
 

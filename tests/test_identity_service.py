@@ -4,6 +4,7 @@ Each test states one frozen rule and names the legacy behaviour it reproduces, s
 own helper knowing this is the single definition. A last test pins the legacy duplicates that still exist; it is
 a ratchet: a lane that migrates a step removes its entry and the test fails if one is left or a new one appears.
 """
+import codebase
 import ast
 import os
 import sqlite3
@@ -193,15 +194,11 @@ LEGACY_DEFINITIONS: set = set()   # every copy has migrated: a new definition ou
 
 def _definitions():
     found = set()
-    for sub in ("", "ingest", "client"):
-        folder = os.path.join(REPO, sub)
-        for name in sorted(os.listdir(folder)):
-            if not name.endswith(".py"):
-                continue
-            tree = ast.parse(open(os.path.join(folder, name), encoding="utf-8").read())
-            for node in tree.body:
-                if isinstance(node, ast.FunctionDef) and node.name in IDENTITY_FUNCTION_NAMES:
-                    found.add((f"{sub}/{name}" if sub else name, node.name))
+    for m in codebase.modules():
+        tree = ast.parse(open(m.path, encoding="utf-8").read())
+        for node in tree.body:
+            if isinstance(node, ast.FunctionDef) and node.name in IDENTITY_FUNCTION_NAMES:
+                found.add((m.rel, node.name))
     return found
 
 
@@ -221,18 +218,14 @@ def test_artist_rules_has_one_definition_and_only_two_places_build_it():
     """`client.music_records.ArtistRules` is the only record; a second one (the client dataclass had its own) would let
     the aliases the directory reads and the members the identity seeds come from two shapes."""
     defined, built = set(), set()
-    for sub in ("", "ingest", "client"):
-        folder = os.path.join(REPO, sub)
-        for name in sorted(os.listdir(folder)):
-            if not name.endswith(".py"):
-                continue
-            path = f"{sub}/{name}" if sub else name
-            for node in ast.walk(ast.parse(open(os.path.join(folder, name), encoding="utf-8").read())):
-                if isinstance(node, ast.ClassDef) and node.name == "ArtistRules":
-                    defined.add(path)
-                if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                        and node.func.attr == "ArtistRules" and getattr(node.func.value, "id", "") in ("r", "music_records")):
-                    built.add(path)
+    for m in codebase.modules():
+        path = m.rel
+        for node in ast.walk(ast.parse(open(m.path, encoding="utf-8").read())):
+            if isinstance(node, ast.ClassDef) and node.name == "ArtistRules":
+                defined.add(path)
+            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                    and node.func.attr == "ArtistRules" and getattr(node.func.value, "id", "") in ("r", "music_records")):
+                built.add(path)
     assert defined == {"client/music_records.py"}
     # the parser builds the file's rules; the service builds the "no rules" default; nobody else
     assert built == {"client/artist_rules.py", "client/music_service.py"}

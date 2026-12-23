@@ -60,7 +60,9 @@ def test_the_oldest_supported_schema_migrates_to_todays_schema(tmp_path):
     old, new = str(tmp_path / "old.db"), str(tmp_path / "new.db")
     make_db(old, script=read(BASELINE))
     con = sqlite3.connect(new)
-    for script in [os.path.join(REPO, "schema.sql")] + sorted(glob.glob(os.path.join(REPO, "client", "*.sql"))):
+    client_sql = sorted(glob.glob(os.path.join(REPO, "client", "*.sql")))
+    assert client_sql, "no client schema files found"
+    for script in [os.path.join(REPO, "schema.sql")] + client_sql:
         con.executescript(read(script))
     current = con.execute("PRAGMA user_version").fetchone()[0]
     con.close()

@@ -1,5 +1,6 @@
 """Issue #6 (library part): pending facts, review.list_pending / approve / reject.
 Temp dirs and temp git repos only; nothing here touches real knowledge-private data."""
+import codebase
 import ast
 import concurrent.futures
 import hashlib
@@ -374,24 +375,19 @@ def test_reject_appends_a_retracted_revision_and_requires_a_reason(rw):
 
 def test_no_caller_discards_the_result_of_approve_or_reject():
     offenders = []
-    for root, dirs, files in os.walk(REPO):
-        dirs[:] = [d for d in dirs if d not in {".git", ".claude", ".venv", "__pycache__", "node_modules"}]
-        for name in files:
-            if not name.endswith(".py"):
-                continue
-            path = os.path.join(root, name)
-            try:
-                with open(path, encoding="utf-8") as f:
-                    tree = ast.parse(f.read())
-            except SyntaxError:
-                continue
-            for node in ast.walk(tree):
-                if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
-                    f = node.value.func
-                    called = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", None)
-                    owner = getattr(getattr(f, "value", None), "id", None)
-                    if called in ("approve", "reject") and owner in ("review", "rw", "w"):
-                        offenders.append(f"{os.path.relpath(path, REPO)}:{node.lineno}")
+    for path in [m.path for m in codebase.modules(tests=True)]:
+        try:
+            with open(path, encoding="utf-8") as f:
+                tree = ast.parse(f.read())
+        except SyntaxError:
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
+                f = node.value.func
+                called = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", None)
+                owner = getattr(getattr(f, "value", None), "id", None)
+                if called in ("approve", "reject") and owner in ("review", "rw", "w"):
+                    offenders.append(f"{os.path.relpath(path, REPO)}:{node.lineno}")
     assert offenders == [], f"result of review.approve/reject discarded at {offenders}"
 
 

@@ -1,5 +1,6 @@
 """Issue #32 (library, CLI and protocol text): facts_batch.add_facts, `knowledge.py add-facts`,
 docs/register-facts-protocol.md. Temp dirs and temp git repos only; never real knowledge-private data."""
+import codebase
 import ast
 import concurrent.futures
 import hashlib
@@ -368,22 +369,17 @@ def test_add_fact_still_resolves_privacy_the_same_way(fb):
 
 def test_no_caller_discards_the_result_of_add_facts():
     offenders = []
-    for root, dirs, files in os.walk(REPO):
-        dirs[:] = [d for d in dirs if d not in {".git", ".claude", ".venv", "__pycache__", "node_modules"}]
-        for name in files:
-            if not name.endswith(".py"):
-                continue
-            path = os.path.join(root, name)
-            try:
-                tree = ast.parse(open(path, encoding="utf-8").read())
-            except SyntaxError:
-                continue
-            for node in ast.walk(tree):
-                if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
-                    f = node.value.func
-                    called = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", None)
-                    if called == "add_facts":
-                        offenders.append(f"{os.path.relpath(path, REPO)}:{node.lineno}")
+    for path in [m.path for m in codebase.modules(tests=True)]:
+        try:
+            tree = ast.parse(open(path, encoding="utf-8").read())
+        except SyntaxError:
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
+                f = node.value.func
+                called = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", None)
+                if called == "add_facts":
+                    offenders.append(f"{os.path.relpath(path, REPO)}:{node.lineno}")
     assert offenders == [], f"result of add_facts discarded at {offenders}"
 
 

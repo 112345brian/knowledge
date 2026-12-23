@@ -4,6 +4,7 @@
 The audit's new outcomes (a rebuttal row with a distinct reason and severity "info") are the kind a caller can
 silently ignore, so a scan test fails when a module that calls audit_claims never looks at `severity`.
 """
+import codebase
 import contextlib
 import importlib.util
 import json
@@ -160,13 +161,11 @@ def test_every_module_that_calls_audit_claims_looks_at_severity():
     # these hand the rows to their caller unchanged (port, adapter, service, composition root); the consumer
     # that decides what a row means is knowledge.py, which is in the scan
     pass_through = {"claims_audit.py", "fact_reads_port.py", "fact_reads_store.py", "queries_service.py", "queries.py"}
-    for root, dirs, files in os.walk(REPO):
-        dirs[:] = [d for d in dirs if d not in (".git", ".venv", "__pycache__", ".claude", "tests", "docs", ".tach")]
-        for name in files:
-            if name.endswith(".py") and name not in pass_through:
-                text = open(os.path.join(root, name), encoding="utf-8").read()
-                if re.search(r"\baudit_claims\(", text) and "severity" not in text:
-                    offenders.append(name)
+    for m in codebase.modules():
+        if m.rel not in pass_through:
+            text = open(m.path, encoding="utf-8").read()
+            if re.search(r"\baudit_claims\(", text) and "severity" not in text:
+                offenders.append(m.rel)
     assert offenders == [], f"these call audit_claims without checking severity: {offenders}"
 
 

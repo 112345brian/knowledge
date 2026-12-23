@@ -2,6 +2,7 @@
 config directory. A named file that is missing is an error, never a fallback; any setting can be overridden by its
 KNOWLEDGE_<NAME> environment variable; unknown keys and missing required ones are refused with the file named.
 """
+import codebase
 import os
 
 import pytest
@@ -247,11 +248,7 @@ def test_a_bad_local_file_is_refused_like_the_main_one(default_dir):
 def test_only_the_two_process_adapters_name_the_config_variable_and_they_agree():
     """The variable is the protocol between the adapter that starts a child (script_runner) and the loader that reads
     it (paths). Neither the model ring, the use cases nor the composition root may mention it: they pass a config file."""
-    import glob
     import script_runner
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    relative = (os.path.relpath(p, root).replace(os.sep, "/") for p in glob.glob(os.path.join(root, "**", "*.py"), recursive=True))
-    spelled = sorted(r for r in relative
-                     if not r.startswith("tests/") and '"KNOWLEDGE_CONFIG"' in open(os.path.join(root, r), encoding="utf-8").read())
+    spelled = sorted(m.rel for m in codebase.modules() if '"KNOWLEDGE_CONFIG"' in open(m.path, encoding="utf-8").read())
     assert spelled == ["paths.py", "script_runner.py"]
     assert script_runner.CONFIG_ENV_VAR == paths.CONFIG_ENV_VAR

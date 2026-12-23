@@ -1,5 +1,6 @@
 """A revision saved to the database that is the source of truth: entity links follow the new text and
 knowledge-normal.db never keeps serving what the fact used to say."""
+import codebase
 import ast
 import json
 import os
@@ -93,9 +94,8 @@ def test_a_normal_database_that_cannot_be_rebuilt_is_removed(published, monkeypa
 def test_only_the_composition_root_constructs_the_bare_database_adapter():
     """The bare adapter saves without relinking or rebuilding knowledge-normal.db."""
     built = []
-    for path in pathlib.Path(REPO).rglob("*.py"):
-        if {"tests", ".venv", ".claude", "src"} & set(path.relative_to(REPO).parts):
-            continue
+    for m in codebase.modules():
+        path = pathlib.Path(m.path)
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Call) and ast.unparse(node.func).endswith("fact_repository_store.SqliteFactRepository"):
                 built.append(path.name)
@@ -145,10 +145,8 @@ def test_added_facts_whose_normal_database_cannot_be_rebuilt_are_reported_and_it
 def test_every_caller_that_adds_facts_also_publishes_them():
     """The normal database is rebuilt at `publish`, so a function that appends and never publishes leaves it behind."""
     import ast
-    import glob
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     missing = []
-    for path in glob.glob(os.path.join(root, "*.py")):
+    for path in [m.path for m in codebase.modules() if m.folder == ""]:
         with open(path, encoding="utf-8") as f:
             tree = ast.parse(f.read())
         for fn in [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]:

@@ -7,6 +7,7 @@ carry the first two, and freshness is DERIVED by the writers, never passed in. T
 schema, every writer (add_fact, facts_batch, migrate_memory, the ingest scripts, revisions) and the
 normal-db copy. Fixtures only; nothing reads the real private data.
 """
+import codebase
 import contextlib
 import ast
 import json
@@ -449,9 +450,9 @@ def test_normal_db_copies_freshness_with_the_same_checks():
 # ------------------------------------------------------------------ callers must supply it
 
 def _py_sources():
-    for name in sorted(os.listdir(REPO)):
-        if name.endswith(".py"):
-            yield name, os.path.join(REPO, "ingest" if os.path.exists(os.path.join(REPO, "ingest", name)) else "", name)
+    for m in codebase.modules():
+        if m.folder != "client":
+            yield m.name + ".py", m.path
 
 
 def test_every_production_NewFact_call_names_its_freshness_inputs():

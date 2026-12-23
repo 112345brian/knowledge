@@ -1,4 +1,5 @@
 """The client registry: a client source is data the client directory registers, so adding one changes no base file."""
+import codebase
 import os
 
 import pytest
@@ -113,11 +114,10 @@ def test_no_base_module_names_a_shipped_client_source():
              "MUSIC_SOURCES", "bodybuilding.db", "measurement_metric_link", "concerts.py", "measurements.py",
              "link_fact_measurements.py", "music.sql", "measurements.sql", "clean-concerts")
     offenders = []
-    for folder in ("", "ingest"):
-        for name in sorted(os.listdir(os.path.join(REPO, folder) if folder else REPO)):
-            if name.endswith(".py"):
-                text = open(os.path.join(REPO, folder, name), encoding="utf-8").read()
-                offenders += [f"{folder + '/' if folder else ''}{name}: {n}" for n in names if n in text]
+    for m in codebase.modules():
+        if m.folder != "client":
+            text = open(m.path, encoding="utf-8").read()
+            offenders += [f"{m.rel}: {n}" for n in names if n in text]
     assert offenders == []
 
 

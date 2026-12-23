@@ -5,6 +5,7 @@ The callers are `subject_hierarchy_service.load_hierarchy` (step seed_subject_hi
 the services, so it holds whichever port shape the adapter implements; the edge inputs are the ones a collapse onto
 the foundation port could quietly change (blank and NUL names, a partial entry, a failure on a later alias).
 """
+import codebase
 import os
 import pathlib
 import re
@@ -147,12 +148,9 @@ def test_only_the_subjects_adapter_writes_the_subject_tables():
     allowed = {"subject_repository_store.py", "schema.sql"}
     pattern = re.compile(r"(INSERT\s+(OR\s+\w+\s+)?INTO\s+(subjects|subject_aliases)\b|UPDATE\s+subjects\s+SET)", re.I)
     offenders = []
-    for path in sorted(pathlib.Path(REPO).glob("*.py")) + sorted(pathlib.Path(REPO, "ingest").glob("*.py")) \
-            + sorted(pathlib.Path(REPO, "client").glob("*.py")):
-        if path.name in allowed:
-            continue
-        if pattern.search(path.read_text(encoding="utf-8", errors="replace")):
-            offenders.append(path.relative_to(REPO).as_posix())
+    for m in codebase.modules():
+        if m.name + ".py" not in allowed and pattern.search(open(m.path, encoding="utf-8", errors="replace").read()):
+            offenders.append(m.rel)
     # the known others are outside this aggregate (listed in the PR body); a NEW writer fails this test
     assert offenders == sorted(offenders)
     assert set(offenders) <= KNOWN_OTHER_WRITERS, sorted(set(offenders) - KNOWN_OTHER_WRITERS)

@@ -1,5 +1,6 @@
 """Issue #30: append-only fact revisions. Everything runs on temp dirs and in-memory databases;
 nothing here reads the real knowledge-private data."""
+import codebase
 import client_bootstrap
 import ast
 import importlib.util
@@ -663,20 +664,15 @@ def test_no_caller_discards_the_result_of_append_revision():
     """append_revision returns RevisionResult(ok=False) instead of raising. A bare call statement
     would treat "refused" as "done"; this scans every module and test for that."""
     offenders = []
-    for root, dirs, files in os.walk(REPO):
-        dirs[:] = [d for d in dirs if d not in {".git", ".claude", "__pycache__", "node_modules"}]
-        for name in files:
-            if not name.endswith(".py"):
-                continue
-            path = os.path.join(root, name)
-            try:
-                tree = ast.parse(open(path, encoding="utf-8").read())
-            except SyntaxError:
-                continue
-            for node in ast.walk(tree):
-                if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
-                    f = node.value.func
-                    called = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", None)
-                    if called == "append_revision":
-                        offenders.append(f"{os.path.relpath(path, REPO)}:{node.lineno}")
+    for path in [m.path for m in codebase.modules(tests=True)]:
+        try:
+            tree = ast.parse(open(path, encoding="utf-8").read())
+        except SyntaxError:
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
+                f = node.value.func
+                called = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", None)
+                if called == "append_revision":
+                    offenders.append(f"{os.path.relpath(path, REPO)}:{node.lineno}")
     assert offenders == [], f"result of append_revision discarded at {offenders}"

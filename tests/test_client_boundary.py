@@ -6,6 +6,7 @@ those tools do not: a lazy import inside a function, an `importlib.import_module
 with a literal client name, and a bare-stem import of a module that lives in client/ (which would only work by
 accident of sys.path). A client module may import the base freely: only the reverse is checked.
 """
+import codebase
 import ast
 import os
 
@@ -13,21 +14,13 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CLIENT = os.path.join(REPO, "client")
 
 
-def _py_files(folder):
-    for name in sorted(os.listdir(folder)):
-        if name.endswith(".py"):
-            yield os.path.join(folder, name)
-
-
 def _client_stems():
-    return {os.path.basename(p)[:-3] for p in _py_files(CLIENT) if not p.endswith("__init__.py")}
+    return {m.name for m in codebase.modules() if m.folder == "client" and m.name != "__init__"}
 
 
 def _base_files():
-    """Every module of the base: the repo root and ingest/ (tests are not modules of the product)."""
-    found = list(_py_files(REPO))
-    found += list(_py_files(os.path.join(REPO, "ingest")))
-    return found
+    """Every module of the base: all of the product but the client."""
+    return [m.path for m in codebase.modules() if m.folder != "client"]
 
 
 def client_imports(path, stems):

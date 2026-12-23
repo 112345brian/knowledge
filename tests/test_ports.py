@@ -5,6 +5,7 @@
 * a service runs against in-memory fakes, with no file, db, git or clock (the point of a port);
 * a service touches `os` only for os.path string handling.
 """
+import codebase
 import ast
 import dataclasses
 import importlib
@@ -55,8 +56,8 @@ def test_every_declared_port_has_a_static_adapter_assignment():
 
 def test_all_port_protocols_keep_commit_and_raw_sql_out_of_their_api():
     """Only UnitOfWork exposes commit; ports never offer SQL execution or cursor access."""
-    root = Path(REPO)
-    paths = sorted((*root.glob("*_port.py"), *(root / "client").glob("*_port.py")))
+    paths = [Path(m.path) for m in codebase.modules() if m.name.endswith("_port") and m.folder != "ingest"]
+    assert len(paths) > 40
     commits = []
     forbidden = {"execute", "executemany", "executescript", "cursor"}
     for path in paths:
@@ -73,7 +74,8 @@ def test_all_port_protocols_keep_commit_and_raw_sql_out_of_their_api():
 
 def test_application_services_commit_only_through_unit_of_work():
     offenders = []
-    paths = sorted((*Path(REPO).glob("*_service.py"), *(Path(REPO) / "client").glob("*_service.py")))
+    paths = [Path(m.path) for m in codebase.modules() if m.name.endswith("_service") and m.folder != "ingest"]
+    assert len(paths) > 30
     for path in paths:
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
@@ -467,9 +469,7 @@ def test_library_and_composition_modules_import_without_a_private_repo():
     """Configuration is injected, not read at import: with no config file at all, every
     composition root, the read adapter and the Typer app still import. Only the first use of a path fails."""
     import subprocess
-    import glob
-    steps = sorted(os.path.splitext(p)[0].replace(os.sep, ".").replace("/", ".") for p in
-                   glob.glob("ingest/*.py") + glob.glob("client/*.py") if not p.endswith("__init__.py"))
+    steps = sorted(f"{m.folder}.{m.name}" for m in codebase.modules() if m.folder and m.name != "__init__")
     code = ("import add_fact, review, lifecycle, facts_batch, migrate_memory, rules_edit, entities, subjects, "
             "fact_queries, knowledge, cli_add_fact, build, queries, " + ", ".join(steps) + "; print('ok')")
     env = {**os.environ, "KNOWLEDGE_CONFIG": "/nonexistent/config.toml"}
