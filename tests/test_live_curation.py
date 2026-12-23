@@ -393,6 +393,72 @@ def test_merge_into_a_private_subject_raises_what_moves(live):
     assert not {"Beta fact.", "Under beta."} & normal_statements(live)
 
 
+@pytest.mark.parametrize("tagged", ["middle", "alpha-child"])
+def test_merge_never_takes_the_target_out_from_under_a_private_subject(live, tagged):
+    """OLD -> X (private) -> INTO: INTO takes OLD's place, so it and what stays under it would leave X."""
+    add(live, "Middle fact.", "middle")
+    add(live, "Child fact.", "alpha-child")
+    ok(live.cli("subject", "parent", "middle", "beta"))
+    ok(live.cli("subject", "parent", "alpha", "middle"))
+    ok(live.cli("subject", "parent", "alpha-child", "alpha"))
+    ok(live.cli("privacy", "tag", "middle"))
+    before = query(live, "SELECT * FROM subjects"), subjects_of(live)
+    for args in ((), ("--dry-run",)):
+        refused = live.cli("subject", "merge", "beta", "alpha", *args)
+        assert refused.returncode != 0 and "private" in refused.stderr
+    assert (query(live, "SELECT * FROM subjects"), subjects_of(live)) == before
+    ok(live.cli("privacy", "tag", "alpha"))
+    ok(live.cli("subject", "merge", "beta", "alpha"))
+
+
+@pytest.mark.parametrize("args", [("parent", "alpha", "--none"), ("parent", "alpha", "beta"),
+                                  ("rename", "middle", "other")])
+def test_parent_and_rename_keep_descendants_of_a_private_subject_private(live, args):
+    add(live, "Middle fact.", "middle")
+    ok(live.cli("subject", "parent", "alpha", "middle"))
+    ok(live.cli("privacy", "tag", "middle"))
+    before = query(live, "SELECT * FROM subjects")
+    refused = live.cli("subject", *args)
+    assert refused.returncode != 0 and "private" in refused.stderr
+    assert query(live, "SELECT * FROM subjects") == before
+
+
+def normal_path(env):
+    return os.path.join(os.path.dirname(env.db), "knowledge-normal.db")
+
+
+def test_running_a_rule_command_again_applies_what_the_database_missed(live):
+    add(live, "Vex came over.")
+    ok(live.cli("privacy", "add-keyword", "Other"))                            # builds knowledge-normal.db
+    path = os.path.join(live.data_dir, "privacy_rules.json")
+    with open(path) as f:
+        rules = json.load(f)
+    rules["keywords"] = ["other", "vex"]                                       # written, never applied
+    with open(path, "w") as f:
+        json.dump(rules, f)
+    git(live.data_dir, "commit", "-q", "-am", "rule")
+    assert visibility(live, "Vex came over.") == "normal"
+    ok(live.cli("privacy", "add-keyword", "vex"))
+    assert visibility(live, "Vex came over.") == "private"
+    assert "Vex came over." not in normal_statements(live)
+
+
+def test_a_rule_the_database_would_not_take_leaves_no_normal_database_behind(live):
+    add(live, "Vex came over.")
+    ok(live.cli("privacy", "add-keyword", "Other"))
+    assert "Vex came over." in normal_statements(live)
+    os.chmod(live.db, 0o444)
+    try:
+        for _ in range(2):                                                     # the second run finds no change
+            failed = live.cli("privacy", "add-keyword", "Vex")
+            assert failed.returncode == 3 and "NOT applied" in failed.stderr
+            assert not os.path.exists(normal_path(live))
+    finally:
+        os.chmod(live.db, 0o644)
+    ok(live.cli("privacy", "add-keyword", "Vex"))
+    assert visibility(live, "Vex came over.") == "private"
+
+
 def test_a_merge_dry_run_changes_nothing(live):
     before = query(live, "SELECT * FROM subjects"), subjects_of(live)
     assert "dry run: would merge subject beta into alpha" in said(live.cli("subject", "merge", "beta", "alpha", "--dry-run"))

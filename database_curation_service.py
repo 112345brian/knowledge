@@ -149,8 +149,12 @@ def rename_subject(deps: CurationDeps, target: CurationTarget, edit, old: str, n
 
 
 def reapply_privacy(deps: CurationDeps, target: CurationTarget) -> CurationResult:
-    """Raise what the current rules cover, after they changed."""
-    return _change(deps, target, "apply the privacy rules", False, lambda session: (True, ()))
+    """Raise what the current rules cover. When the database will not take it, knowledge-normal.db is removed: it
+    may hold what the rules now keep out of it."""
+    result = _change(deps, target, "apply the privacy rules", False, lambda session: (True, ()))
+    if not result.ok:
+        deps.outputs.discard_normal(target.db_dir)
+    return result
 
 
 def merge_subjects(deps: CurationDeps, target: CurationTarget, old: str, into: str,
@@ -168,9 +172,12 @@ def merge_subjects(deps: CurationDeps, target: CurationTarget, old: str, into: s
         rules = deps.rules.load_rules(target.rules_path)
         after = {name: into if parent == old else parent for name, parent in parents.items() if name != old}
         after[into] = into_parent
-        if (privacy.subject_is_private(old, rules.with_context(parents=parents, known_subjects=set(parents)))
-                and not privacy.subject_is_private(into, rules.with_context(parents=after, known_subjects=set(after)))):
-            raise CurationError(f"{old!r} is private and {into!r} would not be; tag {into!r} private first "
+        exposed = subject_rules.newly_exposed(
+            parents, after, {old: into},
+            lambda name, tree: privacy.subject_is_private(name, rules.with_context(parents=tree)))
+        if exposed is not None:
+            name = into if exposed == old else exposed
+            raise CurationError(f"{exposed!r} is private and would not be afterwards; tag {name!r} private first "
                                 "(`privacy tag`)")
         notes: List[str] = []
         if old in rules.subject_tags:

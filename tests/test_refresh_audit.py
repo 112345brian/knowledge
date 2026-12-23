@@ -144,3 +144,26 @@ def test_a_refresh_keeps_a_renamed_and_moved_subject(world):
     subjects(root, lambda by, all_: all_.append({"name": "tea", "description": "stale"}))
     cli(env, "db", "refresh")
     assert (rows(db, "subjects"), rows(db, "subject_aliases")) == before
+
+
+@pytest.mark.parametrize("command", [("merge", "tea", "topic-a"), ("rename", "tea", "infusion")])
+def test_a_refresh_works_after_a_subject_took_another_name(world, command):
+    env, db, root = world
+    live(db)
+    cli(env, "subject", *command)
+    before = rows(db, "subjects"), rows(db, "subject_aliases")
+    cli(env, "db", "refresh")                                                  # the fact files still say "tea"
+    cli(env, "db", "refresh")
+    assert (rows(db, "subjects"), rows(db, "subject_aliases")) == before
+
+
+@pytest.mark.parametrize("command, now", [(("merge", "tea", "topic-a"), "topic-a"), (("rename", "tea", "infusion"), "infusion")])
+def test_a_refresh_works_when_the_inputs_name_both_names(world, command, now):
+    env, db, root = world
+    live(db)
+    cli(env, "subject", *command)
+    before = rows(db, "subjects"), rows(db, "subject_aliases")
+    subjects(root, lambda by, all_: all_.extend(
+        [{"name": n} for n in ("tea", now) if n not in by]))
+    cli(env, "db", "refresh")
+    assert (rows(db, "subjects"), rows(db, "subject_aliases")) == before

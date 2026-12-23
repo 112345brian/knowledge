@@ -27,7 +27,7 @@ def compose(locations, clock):
     def edit_rules(edit, describe, allow_dirty, dry_run):
         """Edit the rules file; on a database that is the source of truth, raise what the new rules cover."""
         result = edit_file_rules(edit, describe, allow_dirty, dry_run)
-        if result.changed and not dry_run and live_storage.is_live(locations):
+        if not dry_run and live_storage.is_live(locations):    # also when unchanged: an earlier apply may have failed
             applied = database_curation.DatabaseCuration(locations, clock).reapply_privacy()
             problem = applied.commit_error or "; ".join(applied.errors)
             if problem:

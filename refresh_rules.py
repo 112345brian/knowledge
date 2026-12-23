@@ -117,7 +117,8 @@ def _key(spec: TableSpec, row: Row) -> Tuple:
 def _match(spec: TableSpec, live: Sequence[Row], staged: Sequence[Row],
            aliases: Mapping[str, Any]) -> List[Optional[Row]]:
     """The live row of each staged row, or None. Equal keys first, so an old name never takes the row that still
-    carries its own; then a live alias of the row."""
+    carries its own; then a live alias of the row. Where the live row is only ever added to ("insert"), several
+    names may be that one row (inputs that still name a subject since merged); elsewhere a row is matched once."""
     waiting: Dict[Tuple, List[Row]] = {}
     for row in live:
         waiting.setdefault(_key(spec, row), []).append(row)
@@ -131,7 +132,7 @@ def _match(spec: TableSpec, live: Sequence[Row], staged: Sequence[Row],
     used = {row["_rowid"] for row in found if row is not None}
     for i, row in enumerate(staged):
         other = by_id.get(aliases.get(str(row.get(spec.key[0]))))
-        if found[i] is None and other is not None and other["_rowid"] not in used:
+        if found[i] is None and other is not None and (spec.policy == "insert" or other["_rowid"] not in used):
             found[i] = other
             used.add(other["_rowid"])
     return found

@@ -92,6 +92,9 @@ def _edit_rules(c, edit, describe, allow_dirty, dry_run):
         _fail(e)
     if not res.changed:
         print(f"no change: {res.path} already has this rule state")
+        if res.apply_error:
+            print(f"error: the rule was NOT applied to the database: {res.apply_error}", file=sys.stderr)
+            raise typer.Exit(3)
         return
     if res.not_in_git:
         print(f"note: {res.directory} is not inside a git repository; the change will not be committed.", file=sys.stderr)
