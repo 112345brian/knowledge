@@ -8,6 +8,7 @@ import pytest
 
 import build_rules
 import fact_repository_store as store
+from fact_repository_port import Fetched, History
 import privacy_store
 from appctx import fixed_clock
 from test_fact_revisions import world, entry, T1, T2  # noqa: F401  (world is a fixture)
@@ -45,12 +46,12 @@ def revise(repo, key, changes, at=T1, **kw):
 
 
 def test_load_save_and_history(repo):
-    assert repo.get("a")["statement"] == "A." and repo.get("a")["revision"] == 1
-    assert repo.get("nope") is None and repo.history("nope") == []
+    assert repo.get("a").fact["statement"] == "A." and repo.get("a").fact["revision"] == 1
+    assert repo.get("nope") == Fetched(True) and repo.history("nope") == History(True)
     result = revise(repo, "a", {"statement": "  New.  "})
     assert result.ok, result.errors
-    assert result.revision == repo.get("a") and repo.get("a")["statement"] == "New."
-    assert [r["revision"] for r in repo.history("a")] == [1, 2]
+    assert result.revision == repo.get("a").fact and repo.get("a").fact["statement"] == "New."
+    assert [r["revision"] for r in repo.history("a").revisions] == [1, 2]
 
 
 def test_refusals_write_nothing(repo):
@@ -63,17 +64,17 @@ def test_refusals_write_nothing(repo):
             ("a", {"notes": "x"}, {"expect": {"status": "retracted"}}, "precondition failed"),
             ("a", {"trust_level": "certain"}, {}, "trust_level"),
             ("a", {"subject": "x"}, {}, "cannot change")]:
-        before = repo.history(key)
+        before = repo.history(key).revisions
         result = revise(repo, key, changes, at=T2, **kw)
         assert not result.ok and word in result.errors[0], (changes, result.errors)
-        assert repo.history(key) == before
+        assert repo.history(key).revisions == before
 
 
 def test_a_private_fact_takes_its_history_private_in_the_database(world, tmp_path):
     world.seed(general=[entry("a", statement="A.", date_added="2026-09-01", visibility="normal")])
     repo = database_repository(world, tmp_path)
     assert revise(repo, "a", {"visibility": "private"}).ok
-    assert [r["visibility"] for r in repo.history("a")] == ["private", "private"]
+    assert [r["visibility"] for r in repo.history("a").revisions] == ["private", "private"]
     con = sqlite3.connect(repo.path)
     assert con.execute("SELECT visibility FROM facts WHERE source_key = 'a'").fetchone() == ("private",)
 
@@ -97,7 +98,7 @@ def test_a_database_built_from_files_is_never_written(world, tmp_path):
     con.close()
     result = revise(repo, "a", {"notes": "x"})
     assert not result.ok and "built from files" in result.errors[0]
-    assert len(repo.history("a")) == 1
+    assert len(repo.history("a").revisions) == 1
 
 
 @pytest.mark.parametrize("storage", [files_repository, database_repository], ids=["files", "database"])
@@ -107,8 +108,16 @@ def test_the_privacy_rules_apply_to_what_is_saved_and_a_bad_rules_file_saves_not
     with open(rules_file(world), "w") as f:
         json.dump({"version": 1, "keywords": ["zebra"]}, f)
     result = revise(repo, "a", {"statement": "My zebra."})
-    assert result.ok and result.revision == repo.get("a") and result.revision["visibility"] == "private"
+    assert result.ok and result.revision == repo.get("a").fact and result.revision["visibility"] == "private"
     with open(rules_file(world), "w") as f:
         f.write("{not json")
     assert not revise(repo, "a", {"notes": "x"}, at=T2).ok
-    assert len(repo.history("a")) == 2
+    assert len(repo.history("a").revisions) == 2
+
+
+def test_get_and_history_answer_with_the_error_instead_of_raising(repo, world):
+    broken = repo.path if hasattr(repo, "path") else os.path.join(world.env.data_dir, "general_facts.json")
+    with open(broken, "wb") as f:
+        f.write(b"not a database, not json " * 100)
+    assert not repo.get("a").ok and repo.get("a").errors
+    assert not repo.history("a").ok and repo.history("a").errors

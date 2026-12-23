@@ -237,6 +237,9 @@ These amend increments 3-5 above; where they differ, this section wins.
   events are matched whatever path their input was read from, and an identifier or alias that moved leaves its old row.
 - A revision saved to the live database goes through `database_facts.compose`, which also relinks the fact's entities and
   rebuilds `knowledge-normal.db`, removing it if that fails.
+- **Built:** review, lifecycle, add, batch and migrate-memory use the database when it carries the mark and the files
+  otherwise (`database_facts.ConfiguredFactRepositories`). The entities, subjects, rules and privacy-tag commands still
+  write files.
 - Never delete or `INSERT OR REPLACE` a row curated data points to (`sources`, `vault_files`, `measurements`): the
   cascade erases citations and links. Mark a vanished row instead. A source row that changed is updated or reported,
   never silently ignored.

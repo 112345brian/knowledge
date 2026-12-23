@@ -82,7 +82,7 @@ class PublishedFactRepository:
         begun = self._deps.repository.begin(publish, allow_dirty)
         if not begun.ok or begun.change is None:
             return begun
-        return Begun(True, _PublishedChange(self, begun.change), begun.notes)
+        return Begun(True, _PublishedChange(self, begun.change), begun.notes, stored_in=begun.stored_in)
 
     def write(self, write: Callable[[], _Result], written: Callable[[_Result], Sequence[str]]):
         """(result, why it is not published or None) for one write of `write()`, under the rebuild lock.

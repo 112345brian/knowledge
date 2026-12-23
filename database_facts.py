@@ -1,8 +1,10 @@
-"""Composition root for the facts of the database that is the source of truth: binds database_revision_service to the
-SQLite adapters. Composition root (tach layer `composition`). The only place the bare database adapter is constructed (a test checks)."""
+"""Composition root for where facts are kept. A database marked as the source of truth is bound here to
+database_revision_service and the SQLite adapters; otherwise the facts are the files.
+Composition root (tach layer `composition`). The only place the bare database adapter is constructed (a test checks)."""
 
 __arbor__ = {"ring": "composition"}
 
+import build_rules
 import database_revision_service
 import fact_ingest
 import fact_ingest_decisions
@@ -54,3 +56,24 @@ def compose(locations, db_path=None, db_dir=None, files=local_buildfiles):
         outputs=NormalOutputs(files, locations)))
     return database_revision_service.PublishedFactRepository(
         deps, path, directory, lambda: locks.file_lock(locks.lock_path(path)))
+
+
+class ConfiguredFactRepositories:
+    """`fact_repository_port.FactRepositories` for the configured database. Marked live, it holds the facts, whatever
+    data directory or database a call names; otherwise the files of the named data directory do. Asked on each
+    `open`, so a long-running server follows the mark."""
+
+    def __init__(self, locations, git, files=local_buildfiles):
+        self._locations, self._git, self._files = locations, git, files
+
+    def _live(self):
+        try:
+            return self._files.application_id(self._locations.db_path) == build_rules.LIVE_APPLICATION_ID
+        except OSError:         # unreadable: it may be the truth, so the files must not be written instead
+            return True
+
+    def open(self, data_dir, db=None, facts_file=None):
+        """The repository that holds the facts for this call."""
+        if self._live():
+            return compose(self._locations, files=self._files)
+        return fact_repository_store.FileFactRepository(data_dir, db, self._git, facts_file)

@@ -237,6 +237,7 @@ class MigrationReport:
     refused: Optional[str] = None       # whole run refused before writing (dirty tree, unreadable data file...)
     commit: Optional[str] = None
     commit_error: Optional[str] = None
+    stored_in: Optional[str] = None     # the database written, when there is nothing to commit
     detached: bool = False
     not_in_git: bool = False
 

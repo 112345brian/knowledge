@@ -49,6 +49,7 @@ class BatchResult:
     commit: Optional[str] = None
     commit_error: Optional[str] = None                # facts written but NOT committed
     detached: bool = False
+    stored_in: Optional[str] = None     # the database written, when there is nothing to commit
 
     @property
     def saved(self):

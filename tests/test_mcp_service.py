@@ -357,8 +357,8 @@ def test_every_outcome_field_of_record_fact_is_handled_by_the_service():
     """A new field on RecordResult that the MCP reply ignores would be silently dropped: fail until it is handled."""
     import dataclasses
     import add_fact_service
-    handled = {"added", "refused", "repo", "data_dir", "message", "commit", "detached", "commit_error"}
+    handled = {"added", "refused", "repo", "data_dir", "message", "commit", "detached", "commit_error", "stored_in"}
     assert {f.name for f in dataclasses.fields(add_fact_service.RecordResult)} == handled
     src = open(os.path.join(REPO, "mcp_rules.py"), encoding="utf-8").read()
-    for used in ("refused", "commit_error", "added", "repo"):
+    for used in ("refused", "commit_error", "added", "repo", "stored_in"):
         assert used in src

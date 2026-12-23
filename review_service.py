@@ -194,6 +194,7 @@ def _transition(deps, refs, to_status, outcome, reason, via, session_id, data_di
         result.errors.extend(begun.errors)
         return result
     result.notes.extend(begun.notes)
+    result.stored_in = begun.stored_in
     change = begun.change
 
     for ref, key, pos in todo:

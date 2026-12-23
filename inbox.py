@@ -145,7 +145,7 @@ def render_page(vm, token, flash=None):
     parts = []
     n = len(vm["facts"])
     parts.append(f'<h1>Pending facts: <span class="count">{n}</span> pending</h1>')
-    parts.append('<div class="banner">This page lists the built database, a snapshot: rebuild '
+    parts.append('<div class="banner">This page lists the database. Where it is built from files it is a snapshot: rebuild '
                  '(<code>knowledge.py build</code>) to see new pending facts. Local only (127.0.0.1); it shows private facts.')
     if vm["hidden_reviewed"]:
         parts.append(f'<br>{vm["hidden_reviewed"]} fact(s) in the snapshot were already reviewed and are not shown.')

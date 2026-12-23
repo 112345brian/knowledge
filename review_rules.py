@@ -33,6 +33,7 @@ class ReviewResult:
     notes: List[str] = field(default_factory=list)
     commit: Optional[str] = None                      # short hash when a commit was made
     commit_error: Optional[str] = None                # revisions written but NOT committed
+    stored_in: Optional[str] = None     # the database written, when there is nothing to commit
     detached: bool = False
 
     @property

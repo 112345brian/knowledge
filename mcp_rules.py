@@ -39,8 +39,8 @@ INSTRUCTIONS = (
     "trust_level, and freshness (recheck_by, or no_decay with a recheck_rationale). New facts are stored "
     "private and pending: a person reviews them before they count. The exception: for a public, non-personal claim give "
     "source_url, is_personal=false and visibility=normal; if the server finds source_quote word for word on that page, "
-    "the fact is approved automatically. Search sees only the last built database; where the background "
-    "rebuild is installed it picks new facts up about two minutes after the last change, with no command. Never put an unverified claim at trust 'verified'."
+    "the fact is approved automatically. Where the database is built from files, search sees only the last build; where "
+    "the background rebuild is installed it picks new facts up about two minutes after the last change, with no command. Never put an unverified claim at trust 'verified'."
 )
 
 
@@ -253,16 +253,20 @@ def add_fact_result(outcome, waits=None):
         return tool_result("Refused, nothing was written:\n- " + "\n- ".join(errors + notes), is_error=True)
     entry = added.entry or {}
     state = "auto-approved (its quote is in the source word for word)" if entry.get("status") == "active" else "pending review"
-    lines = [f"Stored fact {entry.get('source_key', '?')} as {entry.get('visibility', 'private')} and {state} "
-             f"({added.total} facts in the file). It appears in search after the next rebuild (on its own about two minutes after the last change, where the background rebuild is installed)."]
+    held = (f"({added.total} facts in the database)." if outcome.stored_in is not None else
+            f"({added.total} facts in the file). It appears in search after the next rebuild (on its own about two minutes after the last change, where the background rebuild is installed).")
+    lines = [f"Stored fact {entry.get('source_key', '?')} as {entry.get('visibility', 'private')} and {state} " + held]
     if waits is not None:
         lines.append(f"Not auto-approved: {waits}.")
     if added.privacy is not None and added.privacy.raised_above_request:
         lines.append(f"Stored as private although normal was requested: {added.privacy.explain()}")
     lines += notes
     if outcome.commit_error is not None:
-        lines.append(f"The fact IS in the facts file but is NOT committed: {outcome.commit_error}")
+        lines.append(f"The fact IS saved in the database but is {outcome.commit_error}" if outcome.stored_in is not None
+                     else f"The fact IS in the facts file but is NOT committed: {outcome.commit_error}")
         return tool_result("\n".join(lines), is_error=True)
+    if outcome.stored_in is not None:
+        return tool_result("\n".join(lines))
     if outcome.repo is None:
         lines.append("The data file is not inside a git repository, so it was not committed.")
     else:

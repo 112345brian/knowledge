@@ -119,6 +119,7 @@ def _run(deps, verb, ref, by_ref, reason, via, session_id, data_dir, commit, all
         result.errors.extend(begun.errors)
         return result
     result.notes.extend(begun.notes)
+    result.stored_in = begun.stored_in
     change = begun.change
 
     for attempt in (1, 2):
@@ -228,7 +229,7 @@ def _revise(deps, ref, changes, reason, via, session_id, data_dir, commit, allow
             return ReviseResult(False, "skipped", ref, key,
                                 "changed by someone else since it was loaded; reload and try again", errors=res.errors)
         return _fail(ref, "; ".join(res.errors), source_key=key)
-    out = ReviseResult(True, "changed", ref, key, f"{verb}: {', '.join(changes)}", notes=notes, revision=res.revision)
+    out = ReviseResult(True, "changed", ref, key, f"{verb}: {', '.join(changes)}", notes=notes, revision=res.revision, stored_in=begun.stored_in)
     published = change.publish(f"{verb}: {key} ({', '.join(changes)})")
     out.commit, out.detached = published.commit, published.detached
     if published.problem:

@@ -36,6 +36,22 @@ class Found:
 
 
 @dataclass(frozen=True)
+class Fetched:
+    """One fact as it stands: `fact` None when there is no such fact, `errors` when it could not be read."""
+    ok: bool
+    fact: Optional[Mapping[str, object]] = None
+    errors: List[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class History:
+    """One fact's revisions, oldest first: empty when there is no such fact, `errors` when they could not be read."""
+    ok: bool
+    revisions: List[Mapping[str, object]] = field(default_factory=list)
+    errors: List[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
 class FloorContext:
     """The privacy rules and the subject tree they apply to (`parents` None: no tree at hand)."""
     rules: Optional[privacy.Rules] = None
@@ -105,14 +121,15 @@ class Begun:
     notes: List[str] = field(default_factory=list)
     errors: List[str] = field(default_factory=list)
     repo: Optional[str] = None      # the git repository publishing will commit to, where publishing is a commit
+    stored_in: Optional[str] = None     # the database written, where saving is the whole job (nothing to commit)
 
 
 class FactRepository(Protocol):
-    def get(self, source_key: str) -> Optional[Mapping[str, object]]:
-        """The fact as it stands (its latest revision), or None."""
+    def get(self, source_key: str) -> Fetched:
+        """The fact as it stands (its latest revision)."""
 
-    def history(self, source_key: str) -> List[Mapping[str, object]]:
-        """Every revision of the fact, oldest first; empty for an unknown key."""
+    def history(self, source_key: str) -> History:
+        """Every revision of the fact, oldest first."""
 
     def load(self) -> Loaded:
         """Every fact as it stands."""

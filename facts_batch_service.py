@@ -199,6 +199,7 @@ def add_facts(deps, items, status="active", captured_via=DEFAULT_CAPTURED_VIA, s
             item.outcome, item.errors = "not_saved", []
         return result
     result.notes.extend(begun.notes)
+    result.stored_in = begun.stored_in
 
     entries = [deps.add_fact.build_entry(fact, visibility=resolution.visibility) for _, fact, resolution in todo]
 

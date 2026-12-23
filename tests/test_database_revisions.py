@@ -69,7 +69,7 @@ def test_entity_links_follow_the_new_statement(published):
 def test_reads_pass_through_and_a_refusal_leaves_the_normal_database_alone(published):
     repo, _, normal = published
     before = os.stat(normal).st_mtime_ns
-    assert repo.get("a")["statement"] == "A." and len(repo.history("b")) == 2
+    assert repo.get("a").fact["statement"] == "A." and len(repo.history("b").revisions) == 2
     assert not revise(repo, "a", {"statement": "A."}, at=T2).ok
     assert os.stat(normal).st_mtime_ns == before
 
@@ -87,7 +87,7 @@ def test_a_normal_database_that_cannot_be_rebuilt_is_removed(published, monkeypa
     assert published.problem.startswith("NOT published: ") and "disk full" in published.problem
     assert published.where == str(repo.path)
     assert not os.path.exists(normal)
-    assert repo.get("a")["visibility"] == "private"                 # the revision itself is saved
+    assert repo.get("a").fact["visibility"] == "private"                 # the revision itself is saved
 
 
 def test_only_the_composition_root_constructs_the_bare_database_adapter():

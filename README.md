@@ -140,7 +140,7 @@ and `<command> --help` for its options. Read commands accept `--json`.
 
 | Command | What it does |
 | --- | --- |
-| `add-fact STATEMENT` | Append an ad hoc fact to general_facts.json (in knowledge-private), enforcing the shape seed_general_facts.py expects. |
+| `add-fact STATEMENT` | Add an ad hoc fact: to the database when it is the source of truth, else to general_facts.json in knowledge-private. |
 | `add-facts [FILE]` | Add a batch of reviewed facts from a JSON list (FILE, or - / no argument for stdin) in one atomic write and one commit. |
 | `approve [REFS...]` | Approve pending facts (REF is a fact id or a source_key): appends an 'active' revision and commits it to the data repo. |
 | `audit-claims` | List claims whose premises (cited facts) are superseded, retracted or past recheck_by. |

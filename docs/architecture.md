@@ -173,7 +173,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `building` | composition | composition root | Composition root of the database rebuild: binds `build_service` to its adapters and owns the session factory and the step registry. |
 | `client_bootstrap` | composition | composition root | Composition: the one place the base looks for the client's registration, and the only place that does. |
 | `container` | composition | composition root | The composition root of the whole application: one object that wires every use case for one `Locations` and one `Clock`. |
-| `database_facts` | composition | composition root | Composition root for the facts of the database that is the source of truth: binds database_revision_service to the SQLite adapters. |
+| `database_facts` | composition | composition root | Composition root for where facts are kept. |
 | `db_export` | composition | composition root | Composition root (tach layer `composition`) for exporting the database to text files and importing them into a new database. |
 | `db_snapshot` | composition | composition root | Composition root (tach layer `composition`) for database snapshots and the in-place restore of chosen tables. |
 | `docs` | composition | composition root | Composition root for checking and rebuilding the generated documentation regions. |

@@ -10,7 +10,7 @@ usual workflow.
 
 ### `add-fact STATEMENT`
 
-Append an ad hoc fact to general_facts.json (in knowledge-private), enforcing the shape seed_general_facts.py expects. Freshness is mandatory (#7). A new fact needs EITHER --recheck-by (a date or short phrase) OR --no-decay together with --recheck-rationale saying why it does not decay; neither, or both, is refused. --no-decay is NOT an excuse to default --trust to 'verified': the fact still needs an honestly considered trust level (cross-checked against an ID vs. typed from memory). The schema only enforces that one of the two is present; it cannot judge whether a fact really does not decay. Staleness only: a fact that was wrong when typed is --trust's job.
+Add an ad hoc fact: to the database when it is the source of truth, else to general_facts.json in knowledge-private. Freshness is mandatory (#7). A new fact needs EITHER --recheck-by (a date or short phrase) OR --no-decay together with --recheck-rationale saying why it does not decay; neither, or both, is refused. --no-decay is NOT an excuse to default --trust to 'verified': the fact still needs an honestly considered trust level (cross-checked against an ID vs. typed from memory). The schema only enforces that one of the two is present; it cannot judge whether a fact really does not decay. Staleness only: a fact that was wrong when typed is --trust's job.
 
 - `--allow-dirty`: Skip the clean-tree check on knowledge-private (deliberate batch edits only); the commit still contains only the facts file.
 - `--applies-to APPLIES_TO`: Who or what the fact applies to (a population or condition the source states); never guess one (#45).
@@ -284,7 +284,7 @@ Every revision of a fact, oldest first. REF is a fact id (digits) or a source_ke
 
 ### `inbox`
 
-Serve the pending-fact review page on 127.0.0.1 ONLY (it shows private facts; never expose it). Lists the built db snapshot: rebuild to see new pending facts.
+Serve the pending-fact review page on 127.0.0.1 ONLY (it shows private facts; never expose it). Lists the database: where it is built from files, rebuild to see new pending facts.
 
 - `--no-open`: Do not open a browser tab.
 - `--port PORT`: Port on 127.0.0.1 (0 = any free port).

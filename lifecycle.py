@@ -51,7 +51,7 @@ Library code never prints or exits. Callers must check `.ok` (tests/test_lifecyc
 
 __arbor__ = {"ring": "composition"}
 
-import fact_repository_store
+import database_facts
 import lifecycle_service
 import private_git
 from wiring import bind_all
@@ -62,5 +62,5 @@ API = ("supersede", "retract", "set_visibility", "edit_fact")
 def compose(locations, clock):
     """The lifecycle API wired to the real adapters for these `locations`."""
     deps = lifecycle_service.LifecycleDeps(clock=clock, locations=locations,
-                                           fact_repositories=fact_repository_store.FileFactRepositories(private_git))
+                                           fact_repositories=database_facts.ConfiguredFactRepositories(locations, private_git))
     return bind_all(lifecycle_service, deps, API)

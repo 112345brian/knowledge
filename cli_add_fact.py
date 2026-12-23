@@ -35,7 +35,7 @@ Kind = enum.Enum("Kind", [(v, v) for v in KIND_VALUES], type=str)
 
 
 HELP = (
-    "Append an ad hoc fact to general_facts.json (in knowledge-private), enforcing the shape seed_general_facts.py expects. "
+    "Add an ad hoc fact: to the database when it is the source of truth, else to general_facts.json in knowledge-private. "
     "Freshness is mandatory (#7). A new fact needs EITHER --recheck-by (a date or short phrase) OR --no-decay together with "
     "--recheck-rationale saying why it does not decay; neither, or both, is refused. --no-decay is NOT an excuse to default "
     "--trust to 'verified': the fact still needs an honestly considered trust level (cross-checked against an ID vs. typed "
@@ -81,7 +81,7 @@ def register(app):
             captured_via=captured_via, session_id=session_id,
         )
         result = c.add_fact.record_fact(fact, allow_dirty=allow_dirty)
-        if result.repo is None and result.refused is None:
+        if result.repo is None and result.refused is None and result.stored_in is None:
             print(f"note: {result.data_dir} is not inside a git repository; the change will not be committed.", file=sys.stderr)
         if result.refused is not None:
             print(f"error: {result.refused}", file=sys.stderr)
@@ -95,9 +95,14 @@ def register(app):
         added = result.added
         if added.privacy is not None and added.privacy.raised_above_request:
             print(f"note: stored as private although {fact.visibility} was requested -- {added.privacy.explain()}", file=sys.stderr)
-        print(f"Added to {c.add_fact.data_file_label()} ({added.total} facts total). Run `python3 build.py` to rebuild knowledge.db.")
+        if result.stored_in is not None:
+            print(f"Added to {result.stored_in} ({added.total} facts total).")
+        else:
+            print(f"Added to {c.add_fact.data_file_label()} ({added.total} facts total). Run `python3 build.py` to rebuild knowledge.db.")
         if result.commit_error is not None:
-            print(f"error: the fact IS in {c.add_fact.data_file_path()} but is NOT committed: {result.commit_error}", file=sys.stderr)
+            state = (f"IS saved in {result.stored_in} but is" if result.stored_in is not None
+                     else f"IS in {c.add_fact.data_file_path()} but is NOT committed:")
+            print(f"error: the fact {state} {result.commit_error}", file=sys.stderr)
             raise typer.Exit(3)
         if result.repo is not None:
             print(f"Committed {result.commit} in {result.repo}: {result.message}")

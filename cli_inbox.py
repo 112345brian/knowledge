@@ -32,7 +32,7 @@ def _fail(msg, code=1):
 
 def register(app):
     @app.command("inbox", help="Serve the pending-fact review page on 127.0.0.1 ONLY (it shows private facts; never expose it). "
-                               "Lists the built db snapshot: rebuild to see new pending facts.")
+                               "Lists the database: where it is built from files, rebuild to see new pending facts.")
     def cmd_inbox(ctx: typer.Context, port: int = typer.Option(inbox.DEFAULT_PORT, "--port", min=0, max=65535, help="Port on 127.0.0.1 (0 = any free port)."),
                   no_open: bool = typer.Option(False, "--no-open", help="Do not open a browser tab.")):
         c = ctx.obj

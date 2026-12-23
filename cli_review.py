@@ -51,7 +51,7 @@ def _report_review(res, as_json):
             print(f"error: {res.commit_error}", file=sys.stderr)
         if res.detached:
             print("warning: the data repo has a detached HEAD; that commit is not on any branch.", file=sys.stderr)
-        if res.changed:
+        if res.changed and res.stored_in is None:
             print("note: knowledge.db is not rebuilt yet; run `knowledge.py build` to see the change.", file=sys.stderr)
     code = _review_exit_code(res)
     if code:

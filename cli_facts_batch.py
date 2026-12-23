@@ -74,7 +74,8 @@ def _print_result(result):
     if result.dry_run:
         print(f"dry run: {len([i for i in result.items if i.outcome == 'would_save'])} of {len(result.items)} would be saved; nothing written.")
     elif result.saved:
-        print(f"Saved {len(result.saved)} of {len(result.items)} ({result.total} facts total). Run `python3 build.py` to rebuild knowledge.db.")
+        hint = "" if result.stored_in is not None else " Run `python3 build.py` to rebuild knowledge.db."
+        print(f"Saved {len(result.saved)} of {len(result.items)} ({result.total} facts total).{hint}")
     if result.commit:
         print(f"Committed {result.commit}")
     if result.detached:

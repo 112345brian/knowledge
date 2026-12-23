@@ -12,7 +12,7 @@ import os
 
 import add_fact_service
 import add_fact_store
-import fact_repository_store
+import database_facts
 import ids
 import private_git
 import privacy_store
@@ -37,7 +37,7 @@ def compose(locations, clock):
     file as it is shown in messages: relative to this repo."""
     deps = add_fact_service.AddFactDeps(facts_file=add_fact_store, rules=privacy_store, clock=clock, ids=ids,
                                         locations=locations,
-                                        fact_repositories=fact_repository_store.FileFactRepositories(private_git))
+                                        fact_repositories=database_facts.ConfiguredFactRepositories(locations, private_git))
     api = bind_all(add_fact_service, deps, API)
     api.data_file_path = lambda: locations.data_path
     api.data_file_label = lambda: data_file_label(locations.data_path)

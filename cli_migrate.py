@@ -38,7 +38,8 @@ def _text(report, verbose):
     if report.detached:
         print("warning: the private repo has a detached HEAD; that commit is not on any branch.", file=sys.stderr)
     if report.commit_error:
-        print(f"error: the facts ARE written but NOT committed: {report.commit_error}", file=sys.stderr)
+        state = (f"saved in {report.stored_in} but are" if report.stored_in is not None else "written but NOT committed:")
+        print(f"error: the facts ARE {state} {report.commit_error}", file=sys.stderr)
 
 
 def register(app):

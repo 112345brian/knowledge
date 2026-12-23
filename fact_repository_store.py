@@ -20,7 +20,8 @@ import revisions_store
 import subjects_store
 from new_fact import DataFileError
 from fact_entry import REVISION_KEYS, RevisionError
-from fact_repository_port import Added, Begun, FloorContext, Found, Loaded, Published, Recorded, SubjectTree
+from fact_repository_port import (Added, Begun, Fetched, FloorContext, Found, History, Loaded, Published, Recorded,
+                                  SubjectTree)
 from locations import FACTS_FILENAME, join_path
 
 _HISTORY = ("SELECT " + ", ".join(REVISION_KEYS) + " FROM fact_revisions WHERE source_key = ? ORDER BY revision")
@@ -73,6 +74,10 @@ def _recorded_elsewhere(data_dir, facts_file):
     return out
 
 
+def _latest(history):
+    return Fetched(history.ok, history.revisions[-1] if history.revisions else None, history.errors)
+
+
 class FileFactRepository:
     """The entry files and the revision log in `data_dir`; publishing commits what was written with `git` (a
     PrivateGit). `db` is the built database, for fact ids, sources and the subject tree; `facts_file` is where new
@@ -113,10 +118,15 @@ class FileFactRepository:
         return Recorded(True, [{"source_key": k, "notes": n} for k, n in notes.items()])
 
     def get(self, source_key):
-        history = self.history(source_key)
-        return history[-1] if history else None
+        return _latest(self.history(source_key))
 
     def history(self, source_key):
+        try:
+            return History(True, self._revisions(source_key))
+        except (RevisionError, OSError, ValueError) as e:
+            return History(False, errors=[str(e)])
+
+    def _revisions(self, source_key):
         entries = revisions_store.load_entries(self._dir)
         entry = next((e for e in entries if e["key"] == source_key), None)
         if entry is None:
@@ -324,8 +334,7 @@ class SqliteFactRepository:
         return con
 
     def get(self, source_key):
-        history = self.history(source_key)
-        return history[-1] if history else None
+        return _latest(self.history(source_key))
 
     def _snapshot(self, con):
         states = {row[0]: dict(zip(REVISION_KEYS, row)) for row in con.execute(_LATEST)}
@@ -336,8 +345,11 @@ class SqliteFactRepository:
                                   dict(con.execute(_SUBJECTS)))
 
     def history(self, source_key):
-        with closing(self._connect()) as con:
-            return [dict(zip(REVISION_KEYS, row)) for row in con.execute(_HISTORY, (source_key,))]
+        try:
+            with closing(self._connect()) as con:
+                return History(True, [dict(zip(REVISION_KEYS, row)) for row in con.execute(_HISTORY, (source_key,))])
+        except sqlite3.Error as e:
+            return History(False, errors=[str(e)])
 
     def load(self):
         try:
@@ -364,7 +376,7 @@ class SqliteFactRepository:
 
     def begin(self, publish=True, allow_dirty=False):
         """A save is its own transaction and there is nothing to commit afterwards."""
-        return Begun(True, _SqliteChange(self))
+        return Begun(True, _SqliteChange(self), stored_in=str(self.path))
 
     def save(self, source_key, changes, reason, via, session_id=None, expect=None, *, clock):
         """One revision in one transaction."""

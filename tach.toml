@@ -249,7 +249,7 @@ depends_on = [
     "wiring",
     "privacy_store",
     "private_git",
-    "fact_repository_store",
+    "database_facts",
 ]
 
 [[modules]]
@@ -292,7 +292,7 @@ depends_on = ["build_port", "build_rules", "entity_link_rules", "fact_repository
 [[modules]]
 path = "database_facts"  # COMPOSITION ROOT: binds database_revision_service; holds the rebuild lock
 layer = "composition"
-depends_on = ["database_revision_service", "entity_repository_store", "fact_repository_store", "local_buildfiles", "locks", "normal_outputs", "privacy_store", "wiring", "fact_ingest", "fact_ingest_decisions", "local_inputs", "local_stores", "locations"]
+depends_on = ["database_revision_service", "entity_repository_store", "fact_repository_store", "local_buildfiles", "locks", "normal_outputs", "privacy_store", "wiring", "fact_ingest", "fact_ingest_decisions", "local_inputs", "local_stores", "locations", "build_rules"]
 
 [[modules]]
 path = "fact_repository_store"  # ADAPTERS for facts: the files, and the database that is the source of truth
@@ -355,7 +355,7 @@ depends_on = [
 path = "review"         # FACADE (composition root): binds review_service to the real adapters
 layer = "composition"
 depends_on = [
-    "fact_repository_store",
+    "database_facts",
     "wiring",
     "privacy_store",
     "private_git",
@@ -633,7 +633,7 @@ depends_on = [
 path = "lifecycle"      # FACADE (composition root): binds lifecycle_service to the real adapters
 layer = "composition"
 depends_on = [
-    "fact_repository_store",
+    "database_facts",
     "lifecycle_service",
     "wiring",
     "private_git",
@@ -660,7 +660,7 @@ depends_on = [
     "facts_batch_service",
     "wiring",
     "private_git",
-    "fact_repository_store",
+    "database_facts",
 ]
 
 [[modules]]
@@ -714,7 +714,7 @@ depends_on = [
     "migrate_memory_store",
     "wiring",
     "private_git",
-    "fact_repository_store",
+    "database_facts",
 ]
 
 [[modules]]

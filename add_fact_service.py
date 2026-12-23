@@ -137,6 +137,7 @@ class RecordResult:
     commit: Optional[str] = None
     detached: bool = False
     commit_error: Optional[str] = None
+    stored_in: Optional[str] = None     # the database written, when there is nothing to commit
 
     @property
     def ok(self):
@@ -153,7 +154,7 @@ def record_fact(deps, fact, data_path=None, db_path=None, allow_dirty=False):
     if not begun.ok:
         out.refused = "; ".join(begun.errors)
         return out
-    out.repo = begun.repo
+    out.repo, out.stored_in = begun.repo, begun.stored_in
     out.added = append_fact(deps, fact, data_path=data_path, db_path=db_path, refuse_repeat=True, change=begun.change)
     if not out.added.ok:
         return out

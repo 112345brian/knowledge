@@ -115,6 +115,7 @@ def migrate(deps, root=None, data_path=None, db_path=None, dry_run=False, allow_
                 res.action, res.detail = "problem", "not written: run refused"
             return report
         report.not_in_git = bool(begun.notes)       # the storage says the change will not be committed
+        report.stored_in = begun.stored_in
 
         written = 0
         try:

@@ -6,7 +6,7 @@ line, `app.add_typer(cli_lifecycle.app)`; this module must not import knowledge 
 
 Exit codes (same as review): 0 changed or already in the requested state, 1 refused / unknown ref /
 any error, 3 the revision was written but the commit failed. `--json` prints LifecycleResult.to_json().
-A change takes effect in knowledge.db after the next rebuild (`knowledge.py build`).
+Where the database is built from files, a change takes effect after the next rebuild (`knowledge.py build`).
 """
 
 __arbor__ = {"ring": "cli"}
@@ -44,7 +44,8 @@ def _report(res, as_json):
         elif res.changed:
             r = res.revision
             where = f", committed {res.commit}" if res.commit else ""
-            print(f"{res.verb}: {res.source_key} -> revision {r['revision']}{where}. Rebuild to update knowledge.db.")
+            hint = "" if res.stored_in is not None else " Rebuild to update knowledge.db."
+            print(f"{res.verb}: {res.source_key} -> revision {r['revision']}{where}.{hint}")
             if res.detached:
                 print("note: HEAD is detached in knowledge-private; that commit is easy to lose.", file=sys.stderr)
         else:

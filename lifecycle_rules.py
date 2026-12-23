@@ -33,6 +33,7 @@ class LifecycleResult:
     notes: List[str] = field(default_factory=list)
     commit: Optional[str] = None           # short hash when a commit was made
     commit_error: Optional[str] = None     # revision written but NOT committed
+    stored_in: Optional[str] = None     # the database written, when there is nothing to commit
     detached: bool = False
 
     @property
@@ -155,6 +156,7 @@ class ReviseResult:
     revision: Optional[dict] = None
     commit: Optional[str] = None
     commit_error: Optional[str] = None
+    stored_in: Optional[str] = None     # the database written, when there is nothing to commit
     detached: bool = False
 
     def to_dict(self):
