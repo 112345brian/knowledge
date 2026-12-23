@@ -1,4 +1,4 @@
-"""SQLite adapter for `build_repositories_port.SourceRepository`: the sources, publishers, authors, identifiers,
+"""SQLite adapter for `sources_port.SourceRepository`: the sources, publishers, authors, identifiers,
 relations and vault_files tables of the build database, over the connection a step is given.
 
 It stores what it is told and decides nothing: which identifier belongs to which source, and whether a vault file

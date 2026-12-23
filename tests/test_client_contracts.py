@@ -1,5 +1,5 @@
 """The client sources' record-shaped contracts (music, measurements, claims): what `test_build_contracts` checked for
-them while they sat in the core's `build_repositories_port` and `build_records`. The shapes are unchanged; the owner
+them while they sat in the core's repository ports and `build_records`. The shapes are unchanged; the owner
 is `client/`."""
 import dataclasses
 import inspect

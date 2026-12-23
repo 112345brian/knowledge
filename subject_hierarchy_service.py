@@ -1,7 +1,7 @@
 """Subject hierarchy use cases: load the hierarchy file's entries into the stored subjects, and find (or create)
-the subject a fact is filed under. It talks to the build's `SubjectRepository` (`build_repositories_port`); every
+the subject a fact is filed under. It talks to the build's `SubjectRepository` (the build's repository ports); every
 decision is `subject_rules` (what an entry defaults to, which alias may be claimed, which subject a name means)
-or `identity_service.SubjectIdentity`; every read and write is the repository."""
+or `SubjectIdentity`; every read and write is the repository."""
 
 __arbor__ = {"ring": "application"}
 
@@ -9,9 +9,9 @@ from dataclasses import dataclass
 from typing import Dict, Optional
 
 import build_records as r
-import identity_service
 import subject_rules
-from build_repositories_port import AliasRejected, SubjectRepository
+from subject_identity_service import SubjectIdentity
+from subject_files_port import AliasRejected, SubjectRepository
 
 
 @dataclass(frozen=True)
@@ -58,7 +58,7 @@ def subject_for_fact(deps: HierarchyDeps, name, domain: Optional[str] = None,
     when None). `cache` memoizes by the name given."""
     if cache is not None and name in cache:
         return cache[name]
-    subject_id = identity_service.SubjectIdentity(deps.subjects).resolve(name, domain=domain, via_aliases=resolve_aliases)
+    subject_id = SubjectIdentity(deps.subjects).resolve(name, domain=domain, via_aliases=resolve_aliases)
     if cache is not None:
         cache[name] = subject_id
     return subject_id

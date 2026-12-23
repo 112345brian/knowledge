@@ -39,3 +39,7 @@ class StepResult:
     @property
     def headline(self) -> str:
         return next(ln for ln in self.lines if ln.startswith(f"[{self.step}] "))
+
+
+class UnitOfWork(Protocol):
+    def commit(self) -> None: ...

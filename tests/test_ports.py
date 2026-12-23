@@ -57,7 +57,7 @@ def test_every_declared_port_has_a_static_adapter_assignment():
 def test_all_port_protocols_keep_commit_and_raw_sql_out_of_their_api():
     """Only UnitOfWork exposes commit; ports never offer SQL execution or cursor access."""
     paths = [Path(m.path) for m in codebase.modules() if m.name.endswith("_port") and m.folder != "ingest"]
-    assert len(paths) > 40
+    assert len(paths) > 35
     commits = []
     forbidden = {"execute", "executemany", "executescript", "cursor"}
     for path in paths:
@@ -69,7 +69,7 @@ def test_all_port_protocols_keep_commit_and_raw_sql_out_of_their_api():
                         if member.name == "commit":
                             commits.append((path.name, node.name))
                         assert member.name not in forbidden, f"{path.name}.{node.name}.{member.name} leaks SQL access"
-    assert commits == [("build_repositories_port.py", "UnitOfWork")]
+    assert commits == [("build_steps_port.py", "UnitOfWork")]
 
 
 def test_application_services_commit_only_through_unit_of_work():

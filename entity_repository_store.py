@@ -1,9 +1,9 @@
-"""SQLite adapter for the build's `EntityRepository` (`build_repositories_port`): the entities file as values, the
+"""SQLite adapter for the build's `EntityRepository` (the build's repository ports): the entities file as values, the
 entity and alias rows, and the fact-entity links.
 
 It stores what it is told and decides nothing: which facts mention which entities, and whether a private mention is
 stored private, are `entity_link_rules` and `entity_link_service`. Ids are allocated in call order (the ordering
-contract in `build_repositories_port`): an entity row when `add` is called, then its alias rows. It never commits;
+contract in `entity_files_port`): an entity row when `add` is called, then its alias rows. It never commits;
 the step owns the transaction.
 """
 

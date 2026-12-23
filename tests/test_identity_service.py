@@ -14,6 +14,7 @@ import pytest
 import build_records as r
 import identity_rules as rules
 import identity_service as ident
+import subject_identity_service
 from client.artist_rules import parse_artist_rules
 from fake_build_repositories import CollectingDiagnostics, FakeInputs, FakeState, fake_session
 
@@ -137,7 +138,7 @@ def test_an_unreadable_vault_file_is_recorded_missing_and_does_not_raise():
 def test_subject_resolve_finds_by_name_first_then_creates():
     state = FakeState()
     s = fake_session(state)
-    sid = ident.SubjectIdentity(s.subjects)
+    sid = subject_identity_service.SubjectIdentity(s.subjects)
     a = sid.resolve("alpha")
     assert sid.resolve("alpha") == a and sid.touched == 1
     assert state.operations.count(("subjects.add", "alpha")) == 1
@@ -149,9 +150,9 @@ def test_subject_aliases_are_ignored_unless_asked_for():
     s = fake_session(state)
     canonical = s.subjects.add("canonical")
     s.subjects.add_alias(canonical, "nick")
-    assert ident.SubjectIdentity(s.subjects).resolve("nick") != canonical          # a second, separate subject
-    assert ident.SubjectIdentity(s.subjects).resolve("nick2", via_aliases=True) != canonical
-    assert ident.SubjectIdentity(s.subjects).resolve("nick", via_aliases=True) == \
+    assert subject_identity_service.SubjectIdentity(s.subjects).resolve("nick") != canonical          # a second, separate subject
+    assert subject_identity_service.SubjectIdentity(s.subjects).resolve("nick2", via_aliases=True) != canonical
+    assert subject_identity_service.SubjectIdentity(s.subjects).resolve("nick", via_aliases=True) == \
         s.subjects.find_by_name("nick")          # an exact name still wins over the alias
 
 
@@ -161,14 +162,14 @@ def test_an_alias_resolves_to_its_canonical_subject_before_anything_is_created()
     canonical = s.subjects.add("canonical")
     s.subjects.add_alias(canonical, "nick")
     before = len(state.subjects)
-    assert ident.SubjectIdentity(s.subjects).resolve("nick", via_aliases=True) == canonical
+    assert subject_identity_service.SubjectIdentity(s.subjects).resolve("nick", via_aliases=True) == canonical
     assert len(state.subjects) == before
 
 
 def test_new_subject_domain_is_the_given_one_or_the_schema_default():
     state = FakeState()
     s = fake_session(state)
-    sid = ident.SubjectIdentity(s.subjects)
+    sid = subject_identity_service.SubjectIdentity(s.subjects)
     a, b = sid.resolve("a"), sid.resolve("b", domain="general")
     assert (state.subjects[a]["domain"], state.subjects[b]["domain"]) == ("health-and-fitness", "general")
 
@@ -176,7 +177,7 @@ def test_new_subject_domain_is_the_given_one_or_the_schema_default():
 def test_the_cache_is_keyed_by_the_name_as_given_and_remembers_the_first_lookup():
     state = FakeState()
     s = fake_session(state)
-    sid = ident.SubjectIdentity(s.subjects)
+    sid = subject_identity_service.SubjectIdentity(s.subjects)
     first = sid.resolve("x", domain="one")
     assert sid.resolve("x", domain="two") == first
     assert state.subjects[first]["domain"] == "one"

@@ -209,9 +209,9 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `entities_store` | infrastructure | infrastructure | Entities as first-class rows (#42): the people, organizations, places, projects and substances facts are about. |
 | `entity_migration_store` | infrastructure | infrastructure | Moving privacy keywords onto private entities (#42). |
 | `entity_queries_store` | infrastructure | infrastructure | Read-only entity and subject queries for the CLI. |
-| `entity_repository_store` | infrastructure | infrastructure | SQLite adapter for the build's `EntityRepository` (`build_repositories_port`): the entities file as values, the entity and alias rows, and… |
+| `entity_repository_store` | infrastructure | infrastructure | SQLite adapter for the build's `EntityRepository` (the build's repository ports): the entities file as values, the entity and alias rows… |
 | `export_store` | infrastructure | infrastructure | Adapters of the database export and import: a SQLite file read-only, a directory of text files, a new SQLite file. |
-| `fact_ingest_store` | infrastructure | infrastructure | SQLite adapters of the fact ingest: the part of `build_repositories_port.FactRepository` the ingest uses (not source-specific links) and… |
+| `fact_ingest_store` | infrastructure | infrastructure | SQLite adapters of the fact ingest: the part of `build_port.FactRepository` the ingest uses (not source-specific links) and `UnitOfWork`… |
 | `fact_queries` | infrastructure | infrastructure | Adapter for reading the built knowledge.db: the queries behind `knowledge.py search\|facts\|show\|subjects` and the connection helpers. |
 | `fact_reads_store` | infrastructure | infrastructure | Adapter for `fact_reads_port.FactReads`: each read opens its own read-only connection to the built knowledge.db, runs one `fact_queries` /… |
 | `fact_repository_store` | infrastructure | infrastructure | The two adapters of `fact_repository_port.FactRepository`, and the files one of `FactRepositories`. |
@@ -239,10 +239,10 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `side_by_side_store` | infrastructure | infrastructure | Adapter for the side-by-side period (docs/db-source-of-truth.md, increment 4): the files are the truth and a second database, in `shadow/`… |
 | `snapshot_store` | infrastructure | infrastructure | Adapters of snapshots and of the in-place table restore: SQLite's online backup API and one transaction. |
 | `source_page_store` | infrastructure | infrastructure | Reads the web page a fact cites, so its quote can be checked (`sources_port.SourcePages`). |
-| `source_repository_store` | infrastructure | infrastructure | SQLite adapter for `build_repositories_port.SourceRepository`: the sources, publishers, authors, identifiers, relations and vault_files… |
+| `source_repository_store` | infrastructure | infrastructure | SQLite adapter for `sources_port.SourceRepository`: the sources, publishers, authors, identifiers, relations and vault_files tables of the… |
 | `source_status_store` | infrastructure | infrastructure | Adapter for the source-status audit (#41): the SQL behind `knowledge.py audit-source-status`. |
 | `sql_runner_store` | infrastructure | infrastructure | Adapter for `sql_runner_port.SqlRunner`: executes scripts and statements against a sqlite file. |
-| `subject_repository_store` | infrastructure | infrastructure | SQLite adapter for `build_repositories_port.SubjectRepository` over the build database's subjects tables. |
+| `subject_repository_store` | infrastructure | infrastructure | SQLite adapter for `subject_files_port.SubjectRepository` over the build database's subjects tables. |
 | `subjects_store` | infrastructure | infrastructure | The subject hierarchy as data (#43). |
 | `switch_back_store` | infrastructure | infrastructure | Adapter for `switch_back_port.SwitchBackStore`. |
 | `switch_store` | infrastructure | infrastructure | Adapter for `switch_port.SwitchStore` over the database, the data directory's git repository and the build. |
@@ -276,6 +276,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `snapshot_service` | application | application service | Take, list and restore database snapshots. |
 | `source_ingest_service` | application | application service | Application service for loading sources: store the records a reader produced, validate and store their relations, and record the vault… |
 | `subject_hierarchy_service` | application | application service | Subject hierarchy use cases: load the hierarchy file's entries into the stored subjects, and find (or create) the subject a fact is filed… |
+| `subject_identity_service` | application | application service | Which subject a name means: the one definition of find-or-create, shared by every step that files something. |
 | `subjects_service` | application | application service | Subject command use cases. |
 | `switch_back_service` | application | application service | Go back from the database to the files (docs/db-source-of-truth.md, "Rollback"). |
 | `switch_service` | application | application service | Make a fresh build the source of truth (docs/db-source-of-truth.md). |
@@ -286,7 +287,6 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `build_files_port` | domain_services | domain service | Port for the file-system work of building, swapping and checking database files: reading the schema, loading step modules, making the… |
 | `build_port` | domain_services | domain service | Ports of the database rebuild that are not the file system (`build_files_port` is that one): the session a build writes through, the… |
 | `build_records` | domain_services | domain service | The plain values a build step and the build repositories exchange: the core's (sources, subjects, facts, revisions, privacy and entities. |
-| `build_repositories_port` | domain_services | domain service | Ports a build step uses to read and write the database being built: one repository per aggregate. |
 | `build_rules` | domain_services | domain service | Build pipeline rules, domain: no file, no db, no clock. |
 | `build_steps_port` | domain_services | domain service | What a build step reports: its `StepResult`, and the diagnostics it emits while it works. |
 | `claims_audit` | domain_services | domain service | Stale-premise audit for claims (#1). |
@@ -376,7 +376,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `measurements_port` | client | domain service | Port for what the measurements load writes into the knowledge database: the metrics, measurements, exercises, foods, muscles and the… |
 | `measurements_records` | client | domain service | The plain values of the measurements source's record-shaped repository contract (`measurements_port.MeasurementRepository`). |
 | `measurements_service` | client | application service | Measurements use cases: load a vault's numeric readings into the knowledge database, and link facts to the measurements they cite. |
-| `measurements_store` | client | infrastructure | SQLite adapters for the measurement aggregate of `build_repositories_port`: `MeasurementRepository` (the measurement, metric, exercise… |
+| `measurements_store` | client | infrastructure | SQLite adapters for the measurement aggregate: `MeasurementRepository` (the measurement, metric, exercise, food and muscle tables) and the… |
 | `music_export_port` | client | domain service | Port for what the music-taste export reads: albums, concerts and per-artist rollups as typed records. |
 | `music_export_store` | client | infrastructure | Adapter for `music_export_port.MusicExportReads`: the SQL behind the music-taste export, run over the knowledge database at `db_path`. |
 | `music_ingest` | client | composition root | Composition root for the client music steps: binds `music_service` to the SQLite music adapter for the build connection a step is given. |

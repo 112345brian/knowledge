@@ -25,7 +25,9 @@ from add_fact_port import AddFact
 from autobuild_port import AutobuildWorld, Builder
 from build_files_port import BuildFiles
 from build_port import BuildOutputs, ProvenanceReader, SessionFactory, StepRegistry
-from build_repositories_port import PrivacyRepository, RevisionRepository, UnitOfWork
+from privacy_rules_port import PrivacyRepository
+from fact_repository_port import RevisionRepository
+from build_steps_port import UnitOfWork
 from client_registry import ClientSources
 from clock_port import Clock
 from datafiles_port import DataFiles
@@ -38,11 +40,12 @@ from snapshot_port import SchemaMigrations, Snapshots, TableRestore
 from entity_files_port import EntityFileReader, EntityFiles
 from entity_migration_port import EntityMigration
 from refresh_port import RefreshStore, ScratchBuild
-from build_repositories_port import EntityRepository
+from entity_files_port import EntityRepository
 from entity_queries_port import EntityQueries
 from fact_reads_port import FactReads
 from fact_repository_port import FactEntityLinks, FactRepositories, FactRepository
-from build_repositories_port import SourceRepository, UnitOfWork
+from sources_port import SourceRepository
+from build_steps_port import UnitOfWork
 from fact_ingest_port import FactRevisionWriter, FactStore, Identity, PrivacyFloor
 from facts_file_port import FactsFile
 from ids_port import Ids
@@ -59,7 +62,7 @@ from review_reads_port import ReviewReads
 from script_runner_port import ScriptRunner
 from subject_files_port import SubjectFiles, SubjectMerge
 from curation_port import CurationStore
-from build_repositories_port import SubjectRepository
+from subject_files_port import SubjectRepository
 
 
 def bind(fn: Callable, deps: Any) -> Callable:

@@ -320,29 +320,6 @@
    "purpose": "Frozen records and id types exchanged between build steps and repositories.",
    "role": "domain-model"
   },
-  "build_repositories_port.py": {
-   "also": [
-    {
-     "move_to": "building.py or a session module",
-     "role": "composition-root",
-     "size": "small",
-     "where": "L132-149 BuildSession value and REPOSITORY_PORTS registry"
-    },
-    {
-     "move_to": "subject_rules.py",
-     "role": "domain-model",
-     "size": "small",
-     "where": "L38-43 AliasRejected"
-    }
-   ],
-   "classified_at": "2026-12-22T21:55:48Z",
-   "commit": "0426110",
-   "evidence": "SourceRepository, FactRepository Protocols",
-   "hash": "c2268918275e",
-   "layer": "use-cases",
-   "purpose": "Repository and unit-of-work interfaces a build step uses, one per aggregate.",
-   "role": "port"
-  },
   "build_rules.py": {
    "also": [
     {
@@ -2234,6 +2211,29 @@
    "layer": "entities",
    "purpose": "Decides how byline names are split and positioned for identity matching.",
    "role": "business-rule"
+  },
+  "subject_identity_service.py": {
+   "also": [
+    {
+     "move_to": "identity_rules",
+     "role": "domain-model",
+     "size": "small",
+     "where": "L36-45 CitekeyClaims"
+    },
+    {
+     "move_to": "the inputs adapter or a mapper module",
+     "role": "technical-utility",
+     "size": "small",
+     "where": "L103-109 fixity_of (maps Inputs dicts into a FileFixity record)"
+    }
+   ],
+   "classified_at": "2026-12-22T21:55:49Z",
+   "commit": "0426110",
+   "evidence": "SourceIdentity and SubjectIdentity orchestrate SourceRepository, SubjectRepository and Diagnostics.",
+   "hash": "6c12f073cda3",
+   "layer": "use-cases",
+   "purpose": "Which subject a name means: find-or-create.",
+   "role": "use-case"
   },
   "identity_service.py": {
    "also": [

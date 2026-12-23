@@ -8,7 +8,7 @@ import pytest
 import subject_hierarchy_service as svc
 import subject_repository_store
 import subject_rules
-from build_repositories_port import AliasRejected
+from subject_files_port import AliasRejected
 from subject_rules import HierarchyTally
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

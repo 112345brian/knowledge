@@ -1,6 +1,6 @@
 """The SQLite adapters of the fact ingest (fact_ingest_store), over the real schema.
 
-`SqliteFactRepository` is `build_repositories_port.FactRepository` less `link_measurements` (client logic): one test per method, plus a round trip of a whole
+`SqliteFactRepository` is `build_port.FactRepository` less `link_measurements` (client logic): one test per method, plus a round trip of a whole
 `NewFact` and the check that each adapter has the shape of the protocol it is wired to.
 """
 import dataclasses

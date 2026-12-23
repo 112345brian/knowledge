@@ -108,7 +108,7 @@ class _FloorRows:
 
 
 class SqlitePrivacyRepository:
-    """`build_repositories_port.PrivacyRepository` over a build connection. Which facts the rules raise is
+    """`privacy_rules_port.PrivacyRepository` over a build connection. Which facts the rules raise is
     `privacy_floor_service`'s (and `privacy`'s); this reads and writes the rows. It never commits."""
 
     def __init__(self, con):

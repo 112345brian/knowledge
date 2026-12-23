@@ -2,7 +2,7 @@
 
 These tests pin what the steps do TODAY (`run(con, ctx)` modules driven by build.build): the order they run in,
 which steps skip and what they say when they do, what each prints and in which order, where each commits, and
-what a failure leaves behind. A lane that moves a step behind `build_repositories_port` proves equivalence by
+what a failure leaves behind. A lane that moves a step behind a repository port proves equivalence by
 tracing the legacy pipeline and its own bound step over the same world (tests/step_trace.py) and comparing
 `lines`, `commits` and `writes_after_last_commit`; the golden dump (test_pipeline_golden) pins the rows.
 

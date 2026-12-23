@@ -9,7 +9,11 @@ __arbor__ = {"ring": "domain_services"}
 
 from typing import Any, Optional, Protocol
 
-from build_repositories_port import EntityRepository, PrivacyRepository, RevisionRepository, SubjectRepository, UnitOfWork
+from entity_files_port import EntityRepository
+from privacy_rules_port import PrivacyRepository
+from fact_repository_port import RevisionRepository
+from subject_files_port import SubjectRepository
+from build_steps_port import UnitOfWork
 from fact_ingest_port import FactRevisionWriter, FactStore
 
 
@@ -20,7 +24,7 @@ class StepStores(Protocol):
     def subject_repository(self, con) -> SubjectRepository: ...
     def insert_claim(self, cur, claim) -> int: ...
     def link_claim_premise(self, cur, claim_id, premise) -> int: ...
-    def source_repository(self, con) -> Any: ...   # a `build_repositories_port.SourceRepository` over the build connection
+    def source_repository(self, con) -> Any: ...   # a `sources_port.SourceRepository` over the build connection
     def fact_repository(self, con) -> FactStore: ...
     def revision_writer(self, con) -> FactRevisionWriter: ...
     def unit_of_work(self, con) -> UnitOfWork: ...

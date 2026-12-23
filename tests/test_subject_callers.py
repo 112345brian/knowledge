@@ -1,7 +1,7 @@
 """What each caller of the subjects repository relies on, pinned over the real SQLite adapter and the real schema.
 
 The callers are `subject_hierarchy_service.load_hierarchy` (step seed_subject_hierarchy), `subject_for_fact` (through
-`fact_ingest.BuildIdentity`), and `identity_service.SubjectIdentity` (the measurements step). Every test goes through
+`fact_ingest.BuildIdentity`), and `subject_identity_service.SubjectIdentity` (the measurements step). Every test goes through
 the services, so it holds whichever port shape the adapter implements; the edge inputs are the ones a collapse onto
 the foundation port could quietly change (blank and NUL names, a partial entry, a failure on a later alias).
 """
@@ -13,8 +13,8 @@ import sqlite3
 
 import pytest
 
-import identity_service
 import subject_hierarchy_service as svc
+import subject_identity_service
 import subject_repository_store
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -133,7 +133,7 @@ def test_subject_for_fact_cache_is_keyed_by_the_name_as_given(con, deps):
 
 def test_subject_identity_over_the_real_adapter_matches_subject_for_fact(con, deps):
     svc.load_hierarchy(deps, [entry("coffee", aliases=["java"])])
-    ident = identity_service.SubjectIdentity(deps.subjects)
+    ident = subject_identity_service.SubjectIdentity(deps.subjects)
     canonical = svc.subject_for_fact(deps, "coffee")
     assert ident.resolve("java", via_aliases=True) == canonical
     assert ident.resolve("tea", domain="general") == svc.subject_for_fact(deps, "tea")

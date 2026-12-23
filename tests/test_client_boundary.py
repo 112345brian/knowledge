@@ -52,7 +52,7 @@ def test_the_scan_sees_the_client_modules_and_the_base_modules():
     assert {"music_service", "music_store", "music_port", "music_records", "measurements_port",
             "measurements_records", "claims_port", "seed_claims"} <= _client_stems()
     base = {os.path.basename(p) for p in _base_files()}
-    assert {"build_repositories_port.py", "build_records.py", "wiring.py", "container.py", "build.py"} <= base
+    assert {"build_port.py", "build_records.py", "wiring.py", "container.py", "build.py"} <= base
     assert not any(n.startswith("music_") for n in base), sorted(n for n in base if n.startswith("music_"))
 
 
@@ -79,10 +79,10 @@ def test_the_scan_catches_each_form_of_client_import(tmp_path):
 
 
 def test_the_core_build_contract_names_no_client_source():
-    """build_records / build_repositories_port are the core's: sources, subjects, facts, revisions, privacy,
+    """build_records and the repository ports are the core's: sources, subjects, facts, revisions, privacy,
     entities and the unit of work."""
     import build_records
-    import build_repositories_port as ports
+    import build_port as ports
     assert set(ports.REPOSITORY_PORTS) == {"sources", "subjects", "facts", "revisions", "privacy", "entities",
                                            "unit_of_work"}
     for name in ("ArtistId", "VenueId", "MetricId", "ClaimId", "NewMetric", "NewMeasurement", "MeasurementTotals",
@@ -90,7 +90,7 @@ def test_the_core_build_contract_names_no_client_source():
         assert not hasattr(build_records, name), f"build_records.{name} is client logic"
     assert not hasattr(ports.FactRepository, "link_measurements")
     for name in ("MusicRepository", "MeasurementRepository", "ClaimRepository"):
-        assert not hasattr(ports, name), f"build_repositories_port.{name} is client logic"
+        assert not hasattr(ports, name), f"build_port.{name} is client logic"
 
 
 def test_the_composition_seam_is_the_registry_not_an_import():

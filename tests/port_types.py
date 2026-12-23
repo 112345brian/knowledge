@@ -24,11 +24,11 @@ from side_by_side_port import Builds, SecondDatabase
 from export_port import ExportFiles, ExportReads, ExportScope, ImportTarget, NotesFiles
 from build_port import BuildOutputs, BuildSession, ProvenanceReader, SessionFactory, StepRegistry
 from clock_port import Clock
-from build_repositories_port import EntityRepository
+from entity_files_port import EntityRepository
 from entity_files_port import EntityFileReader, EntityFiles
 from entity_migration_port import EntityMigration
 from entity_queries_port import EntityQueries
-from build_repositories_port import UnitOfWork
+from build_steps_port import UnitOfWork
 from fact_ingest_port import FactRevisionWriter, FactStore, PrivacyFloor
 from facts_file_port import FactsFile
 from ids_port import Ids
@@ -41,7 +41,10 @@ from privacy_rules_port import Rules
 from sql_runner_port import SqlRunner
 from review_reads_port import ReviewReads
 from subject_files_port import SubjectFiles
-from build_repositories_port import PrivacyRepository, RevisionRepository, SubjectRepository, UnitOfWork
+from privacy_rules_port import PrivacyRepository
+from fact_repository_port import RevisionRepository
+from subject_files_port import SubjectRepository
+from build_steps_port import UnitOfWork
 from privacy_floor_service import FloorRows
 import local_stores
 import sqlite3

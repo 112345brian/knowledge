@@ -12,7 +12,7 @@ import typing
 import pytest
 
 import build_records as r
-import build_repositories_port as ports
+import build_port as ports
 import build_steps_port as steps
 import wiring
 from fake_build_repositories import (CollectingDiagnostics, FakeState,
@@ -45,7 +45,7 @@ def test_a_port_exposes_no_sql_execution_surface(name):
 
 def test_the_port_modules_import_no_database_or_file_module():
     banned = {"sqlite3", "os", "pathlib", "subprocess", "shutil", "tempfile", "glob", "io", "json"}
-    for module in ("build_repositories_port", "build_steps_port", "build_records", "identity_rules"):
+    for module in ("build_port", "build_steps_port", "build_records", "identity_rules"):
         tree = ast.parse(open(os.path.join(REPO, module + ".py"), encoding="utf-8").read())
         for node in ast.walk(tree):
             names = [a.name.split(".")[0] for a in node.names] if isinstance(node, ast.Import) else \
@@ -69,7 +69,7 @@ def test_every_record_is_a_frozen_dataclass():
 
 
 def test_the_session_holds_exactly_the_ports_and_is_frozen():
-    fields = {f.name for f in dataclasses.fields(ports.BuildSession)}
+    fields = {f.name for f in dataclasses.fields(ports.RepositorySet)}
     assert fields == set(ports.REPOSITORY_PORTS)
     session = fake_session()
     with pytest.raises(dataclasses.FrozenInstanceError):

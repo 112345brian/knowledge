@@ -1,6 +1,6 @@
 """The identity operations every build step shares: which source and which subject a name means.
 
-Application ring: orchestrates the repositories (`build_repositories_port`) with the pure rules
+Application ring: orchestrates the repositories (the build's repository ports) with the pure rules
 (`identity_rules`); imports no adapter. Each class here is the ONE definition of its operation: a step that
 finds-or-creates a subject or claims a citekey through these, never with its own
 SELECT/INSERT. They are constructed per step run, so their caches never survive a step (today's `State`/dict
@@ -25,7 +25,8 @@ import build_records as r
 import identity_rules
 import inputs_port
 import subject_rules
-from build_repositories_port import SourceRepository, SubjectRepository
+from sources_port import SourceRepository
+from subject_files_port import SubjectRepository
 from build_steps_port import Diagnostics
 
 
@@ -107,27 +108,3 @@ def fixity_of(inputs: inputs_port.Inputs, path: str) -> r.FileFixity:
     return r.FileFixity(fp.get("content_sha256"), fp.get("size_bytes"), fp.get("file_mtime"), fp.get("mime_type"),
                         fp.get("file_state"), acq.get("acquired_at"), acq.get("acquired_via"), acq.get("where_from"),
                         acq.get("acquired_note"))
-
-
-class SubjectIdentity:
-    def __init__(self, subjects: SubjectRepository):
-        self._subjects = subjects
-        self._cache: Dict[str, r.SubjectId] = {}
-
-    @property
-    def touched(self) -> int:
-        """How many distinct names this run has resolved."""
-        return len(self._cache)
-
-    def resolve(self, name: str, *, domain: Optional[str] = None, via_aliases: bool = False) -> r.SubjectId:
-        """The subject called `name`, created when it does not exist. With `via_aliases`, a name that is an alias
-        resolves to its canonical subject before anything is created. `domain=None` leaves the new subject's
-        domain to the schema default."""
-        if name in self._cache:
-            return self._cache[name]
-        found, _via = subject_rules.identify(name, self._subjects.find_by_name,
-                                             self._subjects.find_by_alias if via_aliases else (lambda _alias: None))
-        subject_id = found if found is not None else self._subjects.add(name, domain)
-        self._cache[name] = subject_id
-        return subject_id
-

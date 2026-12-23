@@ -1,7 +1,7 @@
 """Link facts to the entities they mention in a built database (#42), and prove no private mention is public.
 
 The matching and the invariant are `entity_link_rules` (domain); this use case adds the entities (and their
-aliases) through the build's `EntityRepository` (`build_repositories_port`), reads each fact's text, records the
+aliases) through the build's `EntityRepository` (the build's repository ports), reads each fact's text, records the
 links the domain finds, and reports the facts that mention a private entity without being stored private.
 `link_entities` is the build step's entry: it refuses (UnprotectedPrivateMention) rather than return that list,
 so a caller cannot discard it. It does not commit; the caller owns the transaction.
@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Dict, List, Sequence
 
 import entity_link_rules
-from build_repositories_port import EntityRepository
+from entity_files_port import EntityRepository
 from build_records import EntityRowId, FactId
 from entity_link_rules import UnprotectedPrivateMention
 from entity_rules import Entity

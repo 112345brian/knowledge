@@ -185,7 +185,7 @@ def append_revision(source_key, changes, reason, via, session_id=None, data_dir=
 
 
 class SqliteRevisionRepository:
-    """`build_repositories_port.RevisionRepository` over a build connection. It stores and reads what it is told
+    """`fact_repository_port.RevisionRepository` over a build connection. It stores and reads what it is told
     and decides nothing: which revisions are valid and what a fact takes from its latest is
     `revision_apply_service` / `revision_apply_rules`. It does not commit (the unit of work does)."""
 

@@ -1,4 +1,4 @@
-"""Extra pins for the revisions and privacy collapse onto `build_repositories_port`: the edges the first pins
+"""Extra pins for the revisions and privacy collapse onto the repository ports: the edges the first pins
 (test_revision_privacy_link_pins) leave open, plus two structural scans.
 
 Written against the code before the lane ports were removed, kept as the contract the foundation repositories must

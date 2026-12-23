@@ -1,6 +1,6 @@
 """Application service for loading sources: store the records a reader produced, validate and store their
 relations, and record the vault files facts point at. It talks to the build's `SourceRepository`
-(`build_repositories_port`) and decides through `identity_service.SourceIdentity`; it knows no SQL, no file and no
+(the build's repository ports) and decides through `identity_service.SourceIdentity`; it knows no SQL, no file and no
 step. `report` receives the lines the build prints (a warning for a malformed or duplicate identifier)."""
 
 __arbor__ = {"ring": "application"}
@@ -10,7 +10,7 @@ from typing import Callable, Iterable, List, Optional
 import build_records as r
 import identity_service
 import source_status
-from build_repositories_port import SourceRepository
+from sources_port import SourceRepository
 from inputs_port import Inputs
 from source_record import SourceRecord
 

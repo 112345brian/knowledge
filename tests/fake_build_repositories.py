@@ -20,7 +20,8 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, Iterator, List, Mapping, Optional, Sequence, Tuple
 
 import build_records as r
-from build_repositories_port import AliasRejected, BuildSession
+from subject_files_port import AliasRejected
+from build_port import RepositorySet as BuildSession
 
 
 @dataclass

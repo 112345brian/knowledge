@@ -12,7 +12,7 @@ import live_schema_store
 import entity_repository_store
 import privacy_store
 import subject_repository_store
-from build_repositories_port import AliasRejected
+from subject_files_port import AliasRejected
 from curation_port import CurationError
 
 class _UnitOfWork:

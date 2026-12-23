@@ -5,7 +5,7 @@ insert revisions >= 2, writing each touched fact's latest revision into its row 
 and how); (2) apply the CURRENT privacy rules, raise-only, because a revision can reword a statement to contain
 a listed name or write back a visibility the loading steps had raised; (3) raise every snapshot of a private
 fact to private, because history is never more visible than the fact itself. A violation in (1) stops the run
-before any rule is applied. Everything is read and written through the foundation's repositories (`build_repositories_port`); nothing here
+before any rule is applied. Everything is read and written through the foundation's repository ports; nothing here
 knows SQL or files.
 """
 
@@ -15,7 +15,9 @@ from dataclasses import dataclass
 from typing import List
 
 import revision_apply_rules
-from build_repositories_port import PrivacyRepository, RevisionRepository, UnitOfWork
+from privacy_rules_port import PrivacyRepository
+from fact_repository_port import RevisionRepository
+from build_steps_port import UnitOfWork
 
 
 @dataclass(frozen=True)

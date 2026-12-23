@@ -1,4 +1,4 @@
-"""SQLite adapter for `build_repositories_port.SubjectRepository` over the build database's subjects tables.
+"""SQLite adapter for `subject_files_port.SubjectRepository` over the build database's subjects tables.
 
 It stores what it is told and decides nothing: which subject a name means, which alias may be claimed and what a
 hierarchy entry defaults to are `identity_service` and `subject_rules`. The one translation it owns is the
@@ -14,7 +14,7 @@ from typing import Dict, List, Mapping, Optional, Sequence
 import build_records as r
 import subject_rules
 import subjects_store
-from build_repositories_port import AliasRejected
+from subject_files_port import AliasRejected
 
 
 _NAMED = """SELECT s.id, s.name, s.domain, p.name, s.parent_relation, s.description, s.deprecated, r.name

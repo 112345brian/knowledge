@@ -8,7 +8,7 @@ from typing import ContextManager, Dict, List, Mapping, Optional, Protocol, Sequ
 
 import privacy
 from build_records import FactId, FactText
-from build_repositories_port import UnitOfWork
+from build_steps_port import UnitOfWork
 from entity_rules import Entity
 
 

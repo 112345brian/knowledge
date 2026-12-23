@@ -18,6 +18,7 @@ from clock_port import Clock
 from entity_rules import Entity
 from fact_save import Snapshot
 from revisions import RevisionResult
+import build_records as r
 
 
 @dataclass(frozen=True)
@@ -175,3 +176,15 @@ class FactRepositories(Protocol):
         """The facts of the private data directory `data_dir` (review and lifecycle calls may each name their own).
         `db` is the built database (a connection or a path), for fact ids, sources and the subject tree; `facts_file` is
         where new facts go in the file storage (general_facts.json in `data_dir` unless given)."""
+
+
+class RevisionRepository(Protocol):
+    def insert(self, fact_id: r.FactId, revision: Mapping[str, object]) -> None:
+        """One revision-history row from a full revision snapshot (revisions.REVISION_KEYS)."""
+    def fact_ids_by_source_key(self) -> Mapping[str, r.FactId]: ...
+    def first_revisions(self) -> Mapping[str, r.FirstRevision]: ...
+    def read_log(self, path: str, base: Mapping[str, Mapping[str, object]]) -> Sequence[Tuple[int, Mapping[str, object]]]:
+        """[(line number, record)]; a missing file is an empty log, a bad line raises RevisionError naming it."""
+    def write_back(self, write: r.RevisionWriteBack) -> None:
+        """Write a fact's latest revision into its `facts` row (mutable fields only)."""
+    def count(self) -> int: ...

@@ -1,6 +1,6 @@
 """Measurements use cases: load a vault's numeric readings into the knowledge database, and link facts to the
 measurements they cite. Reaches the vault through `vault_reader_port` and the database through the build's
-repositories (`build_repositories_port`: measurements, sources, subjects, facts, unit of work); the
+repositories (the repository ports: measurements, sources, subjects, facts, unit of work); the
 transformations are the domain's (`measurement_rules`). The adapters decide nothing: a source is looked up and
 then created here, a subject is found and then added, a metric is found and then given its curated label.
 
@@ -11,8 +11,9 @@ from dataclasses import dataclass
 from typing import Any, Dict, Iterable, Mapping, Optional, Protocol, Sequence
 
 import build_records as r
-from identity_service import SubjectIdentity
-from build_repositories_port import SourceRepository, UnitOfWork
+from subject_identity_service import SubjectIdentity
+from sources_port import SourceRepository
+from build_steps_port import UnitOfWork
 from client import measurement_rules
 from client import measurements_records as mr
 from client.measurements_port import MeasurementRepository
@@ -27,14 +28,14 @@ MEAL_LOG_NUTRIENTS = ("calories_kcal", "fat_g", "saturated_fat_g", "carbs_g", "f
 
 
 class SubjectDirectory(Protocol):
-    """The members of `build_repositories_port.SubjectRepository` the load calls."""
+    """The members of `subject_files_port.SubjectRepository` the load calls."""
     def find_by_name(self, name: str) -> Optional[r.SubjectId]: ...
     def find_by_alias(self, alias: str) -> Optional[r.SubjectId]: ...
     def add(self, name: str, domain: Optional[str] = None) -> r.SubjectId: ...
 
 
 class FactLinks(Protocol):
-    """The two members of `build_repositories_port.FactRepository` the link step calls."""
+    """The two members of `build_port.FactRepository` the link step calls."""
     def find_by_source_key(self, source_key: str) -> Optional[r.FactId]: ...
     def link_measurements(self, fact_id: r.FactId, metric_key: str) -> int: ...
 

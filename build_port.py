@@ -14,9 +14,16 @@ replaced by imports from it; nothing else in the lane changes shape.
 __arbor__ = {"ring": "domain_services"}
 
 from dataclasses import dataclass
-from typing import Any, Optional, Protocol, Sequence, Tuple
+from typing import Any, Literal, Mapping, Optional, Protocol, Sequence, Tuple
 
-from build_repositories_port import UnitOfWork
+from build_steps_port import UnitOfWork
+import build_records as r
+from build_steps_port import UnitOfWork
+from sources_port import SourceRepository
+from subject_files_port import SubjectRepository
+from fact_repository_port import RevisionRepository
+from privacy_rules_port import PrivacyRepository
+from entity_files_port import EntityRepository
 
 
 @dataclass(frozen=True)
@@ -105,3 +112,37 @@ class BuildOutputs(Protocol):
     def report(self, path: str) -> Sequence[str]: ...
     def build_normal(self, full_path: str, directory: str) -> NormalBuild: ...
     def discard_normal(self, directory: str) -> None: ...
+
+
+FactTally = Literal["freshness", "trust_level", "is_personal"]
+
+
+class FactRepository(Protocol):
+    def source_key_exists(self, source_key: str) -> bool: ...
+    def find_by_source_key(self, source_key: str) -> Optional[r.FactId]: ...
+    def add(self, fact: r.NewFact) -> r.FactId: ...
+    def link_source(self, link: r.FactSourceLink) -> None:
+        """INSERT OR IGNORE into fact_sources."""
+    def tally(self, by: FactTally) -> Mapping[Any, int]:
+        """fact count per value of the column, ordered by value (what `GROUP BY` returns)."""
+
+
+
+@dataclass(frozen=True)
+class RepositorySet:
+    """The repositories and unit of work of one build, over one database. Built by the composition root's session
+    factory; a step is bound to the members it declares and never sees the session whole."""
+    sources: SourceRepository
+    subjects: SubjectRepository
+    facts: FactRepository
+    revisions: RevisionRepository
+    privacy: PrivacyRepository
+    entities: EntityRepository
+    unit_of_work: UnitOfWork
+
+
+REPOSITORY_PORTS = {
+    "sources": SourceRepository, "subjects": SubjectRepository, "facts": FactRepository,
+    "revisions": RevisionRepository, "privacy": PrivacyRepository, "entities": EntityRepository,
+    "unit_of_work": UnitOfWork,
+}

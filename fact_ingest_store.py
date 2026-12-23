@@ -1,4 +1,4 @@
-"""SQLite adapters of the fact ingest: the part of `build_repositories_port.FactRepository` the ingest uses (not
+"""SQLite adapters of the fact ingest: the part of `build_port.FactRepository` the ingest uses (not
 source-specific links) and `UnitOfWork`, and the revision
 write of `fact_ingest_port.FactRevisionWriter`, over the build's connection.
 
@@ -16,7 +16,7 @@ from typing import Any, Mapping, Optional
 
 import build_records as r
 import revisions_store
-from build_repositories_port import FactTally
+from build_port import FactTally
 
 # One named parameter per column; `NewFact` has a field for each except `last_reviewed_at` (a test pins the two).
 _INSERT_FACT = """INSERT INTO facts (subject_id, statement, is_original_claim, is_personal, trust_level, trust_rationale,

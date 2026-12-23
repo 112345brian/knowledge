@@ -1,4 +1,4 @@
-"""SQLite adapters for the measurement aggregate of `build_repositories_port`: `MeasurementRepository` (the
+"""SQLite adapters for the measurement aggregate: `MeasurementRepository` (the
 measurement, metric, exercise, food and muscle tables) and the fact <-> measurement link of `FactRepository`.
 
 Each adapter is given the build database connection of the step. They store what they are told and decide

@@ -15,7 +15,7 @@ import entity_link_service
 import entity_repository_store
 import fact_state
 import build_records as r
-from build_repositories_port import EntityRepository
+from entity_files_port import EntityRepository
 from entity_rules import Entity
 import privacy
 import privacy_floor_service
@@ -24,7 +24,9 @@ import revision_apply_rules
 import revision_apply_service
 import revisions
 import revisions_store
-from build_repositories_port import PrivacyRepository, RevisionRepository, UnitOfWork
+from privacy_rules_port import PrivacyRepository
+from fact_repository_port import RevisionRepository
+from build_steps_port import UnitOfWork
 from privacy_floor_service import FloorFact, FloorRows
 from test_add_fact import REPO
 

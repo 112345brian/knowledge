@@ -91,11 +91,6 @@
    "basis": "tach.toml layer 'domain_services'"
   },
   {
-   "path": "build_repositories_port.py",
-   "layer": "use-cases",
-   "basis": "a port is owned by the application ring"
-  },
-  {
    "path": "build_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
@@ -647,6 +642,11 @@
   },
   {
    "path": "identity_service.py",
+   "layer": "use-cases",
+   "basis": "tach.toml layer 'application'"
+  },
+  {
+   "path": "subject_identity_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },

@@ -1,6 +1,6 @@
 """Port and records of the claims source's record-shaped repository contract.
 
-Client-owned: `ClaimRepository` and its records used to sit in the core's `build_repositories_port` and
+Client-owned: `ClaimRepository` and its records used to sit in the core's repository ports and
 `build_records`. They were never adopted by a production adapter (the claims step reaches `claims` through
 `step_stores_port.insert_claim`); they are kept as they were for the claims collapse to decide. The generic claims
 audit (`claims_audit`, `claims_rules`, `claims_store`) is NOT client logic: the `claims` and `claim_facts` tables

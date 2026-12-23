@@ -4,7 +4,7 @@
     report = api.ingest_fact_files(con, warn=print)
     for line in fact_ingest_decisions.render(report): print(line)
 
-The repositories (`build_repositories_port`) are the ones the step's `stores` hands out, the inputs and privacy rules are the ones the step already
+The repositories (the build's repository ports) are the ones the step's `stores` hands out, the inputs and privacy rules are the ones the step already
 has, so the step imports no infrastructure module. Which subject a name means and which vault file a path is are not
 decided here: `BuildIdentity` asks `subject_hierarchy_service` and `source_ingest_service`, the build's one definition.
 """

@@ -2,7 +2,7 @@
 revisions, privacy and entities. Optional client sources own their records under `client/`; the core never imports them.
 
 Domain service ring: frozen dataclasses and identifier types, no I/O, no database handle. A repository
-(`build_repositories_port`) accepts and returns only these (and the model's own values: `subject_rules.Subject`,
+(the build's repository ports) accepts and returns only these (and the model's own values: `subject_rules.Subject`,
 `entity_rules.Entity`, `privacy.Rules`), so a step never sees a cursor, a row or a SQL string.
 
 The field names are the column names of schema.sql on purpose: the adapter maps a record to its table 1:1 and the

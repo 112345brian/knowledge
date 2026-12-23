@@ -6,7 +6,7 @@ reads the rows through `FloorRows`, asks the domain what each fact resolves to, 
 not commit; the caller owns the transaction.
 
 `FloorRows` is the narrow row access this one pass needs, declared here because only this use case calls it. It
-is the inside of `build_repositories_port.PrivacyRepository.apply_rules`: the SQLite repository (`privacy_store`)
+is the inside of `privacy_rules_port.PrivacyRepository.apply_rules`: the SQLite repository (`privacy_store`)
 answers `apply_rules` by running `apply_privacy_floor` over its own rows, so the decision (what a fact resolves
 to) lives here and the adapter only reads and writes rows.
 """
