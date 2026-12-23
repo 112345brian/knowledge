@@ -1,4 +1,4 @@
-import build_rules
+from knowledge import build_rules
 
 
 def test_remove_db_files_removes_the_file_and_each_sidecar_through_the_given_remover():

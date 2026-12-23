@@ -14,21 +14,22 @@ import pytest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import config_files  # noqa: E402
-import mcp_moded_store  # noqa: E402
-import modes  # noqa: E402
-import paths  # noqa: E402
-from fact_reads_port import DatabaseNotFound  # noqa: E402
+from knowledge import mcp_moded_store  # noqa: E402
+from knowledge import modes  # noqa: E402
+from knowledge import paths  # noqa: E402
+from knowledge.fact_reads_port import DatabaseNotFound  # noqa: E402
 from test_mcp_server import FACT, lines, run_server  # noqa: E402
 from test_private_git import GitEnv  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CODE = os.path.join(REPO, "src", "knowledge")
 
 
 @pytest.fixture
 def db(tmp_path):
     path = str(tmp_path / "knowledge.db")
     con = sqlite3.connect(path)
-    con.executescript(open(os.path.join(REPO, "schema.sql")).read())
+    con.executescript(open(os.path.join(CODE, "schema.sql")).read())
     con.execute("INSERT INTO subjects (id, name, domain, private) VALUES (1, 'open', 'g', 0), (2, 'secret', 'g', 1)")
     for fid, sid, text, vis in ((1, 1, "Creatine open fact.", "normal"), (2, 1, "Creatine private fact.", "private"),
                                 (3, 2, "Creatine on a private subject.", "normal")):
@@ -111,7 +112,7 @@ def test_an_off_server_refuses_add_and_search_over_stdio_and_writes_nothing(tmp_
 
 
 def test_the_shell_is_wired_to_the_moded_adapters_not_the_unfiltered_queries():
-    src = open(os.path.join(REPO, "mcp_server.py"), encoding="utf-8").read()
+    src = open(os.path.join(CODE, "mcp_server.py"), encoding="utf-8").read()
     assert "app.queries" not in src and "app.mcp_lookup" in src and "app.mcp_capture" in src
 
 

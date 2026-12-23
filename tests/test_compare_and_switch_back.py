@@ -6,8 +6,8 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import migration_rules
-import compare_store  # noqa: E402
+from knowledge import migration_rules
+from knowledge import compare_store  # noqa: E402
 from test_switch import World, git  # noqa: E402
 
 ADD = ("--subject", "topic-a", "--trust", "low", "--not-personal", "--no-decay", "--recheck-rationale", "r")
@@ -16,7 +16,7 @@ ADD = ("--subject", "topic-a", "--trust", "low", "--not-personal", "--no-decay",
 @pytest.fixture
 def built(tmp_path):
     world = World(tmp_path)
-    world.ok(script="build.py")
+    world.ok(script="knowledge.build")
     world.shadow = os.path.join(world.dbdir, "shadow", "knowledge.db")
     return world
 
@@ -88,7 +88,7 @@ def test_switching_back_writes_the_changes_into_the_files_and_rebuilds_the_same_
     assert built.rows("PRAGMA application_id") == [(0,)] and not any(map(os.path.exists, built.markers))
     assert git(built.data, "status", "--porcelain", "--untracked-files=all") == ""
     assert compare_store.differences(live, built.db) == [], out
-    built.ok(script="build.py")                                      # and an ordinary rebuild still does
+    built.ok(script="knowledge.build")                                      # and an ordinary rebuild still does
     assert compare_store.differences(live, built.db) == []
     built.ok("add-fact", "Back on the files.", *ADD)
     assert b"Back on the files." in built.data_files()["general_facts.json"]
@@ -114,7 +114,7 @@ def test_switching_back_keeps_a_renamed_subject_under_its_new_name(built):
     built.ok("db", "switch")
     built.ok("subject", "rename", "topic-b", "topic-renamed")
     built.ok("db", "switch-back")
-    built.ok(script="build.py")
+    built.ok(script="knowledge.build")
     assert built.rows("SELECT COUNT(*) FROM subjects WHERE name = 'topic-b'") == [(0,)]
     assert built.rows("SELECT COUNT(*) FROM facts f JOIN subjects s ON s.id = f.subject_id "
                       "WHERE s.name = 'topic-renamed'")[0][0] > 0
@@ -133,7 +133,7 @@ def test_renaming_the_subject_of_entries_without_a_key_keeps_their_keys(built):
     assert before and before[0][0].startswith("legacy-")
     built.ok("subject", "rename", "legacy", "older-things")
     built.ok("db", "switch-back")
-    built.ok(script="build.py")
+    built.ok(script="knowledge.build")
     assert built.rows("SELECT f.source_key FROM facts f JOIN subjects s ON s.id = f.subject_id "
                       "WHERE s.name = 'older-things'") == before
 

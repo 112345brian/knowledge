@@ -10,13 +10,13 @@ import pytest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
-import build  # noqa: E402
-import leak_test  # noqa: E402
-import normal_db  # noqa: E402
-import normal_db_store  # noqa: E402
-import normal_rules  # noqa: E402
-import privacy  # noqa: E402
-import local_buildfiles
+from knowledge import build  # noqa: E402
+from knowledge import leak_test  # noqa: E402
+from knowledge import normal_db  # noqa: E402
+from knowledge import normal_db_store  # noqa: E402
+from knowledge import normal_rules  # noqa: E402
+from knowledge import privacy  # noqa: E402
+from knowledge import local_buildfiles
 
 M = leak_test.MARKERS
 NON_FACT_TABLES = ["claims", "claim_facts", "vault_files", "metrics", "measurements", "fact_measurements", "fact_metric_links", "exercises",
@@ -307,8 +307,8 @@ def test_cli_leak_test_real_mode_flags_a_leak(built, capsys):
 def hooked(tmp_path, monkeypatch):
     """build.main() with a fake pipeline that makes the fixture full DB, so the real hook runs: a session that
     copies the fixture in place of the schema, no steps, no provenance."""
-    import build_info_store
-    import building
+    from knowledge import build_info_store
+    from knowledge import building
     db_dir = tmp_path / "db"
     fixture = leak_test.build_fixture(local_buildfiles, str(tmp_path))
 
@@ -351,12 +351,12 @@ def hooked(tmp_path, monkeypatch):
     monkeypatch.setattr(building, "Sessions", FixtureSessions)
     monkeypatch.setattr(building.Registry, "order", lambda self, sources: [])
     monkeypatch.setattr(build_info_store, "BuildProvenance", NoProvenance)
-    monkeypatch.setattr(importlib.import_module("privacy_store"), "load_rules", lambda path=None: rules())
+    monkeypatch.setattr(importlib.import_module("knowledge.privacy_store"), "load_rules", lambda path=None: rules())
     return db_dir
 
 
 def run_main(db_dir, *args):
-    from locations import Locations
+    from knowledge.locations import Locations
     locations = Locations(knowledge_db_dir=str(db_dir), private_data_dir=str(db_dir.parent / "data"),
                           notes_vault=str(db_dir.parent / "vault"), health_dir=str(db_dir.parent / "health"))
     build.main(locations, list(args))
@@ -374,7 +374,7 @@ def test_normal_failure_exits_nonzero_but_keeps_the_main_build(hooked, monkeypat
 
     def boom(*a, **k):
         raise normal_db.NormalDbError("kaboom")
-    monkeypatch.setattr(importlib.import_module("normal_db_service"), "build_normal_atomic", boom)
+    monkeypatch.setattr(importlib.import_module("knowledge.normal_db_service"), "build_normal_atomic", boom)
     with pytest.raises(SystemExit) as ei:
         run_main(hooked)
     assert ei.value.code not in (0, None)
@@ -389,7 +389,7 @@ def test_normal_failure_exits_nonzero_but_keeps_the_main_build(hooked, monkeypat
 def test_bad_rules_file_fails_the_normal_build_closed(hooked, monkeypatch, capsys):
     def bad(path=None):
         raise privacy.PrivacyRulesError("corrupt rules")
-    monkeypatch.setattr(importlib.import_module("privacy_store"), "load_rules", bad)
+    monkeypatch.setattr(importlib.import_module("knowledge.privacy_store"), "load_rules", bad)
     with pytest.raises(SystemExit):
         run_main(hooked)
     assert (hooked / "knowledge.db").exists() and not (hooked / "knowledge-normal.db").exists()

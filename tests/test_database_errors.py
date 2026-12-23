@@ -7,10 +7,10 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import migration_rules
-import curation_store  # noqa: E402
-import knowledge  # noqa: E402
-import live_schema_store  # noqa: E402
+from knowledge import migration_rules
+from knowledge import curation_store  # noqa: E402
+from knowledge import cli_main as knowledge  # noqa: E402
+from knowledge import live_schema_store  # noqa: E402
 
 
 def _raising(monkeypatch, run):

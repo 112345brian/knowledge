@@ -5,13 +5,14 @@ import sqlite3
 
 import pytest
 
-import subject_hierarchy_service as svc
-import subject_repository_store
-import subject_rules
-from subject_files_port import AliasRejected
-from subject_rules import HierarchyTally
+from knowledge import subject_hierarchy_service as svc
+from knowledge import subject_repository_store
+from knowledge import subject_rules
+from knowledge.subject_files_port import AliasRejected
+from knowledge.subject_rules import HierarchyTally
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CODE = os.path.join(REPO, "src", "knowledge")
 
 
 def entry(name, **kw):
@@ -196,7 +197,7 @@ def test_subject_for_fact_without_a_domain_leaves_the_default_to_the_store():
 def con():
     c = sqlite3.connect(":memory:")
     c.execute("PRAGMA foreign_keys = ON")
-    with open(os.path.join(REPO, "schema.sql")) as f:
+    with open(os.path.join(CODE, "schema.sql")) as f:
         c.executescript(f.read())
     return c
 

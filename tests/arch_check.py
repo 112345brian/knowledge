@@ -25,6 +25,8 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BIN = os.path.dirname(sys.executable)
 PLANNED_PREFIX = "#planned:"
 SHADOW_PKG = "kn"
+ROOT_PKG = "knowledge"
+CODE = os.path.join("src", ROOT_PKG)
 
 # The ETL steps and helpers live in ingest/ (a plain directory on the source path, not a package), so their
 # names are bare module names like every other module. Everything below treats the repo root and ingest/ as one
@@ -33,12 +35,12 @@ PACKAGE_DIRS = ("ingest", "client")   # the sub-packages whose modules are flatt
 
 
 def _source_files(src_dir):
-    """{module stem: path} for the root directory and ingest/."""
+    """{module stem: path} for the package folder (`src/knowledge`), ingest/ and client/."""
     found = {}
     for d in (src_dir, *(os.path.join(src_dir, p) for p in PACKAGE_DIRS)):
         if os.path.isdir(d):
             for f in os.listdir(d):
-                if f.endswith(".py") and f != "__init__.py":
+                if f.endswith(".py") and not f.startswith("__"):
                     if f[:-3] in found:
                         raise ValueError(f"module name {f[:-3]!r} exists in both {os.path.dirname(found[f[:-3]]) or '.'} "
                                          f"and {d}: the flat kn.<name> shadow needs unique names")
@@ -71,14 +73,20 @@ def planned_modules(text):
     """[(lineno, module)] for the `#planned: path = "name"` declarations in tach.toml."""
     found = []
     for n, line in enumerate(text.splitlines(), 1):
-        m = re.match(r'^#planned:\s*path = "([a-z_]+)"', line)
+        m = re.match(r'^#planned:\s*path = "(?:knowledge\.)?([a-z_]+)"', line)
         if m:
             found.append((n, m.group(1)))
     return found
 
 
 def _shadow_name(name, pkg):
-    """The shadow name of an imported module: `ingest.x` and `x` are both `kn.x` (the shadow is flat)."""
+    """The shadow name of an imported module: `knowledge.x` and `knowledge.ingest.x` are both `kn.x` (the shadow is
+    flat)."""
+    if name == ROOT_PKG:
+        return pkg
+    name = name.removeprefix(ROOT_PKG + ".")
+    if name in PACKAGE_DIRS:
+        return pkg
     for package in PACKAGE_DIRS:
         if name.startswith(package + "."):
             return f"{pkg}.{name[len(package) + 1:]}"
@@ -89,16 +97,17 @@ def _rewrite_internal_imports(source, names, pkg=SHADOW_PKG):
     tree = ast.parse(source)
     lines = source.encode().split(b"\n")
     edits = []  # (lineno0, col, old, new)
+    def ours(module):
+        first = module.removeprefix(ROOT_PKG + ".").split(".")[0]
+        return module == ROOT_PKG or first in names or first in PACKAGE_DIRS
+
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for a in node.names:
-                if a.name.split(".")[0] in names or a.name.split(".")[0] in PACKAGE_DIRS:
+                if ours(a.name):
                     edits.append((a.lineno - 1, a.col_offset, a.name, _shadow_name(a.name, pkg)))
-        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
-            if node.module in PACKAGE_DIRS:
-                edits.append((node.lineno - 1, node.col_offset, node.module, pkg))  # from ingest import x -> from kn import x
-            elif node.module.split(".")[0] in names or node.module.split(".")[0] in PACKAGE_DIRS:
-                edits.append((node.lineno - 1, node.col_offset, node.module, _shadow_name(node.module, pkg)))
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module and ours(node.module):
+            edits.append((node.lineno - 1, node.col_offset, node.module, _shadow_name(node.module, pkg)))
     for ln, col, old, new in sorted(edits, reverse=True):
         line = lines[ln]
         i = line.index(old.encode(), col)  # the module name is the first occurrence after the keyword
@@ -127,11 +136,15 @@ def _core_view(text, core):
     text = re.sub(r"(?m)^(\s*)(from|import) kn\.(%s)\b" % "|".join(sorted(core)), one, text)
 
     def names(m):
-        parts = [n.strip() for n in m.group(2).split(",")]
-        if all(p.split(" as ")[0] in core for p in parts):
-            return f"{m.group(1)}from {CORE_PKG} import {m.group(2)}"
-        return m.group(0)
-    return re.sub(r"(?m)^(\s*)from kn import ([A-Za-z_][\w, ]*)$", names, text)
+        indent, listed, comment = m.group(1), m.group(2), m.group(3) or ""
+        parts = [n.strip() for n in listed.split(",")]
+        inner = [p for p in parts if p.split(" as ")[0] in core]
+        outer = [p for p in parts if p not in inner]
+        lines = [f"{indent}from {package} import {', '.join(group)}"
+                 for package, group in ((CORE_PKG, inner), (SHADOW_PKG, outer)) if group]
+        return "\n".join(lines) + comment
+    return re.sub(r"(?m)^(\s*)from kn import ([A-Za-z_]\w*(?: as \w+)?(?:, *[A-Za-z_]\w*(?: as \w+)?)*)([ \t]*[#;].*)?$",
+                  lambda m: names(m), text)
 
 
 def make_shadow(src_dir, dest_dir):
@@ -214,9 +227,11 @@ def scan_git_usage(src_dir, allowed=("private_git",)):
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:
-                    if alias.name == "private_git":
+                    if alias.name.removeprefix(ROOT_PKG + ".") == "private_git":
                         git_module_aliases.add(alias.asname or alias.name)
-            elif isinstance(node, ast.ImportFrom) and node.module == "private_git":
+            elif isinstance(node, ast.ImportFrom) and node.module == ROOT_PKG:
+                git_module_aliases.update(a.asname or a.name for a in node.names if a.name == "private_git")
+            elif isinstance(node, ast.ImportFrom) and (node.module or "").removeprefix(ROOT_PKG + ".") == "private_git":
                 for alias in node.names:
                     if alias.name in {"find_repo", "ensure_clean_tree", "commit_private_change", "is_detached", "describe_repo"}:
                         git_function_aliases.add(alias.asname or alias.name)
@@ -250,9 +265,9 @@ def main():
     """`uv run python tests/arch_check.py`: the same checks as tests/test_architecture.py."""
     rc1, out1 = run_tach(REPO)
     print(out1.strip())
-    rc2, out2 = run_import_linter(REPO, os.path.join(REPO, "pyproject.toml"))
+    rc2, out2 = run_import_linter(os.path.join(REPO, CODE), os.path.join(REPO, "pyproject.toml"))
     print(out2.strip())
-    git = scan_git_usage(REPO)
+    git = scan_git_usage(os.path.join(REPO, CODE))
     for g in git:
         print("git outside private_git:", g)
     return 1 if (rc1 or rc2 or git) else 0

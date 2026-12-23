@@ -1,17 +1,20 @@
 """Adding a fact, one contract for both storages: the single add, the batch and the memory migration run against the
 files and against a database that is the source of truth, and the rules give the same answer."""
+import codebase
+from codebase import CODE_ROOT as CODE
 import ast
 import dataclasses
+import importlib
 import json
 import os
 import sqlite3
 
 import pytest
 
-import database_facts
-import new_fact
-import paths
-import wiring
+from knowledge import database_facts
+from knowledge import new_fact
+from knowledge import paths
+from knowledge import wiring
 from appctx import app
 from test_fact_repository import database_repository
 from test_fact_revisions import REPO, world, entry  # noqa: F401  (world is a fixture)
@@ -43,7 +46,7 @@ class Storage:
         self.migrate_memory = self._bind(container.migrate_memory, ("migrate",), add_fact=self.add_fact)
 
     def _bind(self, api, names, **changes):
-        service = __import__(type(api.deps).__module__)
+        service = importlib.import_module(type(api.deps).__module__)
         deps = dataclasses.replace(api.deps, fact_repositories=self.repositories, **changes)
         return wiring.bind_all(service, deps, names)
 
@@ -219,7 +222,7 @@ def test_every_unreadable_fact_file_is_the_same_refusal(world, tmp_path, name, s
 
 
 def test_a_batch_reads_the_subjects_file_a_fixed_number_of_times(world, tmp_path, monkeypatch):  # noqa: F811
-    import subjects_store
+    from knowledge import subjects_store
     names = [f"s{i}" for i in range(20)]
     world.seed(general=[entry(n, subject=n, statement=n, date_added="2026-09-01") for n in names])
     with open(os.path.join(world.env.data_dir, "subjects.json"), "w") as f:
@@ -295,7 +298,7 @@ def test_a_second_entry_that_cannot_be_inserted_takes_the_first_with_it(database
 def test_a_fact_saved_but_not_published_is_reported(database, monkeypatch):
     def fail(*a, **k):
         raise OSError("disk full")
-    monkeypatch.setattr("normal_db_service.build_normal_atomic", fail)
+    monkeypatch.setattr("knowledge.normal_db_service.build_normal_atomic", fail)
     result = database.add("Fresh.")
     assert result.ok and "disk full" in result.commit_error
     assert "Fresh." in database.stored()
@@ -319,7 +322,7 @@ def dropped_answers(source):
     """Calls to the port whose answer the function never reads: `append_records` must have `.ok` read, `publish`
     must have `.problem` read, and `append_fact` must be kept or returned."""
     offenders = []
-    for fn in [n for n in ast.walk(ast.parse(source)) if isinstance(n, ast.FunctionDef)]:
+    for fn in [n for n in ast.walk(codebase.parse(source)) if isinstance(n, ast.FunctionDef)]:
         returned = {r.value for r in ast.walk(fn) if isinstance(r, ast.Return)}
         kept = {a.value: a.targets[0] for a in ast.walk(fn) if isinstance(a, ast.Assign)}
         read = {(n.value.id, n.attr) for n in ast.walk(fn)
@@ -339,7 +342,7 @@ def dropped_answers(source):
 
 def test_every_add_service_reads_what_the_repository_answers():
     for name in SERVICES:
-        with open(os.path.join(REPO, name), encoding="utf-8") as f:
+        with open(os.path.join(CODE, name), encoding="utf-8") as f:
             assert dropped_answers(f.read()) == [], name
 
 

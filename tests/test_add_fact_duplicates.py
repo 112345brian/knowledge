@@ -13,7 +13,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import new_fact  # noqa: E402
+from knowledge import new_fact  # noqa: E402
 from appctx import app  # noqa: E402
 from test_mcp_server import FACT, lines, run_server  # noqa: E402
 from test_private_git import GitEnv  # noqa: E402
@@ -42,7 +42,7 @@ def test_the_cli_refuses_a_repeat_with_exit_1_and_names_the_recorded_fact(tmp_pa
     head, before, key = g.head(), g.raw(), g.entries()[0]["source_key"]
     r = g.add("  oil   every 5000 KM. ")
     assert r.returncode == 1 and "Added" not in r.stdout
-    assert f"already recorded as {key}" in r.stderr and f"knowledge.py edit {key}" in r.stderr
+    assert f"already recorded as {key}" in r.stderr and f"know edit {key}" in r.stderr
     assert g.head() == head and g.raw() == before and g.status() == ""
 
 

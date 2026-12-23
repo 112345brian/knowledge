@@ -1,4 +1,4 @@
-"""`knowledge.py db switch`, run as real processes on a synthetic world (tests/pipeline_world.py): what a dry run
+"""`know db switch`, run as real processes on a synthetic world (tests/pipeline_world.py): what a dry run
 leaves behind, what the switch installs, that every write path still works on the switched database, and that a
 missing or damaged one is refused instead of replaced by the files."""
 import json
@@ -10,8 +10,8 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import audit_rules  # noqa: E402
-import migration_rules
+from knowledge import audit_rules  # noqa: E402
+from knowledge import migration_rules
 from pipeline_world import build_world  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -39,11 +39,11 @@ class World:
         git(self.data, "commit", "-q", "-m", "seed")
         self.markers = (os.path.join(self.data, "source_of_truth.json"), self.db + ".source-of-truth")
 
-    def cli(self, *args, script="knowledge.py"):
-        return subprocess.run([sys.executable, os.path.join(REPO, script), *args], capture_output=True, text=True,
+    def cli(self, *args, script="knowledge"):
+        return subprocess.run([sys.executable, "-m", script, *args], capture_output=True, text=True,
                               env=self.env, cwd=REPO, timeout=240, stdin=subprocess.DEVNULL)
 
-    def ok(self, *args, script="knowledge.py"):
+    def ok(self, *args, script="knowledge"):
         r = self.cli(*args, script=script)
         assert r.returncode == 0, f"{args}: {r.stdout}\n{r.stderr}"
         return r.stdout
@@ -75,7 +75,7 @@ class World:
 @pytest.fixture
 def built(tmp_path):
     world = World(tmp_path)
-    world.ok(script="build.py")
+    world.ok(script="knowledge.build")
     return world
 
 
@@ -174,7 +174,7 @@ def test_a_missing_or_damaged_database_is_refused_and_never_replaced_by_the_file
         r = switched.cli(*args)
         assert r.returncode != 0 or args == ("subjects",), (args, r.stdout)
         assert "Traceback" not in r.stderr, (args, r.stderr)
-    build = switched.cli(script="build.py")
+    build = switched.cli(script="knowledge.build")
     assert build.returncode != 0 and "Traceback" not in build.stderr, build.stderr
     assert switched.data_files() == files
     assert (switched.digest() if os.path.exists(switched.db) else None) == state
@@ -214,7 +214,7 @@ def test_the_normal_database_built_by_hand_uses_the_switched_databases_private_e
     switched.ok("entity", "add", "Zorblat Ltd", "--type", "organization", "--private")
     out = tmp_path / "out"
     out.mkdir()
-    switched.ok(switched.db, str(out), script="normal_db.py")
+    switched.ok(switched.db, str(out), script="knowledge.normal_db")
     with sqlite3.connect(out / "knowledge-normal.db") as con:
         assert con.execute("SELECT COUNT(*) FROM facts WHERE statement LIKE '%Zorblat%'").fetchone() == (0,)
 

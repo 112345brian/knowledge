@@ -1,6 +1,8 @@
 """#48: persistent identifiers for sources. Normalization and checksums, loading from frontmatter and
 manual_sources.json, duplicate detection (reported, never merged), `source ids`, `--identifier`, and the
 normal-only DB. Temp dirs only; no network."""
+import reload
+from codebase import CODE_ROOT as CODE
 import contextlib
 import importlib.util
 import json
@@ -11,22 +13,19 @@ import tempfile
 
 import pytest
 
-import identifiers as ids
+from knowledge import identifiers as ids
 from test_add_fact import REPO
 from test_fact_ingest import F, ingest  # noqa: F401  (fixture)
-import fact_queries
+from knowledge import fact_queries
 from appctx import locs
-import local_buildfiles
+from knowledge import local_buildfiles
 
 
 @pytest.fixture(autouse=True)
 def _restore_modules():
-    before = dict(sys.modules)
+    before = reload.snapshot()
     yield
-    for name in set(sys.modules) - set(before):
-        del sys.modules[name]
-    for name, mod in before.items():
-        sys.modules[name] = mod
+    reload.restore(before)
 
 
 # ------------------------------------------------------------------ normalization
@@ -122,7 +121,7 @@ def test_filter_clause_uses_bound_parameters():
 # ------------------------------------------------------------------ loading
 
 def load(name, tag="m"):
-    spec = importlib.util.spec_from_file_location(f"{tag}_{name}", os.path.join(REPO, "ingest" if os.path.exists(os.path.join(REPO, "ingest", name)) else "", name))
+    spec = importlib.util.spec_from_file_location(f"{tag}_{name}", os.path.join(CODE, "ingest" if os.path.exists(os.path.join(CODE, "ingest", name)) else "", name))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -206,12 +205,12 @@ def test_duplicates_are_reported_with_both_citekeys_and_not_merged(ingest, tmp_p
 
 def test_the_same_identifier_twice_on_one_source_is_not_a_conflict(ingest, tmp_path, capsys):
     con = run02(ingest, tmp_path, {"a2020": {"doi": "10.1210/x1234", "pmid": "123"}})
-    from source_record import SourceRecord
-    from source_repository_store import SqliteSourceRepository
+    from knowledge.source_record import SourceRecord
+    from knowledge.source_repository_store import SqliteSourceRepository
     repo = SqliteSourceRepository(con)
     record = SourceRecord(citekey="b2020", name="B", source_type="primary",
                           identifiers=(("doi", "10.1210/y1"), ("doi", "10.1210/y1")))
-    import source_ingest_service
+    from knowledge import source_ingest_service
     source_ingest_service.add_sources(repo, [record], report=print)     # the same pair twice on one source: no second row, no conflict
     assert "duplicate" not in capsys.readouterr().out and con.execute("SELECT COUNT(*) FROM source_identifiers").fetchone()[0] == 3
 
@@ -229,7 +228,7 @@ def test_manual_sources_take_identifiers_as_fields_or_a_mapping(ingest):
 
 def test_schema_constraints():
     con = sqlite3.connect(":memory:")
-    con.executescript(open(os.path.join(REPO, "schema.sql")).read())
+    con.executescript(open(os.path.join(CODE, "schema.sql")).read())
     con.execute("INSERT INTO sources (id, name, source_type) VALUES (1, 'A', 'primary'), (2, 'B', 'primary')")
     con.execute("INSERT INTO source_identifiers VALUES (1, 'doi', '10.1/x')")
     for sql in ("INSERT INTO source_identifiers VALUES (2, 'doi', '10.1/x')", "INSERT INTO source_identifiers VALUES (1, 'orcid', 'z')",
@@ -245,7 +244,7 @@ def test_schema_constraints():
 def _qdb():
     con = sqlite3.connect(":memory:")
     con.row_factory = sqlite3.Row
-    con.executescript(open(os.path.join(REPO, "schema.sql")).read())
+    con.executescript(open(os.path.join(CODE, "schema.sql")).read())
     con.execute("INSERT INTO subjects (id, name) VALUES (1, 's')")
     con.execute("INSERT INTO sources (id, citekey, name, source_type) VALUES (1, 'a', 'A', 'primary'), (2, 'b', 'B', 'primary')")
     con.executemany("INSERT INTO source_identifiers VALUES (?, ?, ?)", [(1, "doi", "10.1210/jc.2007-1692"), (1, "pmid", "19135656"), (2, "isbn", "9780306406157")])
@@ -257,9 +256,9 @@ def _qdb():
 
 
 def test_identifier_filter_matches_any_spelling_in_both_layers():
-    import knowledge
-    import modes
-    import modes_store
+    from knowledge import cli_main as knowledge
+    from knowledge import modes
+    from knowledge import modes_store
     con = _qdb()
     for ref in ("10.1210/JC.2007-1692", "https://doi.org/10.1210/jc.2007-1692", "doi:10.1210/jc.2007-1692", "19135656", "PMID 19135656"):
         assert [r["id"] for r in fact_queries.list_facts(con, identifier=ref)] == [1, 3], ref
@@ -301,9 +300,9 @@ def test_cli_source_ids_and_search_identifier(tmp_path):
 # ------------------------------------------------------------------ normal-only DB
 
 def test_normal_db_carries_identifiers_of_included_sources_only():
-    import leak_test
-    import normal_db
-    import privacy
+    from knowledge import leak_test
+    from knowledge import normal_db
+    from knowledge import privacy
     with tempfile.TemporaryDirectory() as d, contextlib.ExitStack() as conns:
         full = leak_test.build_fixture(local_buildfiles, d)
         c = sqlite3.connect(full)

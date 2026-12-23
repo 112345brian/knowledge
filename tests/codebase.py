@@ -7,16 +7,40 @@ misses the known modules raises instead of returning less.
 A module's `rel` does not change when it moves between folders of the package: `privacy.py`, `ingest/facts.py`,
 `client/music_service.py`. Module names are unique, so it identifies the file.
 """
+import ast
 import os
 from typing import NamedTuple
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CODE_ROOT = REPO                    # where the importable code lives
+CODE_ROOT = os.path.join(REPO, "src", "knowledge")   # where the importable code lives
 STEP_FOLDERS = ("ingest", "client")  # the two folders that are part of a module's identity
 SKIP = {"tests", "docs", "scripts", "src", "node_modules"}
 # If the walk does not reach these, it is looking in the wrong place.
-SENTINELS = {"build_service.py", "privacy.py", "knowledge.py", "ingest/facts.py", "client/music_service.py"}
+SENTINELS = {"build_service.py", "privacy.py", "cli_main.py", "ingest/facts.py", "client/music_service.py"}
 MINIMUM = 250
+
+
+class _Bare(ast.NodeTransformer):
+    """Rewrites imports of the `knowledge` package to the bare module names the scans compare against."""
+
+    def visit_Import(self, node):
+        for alias in node.names:
+            alias.name = alias.name.removeprefix("knowledge.")
+        return node
+
+    def visit_ImportFrom(self, node):
+        if node.level or not node.module:
+            return node
+        if node.module == "knowledge":   # from knowledge import privacy  ->  import privacy
+            return ast.copy_location(ast.Import(names=node.names), node)
+        node.module = node.module.removeprefix("knowledge.")
+        return node
+
+
+def parse(source, *args, **kwargs):
+    """`ast.parse` for a test that looks at imports: `from knowledge.ingest import facts` reads as
+    `from ingest import facts`. A scan that compared bare names against the full ones would pass on anything."""
+    return _Bare().visit(ast.parse(source, *args, **kwargs))
 
 
 class Module(NamedTuple):

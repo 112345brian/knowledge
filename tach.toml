@@ -42,11 +42,11 @@
 # with importlib: that is the pipeline talking to itself), string-built git commands.
 # The import-linter contracts (pyproject.toml) and the regex scan tests cover part of that.
 
-source_roots = ["."]
+source_roots = ["src"]
 # client/ is the client's own directory: tach does not govern it (nothing there is listed, so adding a module needs
 # no entry here). The one rule that points at it, "the base never imports a client source", is enforced by the
 # import-linter contract and tests/test_client_boundary.py, which do not need the client modules listed either.
-exclude = ["tests", "docs", ".venv", "**/__pycache__", "client"]
+exclude = ["tests", "docs", ".venv", "**/__pycache__", "client", "**/__main__.py"]
 layers = ["serving", "cli", "pipeline", "composition", "infrastructure", "application", "domain_services", "model"]
 root_module = "forbid"
 # Without this, tach lets a higher layer import ANY lower layer without declaring it, which would
@@ -64,1134 +64,1134 @@ forbid_circular_dependencies = true
 # Importable modules that return data. No typer, no CLI, no serving, no pipeline.
 
 [[modules]]
-path = "clock"
+path = "knowledge.clock"
 layer = "infrastructure"
 depends_on = []
 
 [[modules]]
-path = "wiring"  # COMPOSITION helper: bind() publishes a service function with its dependencies bound
+path = "knowledge.wiring"  # COMPOSITION helper: bind() publishes a service function with its dependencies bound
 layer = "composition"
-depends_on = ["side_by_side_port", "switch_back_port", "switch_port", "refresh_port", "add_fact_port", "autobuild_port", "mcp_port", "build_files_port", "build_port", "client_registry", "clock_port", "datafiles_port", "docs_files_port", "export_port", "snapshot_port", "entity_files_port", "entity_migration_port", "entity_queries_port", "fact_ingest_port", "fact_reads_port", "facts_file_port", "ids_port", "inputs_port", "locations", "memory_files_port", "normal_db_port", "privacy_floor_service", "privacy_rules_port", "private_git_port", "review_reads_port", "script_runner_port", "subject_files_port", "fact_repository_port", "curation_port", "sources_port", "build_steps_port"]
+depends_on = ["knowledge.side_by_side_port", "knowledge.switch_back_port", "knowledge.switch_port", "knowledge.refresh_port", "knowledge.add_fact_port", "knowledge.autobuild_port", "knowledge.mcp_port", "knowledge.build_files_port", "knowledge.build_port", "knowledge.client_registry", "knowledge.clock_port", "knowledge.datafiles_port", "knowledge.docs_files_port", "knowledge.export_port", "knowledge.snapshot_port", "knowledge.entity_files_port", "knowledge.entity_migration_port", "knowledge.entity_queries_port", "knowledge.fact_ingest_port", "knowledge.fact_reads_port", "knowledge.facts_file_port", "knowledge.ids_port", "knowledge.inputs_port", "knowledge.locations", "knowledge.memory_files_port", "knowledge.normal_db_port", "knowledge.privacy_floor_service", "knowledge.privacy_rules_port", "knowledge.private_git_port", "knowledge.review_reads_port", "knowledge.script_runner_port", "knowledge.subject_files_port", "knowledge.fact_repository_port", "knowledge.curation_port", "knowledge.sources_port", "knowledge.build_steps_port"]
 
 [[modules]]
-path = "private_git_port"  # DOMAIN: the Git interface implemented by private_git
+path = "knowledge.private_git_port"  # DOMAIN: the Git interface implemented by private_git
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "facts_file_port"
+path = "knowledge.facts_file_port"
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "clock_port"
+path = "knowledge.clock_port"
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "ids_port"
+path = "knowledge.ids_port"
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "add_fact_port"
+path = "knowledge.add_fact_port"
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "privacy_rules_port"
+path = "knowledge.privacy_rules_port"
 layer = "domain_services"
-depends_on = ["build_records", "privacy"]
+depends_on = ["knowledge.build_records", "knowledge.privacy"]
 
 [[modules]]
-path = "review_reads_port"
-layer = "domain_services"
-depends_on = []
-
-[[modules]]
-path = "memory_files_port"
+path = "knowledge.review_reads_port"
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "entity_files_port"
-layer = "domain_services"
-depends_on = ["entity_rules", "private_git_port", "build_records"]
-
-[[modules]]
-path = "entity_migration_port"
-layer = "domain_services"
-depends_on = ["private_git_port"]
-
-[[modules]]
-path = "subject_files_port"
-layer = "domain_services"
-depends_on = ["private_git_port", "build_records", "subject_rules"]
-
-[[modules]]
-path = "entity_queries_port"
+path = "knowledge.memory_files_port"
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "ids"          # ADAPTER: fresh identifiers (randomness)
+path = "knowledge.entity_files_port"
+layer = "domain_services"
+depends_on = ["knowledge.entity_rules", "knowledge.private_git_port", "knowledge.build_records"]
+
+[[modules]]
+path = "knowledge.entity_migration_port"
+layer = "domain_services"
+depends_on = ["knowledge.private_git_port"]
+
+[[modules]]
+path = "knowledge.subject_files_port"
+layer = "domain_services"
+depends_on = ["knowledge.private_git_port", "knowledge.build_records", "knowledge.subject_rules"]
+
+[[modules]]
+path = "knowledge.entity_queries_port"
+layer = "domain_services"
+depends_on = []
+
+[[modules]]
+path = "knowledge.ids"          # ADAPTER: fresh identifiers (randomness)
 layer = "infrastructure"
 depends_on = []
 
 [[modules]]
-path = "codepaths"       # where the program's own files are (the only __file__ arithmetic)
+path = "knowledge.codepaths"       # where the program's own files are (the only __file__ arithmetic)
 layer = "infrastructure"
 depends_on = []
 
 [[modules]]
-path = "script_runner"      # ADAPTER: starts this repo's standalone scripts (the only subprocess in the CLI path)
+path = "knowledge.script_runner"      # ADAPTER: starts this repo's standalone scripts (the only subprocess in the CLI path)
 layer = "infrastructure"
-depends_on = ["codepaths"]
+depends_on = []
 
 [[modules]]
-path = "rules_edit"   # FACADE (composition root): binds rules_edit_service to privacy_store and private_git
+path = "knowledge.rules_edit"   # FACADE (composition root): binds rules_edit_service to privacy_store and private_git
 layer = "composition"
-depends_on = ["side_by_side_store", "locks", "wiring", "private_git", "rules_edit_service", "database_curation", "live_storage"]
+depends_on = ["knowledge.side_by_side_store", "knowledge.locks", "knowledge.wiring", "knowledge.private_git", "knowledge.rules_edit_service", "knowledge.database_curation", "knowledge.live_storage"]
 
 [[modules]]
-path = "entities"  # FACADE: binds entity use cases to their file, migration and query adapters
+path = "knowledge.entities"  # FACADE: binds entity use cases to their file, migration and query adapters
 layer = "composition"
-depends_on = ["entities_service", "entity_queries_store", "private_git", "wiring", "database_curation"]
+depends_on = ["knowledge.entities_service", "knowledge.entity_queries_store", "knowledge.private_git", "knowledge.wiring", "knowledge.database_curation"]
 
 [[modules]]
-path = "subjects"  # FACADE: binds subject use cases to their file and query adapters
+path = "knowledge.subjects"  # FACADE: binds subject use cases to their file and query adapters
 layer = "composition"
-depends_on = ["subjects_service", "entity_queries_store", "private_git", "wiring", "database_curation", "live_storage"]
+depends_on = ["knowledge.subjects_service", "knowledge.entity_queries_store", "knowledge.private_git", "knowledge.wiring", "knowledge.database_curation", "knowledge.live_storage"]
 
 [[modules]]
-path = "rules_edit_service"  # USE CASE: edit the privacy rules file, through ports only
+path = "knowledge.rules_edit_service"  # USE CASE: edit the privacy rules file, through ports only
 layer = "application"
-depends_on = ["privacy_rules_port", "private_git_port", "locations"]
+depends_on = ["knowledge.privacy_rules_port", "knowledge.private_git_port", "knowledge.locations"]
 
 [[modules]]
-path = "entities_service"  # USE CASE: entity commands through ports
+path = "knowledge.entities_service"  # USE CASE: entity commands through ports
 layer = "application"
-depends_on = ["entity_files_port", "entity_migration_port", "entity_queries_port", "entity_rules", "private_git_port", "locations"]
+depends_on = ["knowledge.entity_files_port", "knowledge.entity_migration_port", "knowledge.entity_queries_port", "knowledge.entity_rules", "knowledge.private_git_port", "knowledge.locations"]
 
 [[modules]]
-path = "subject_hierarchy_service"  # USE CASE: load the subject hierarchy, resolve the subject a fact is filed under
+path = "knowledge.subject_hierarchy_service"  # USE CASE: load the subject hierarchy, resolve the subject a fact is filed under
 layer = "application"
-depends_on = ["build_records", "subject_rules", "subject_files_port", "subject_identity_service"]
+depends_on = ["knowledge.build_records", "knowledge.subject_rules", "knowledge.subject_files_port", "knowledge.subject_identity_service"]
 
 [[modules]]
-path = "subjects_service"  # USE CASE: subject commands through ports
+path = "knowledge.subjects_service"  # USE CASE: subject commands through ports
 layer = "application"
-depends_on = ["entity_queries_port", "private_git_port", "subject_files_port", "subject_rules", "locations", "privacy", "privacy_rules_port"]
+depends_on = ["knowledge.entity_queries_port", "knowledge.private_git_port", "knowledge.subject_files_port", "knowledge.subject_rules", "knowledge.locations", "knowledge.privacy", "knowledge.privacy_rules_port"]
 
 [[modules]]
-path = "paths"          # the only module that knows personal paths
+path = "knowledge.paths"          # the only module that knows personal paths
 layer = "infrastructure"
-depends_on = ["locations"]
+depends_on = ["knowledge.locations"]
 
 [[modules]]
-path = "private_git"    # the only module that runs git against knowledge-private
+path = "knowledge.private_git"    # the only module that runs git against knowledge-private
 layer = "infrastructure"
-depends_on = ["private_git_port"]
+depends_on = ["knowledge.private_git_port"]
 
 [[modules]]
-path = "privacy"        # DOMAIN: pure rules + resolver, no file/db/git access (import-linter "domain-has-no-infrastructure")
+path = "knowledge.privacy"        # DOMAIN: pure rules + resolver, no file/db/git access (import-linter "domain-has-no-infrastructure")
 layer = "domain_services"
 depends_on = [
-    "textmatch",
-    "locations",
+    "knowledge.textmatch",
+    "knowledge.locations",
 ]
 
 [[modules]]
-path = "privacy_store"  # ADAPTER for privacy: rules file (load/save) and the db (SqlitePrivacyRepository)
+path = "knowledge.privacy_store"  # ADAPTER for privacy: rules file (load/save) and the db (SqlitePrivacyRepository)
 layer = "infrastructure"
 depends_on = [
-    "build_records",
-    "entities_store",
-    "fact_state",
-    "privacy",
-    "privacy_floor_service",
-    "locks",
+    "knowledge.build_records",
+    "knowledge.entities_store",
+    "knowledge.fact_state",
+    "knowledge.privacy",
+    "knowledge.privacy_floor_service",
+    "knowledge.locks",
 ]
 
 [[modules]]
-path = "new_fact"       # DOMAIN: NewFact, the validation rules and build_entry (pure; time and key passed in)
+path = "knowledge.new_fact"       # DOMAIN: NewFact, the validation rules and build_entry (pure; time and key passed in)
 layer = "domain_services"
 depends_on = [
-    "fact_rules",
-    "privacy",
-    "timestamps",
-    "validtime",
+    "knowledge.fact_rules",
+    "knowledge.privacy",
+    "knowledge.timestamps",
+    "knowledge.validtime",
 ]
 
 [[modules]]
-path = "locks"   # ADAPTER: the inter-process file lock (sidecar in the temp dir) shared by the data-file writers
+path = "knowledge.locks"   # ADAPTER: the inter-process file lock (sidecar in the temp dir) shared by the data-file writers
 layer = "infrastructure"
 depends_on = []
 
 [[modules]]
-path = "add_fact_store" # ADAPTER for add_fact: the locked JSON array file, citekey and subject lookups
+path = "knowledge.add_fact_store" # ADAPTER for add_fact: the locked JSON array file, citekey and subject lookups
 layer = "infrastructure"
 depends_on = [
-    "new_fact",
-    "fixity_store",
-    "subjects_store",
-    "locks",
-    "locations",
+    "knowledge.new_fact",
+    "knowledge.fixity_store",
+    "knowledge.subjects_store",
+    "knowledge.locks",
+    "knowledge.locations",
 ]
 
 [[modules]]
-path = "add_fact"       # COMPOSITION ROOT: binds add_fact_service to the real adapters and keeps the public API
+path = "knowledge.add_fact"       # COMPOSITION ROOT: binds add_fact_service to the real adapters and keeps the public API
 layer = "composition"
-depends_on = ["add_fact_service", "add_fact_store", "ids", "wiring", "private_git", "database_facts", "live_storage", "codepaths"]
+depends_on = ["knowledge.add_fact_service", "knowledge.add_fact_store", "knowledge.ids", "knowledge.wiring", "knowledge.private_git", "knowledge.database_facts", "knowledge.live_storage", "knowledge.codepaths"]
 
 [[modules]]
-path = "add_fact_service"  # USE CASE: add one fact, through ports only
+path = "knowledge.add_fact_service"  # USE CASE: add one fact, through ports only
 layer = "application"
-depends_on = ["new_fact", "privacy", "clock_port", "facts_file_port", "ids_port", "privacy_rules_port", "locations", "fact_repository_port"]
+depends_on = ["knowledge.new_fact", "knowledge.privacy", "knowledge.clock_port", "knowledge.facts_file_port", "knowledge.ids_port", "knowledge.privacy_rules_port", "knowledge.locations", "knowledge.fact_repository_port"]
 
 [[modules]]
-path = "fact_rules"     # DOMAIN: pure vocabulary (allowed values, key shapes) shared by add_fact and revisions
+path = "knowledge.fact_rules"     # DOMAIN: pure vocabulary (allowed values, key shapes) shared by add_fact and revisions
 layer = "model"
 depends_on = []
 
 [[modules]]
-path = "fact_save"      # DOMAIN SERVICE: what one save of a fact may write, for every storage
+path = "knowledge.fact_save"      # DOMAIN SERVICE: what one save of a fact may write, for every storage
 layer = "domain_services"
-depends_on = ["privacy", "revisions"]
+depends_on = ["knowledge.privacy", "knowledge.revisions"]
 
 [[modules]]
-path = "revisions"      # DOMAIN: entries, keys, freshness, log format, the next revision (pure)
+path = "knowledge.revisions"      # DOMAIN: entries, keys, freshness, log format, the next revision (pure)
 layer = "domain_services"
 depends_on = [
-    "fact_state",
-    "fact_rules",
-    "timestamps",
-    "validtime",
-    "locations",
-    "fact_entry",
+    "knowledge.fact_state",
+    "knowledge.fact_rules",
+    "knowledge.timestamps",
+    "knowledge.validtime",
+    "knowledge.locations",
+    "knowledge.fact_entry",
 ]
 
 [[modules]]
-path = "fact_repository_port"  # DOMAIN SERVICE: load a fact and save its next revision
+path = "knowledge.fact_repository_port"  # DOMAIN SERVICE: load a fact and save its next revision
 layer = "domain_services"
-depends_on = ["build_records", "clock_port", "entity_rules", "revisions", "privacy", "fact_save"]
+depends_on = ["knowledge.build_records", "knowledge.clock_port", "knowledge.entity_rules", "knowledge.revisions", "knowledge.privacy", "knowledge.fact_save"]
 
 [[modules]]
-path = "database_revision_service"  # APPLICATION SERVICE: save a revision to the live database, relink, rebuild the normal db
+path = "knowledge.database_revision_service"  # APPLICATION SERVICE: save a revision to the live database, relink, rebuild the normal db
 layer = "application"
-depends_on = ["build_port", "build_rules", "entity_link_rules", "fact_repository_port", "revisions"]
+depends_on = ["knowledge.build_port", "knowledge.build_rules", "knowledge.entity_link_rules", "knowledge.fact_repository_port", "knowledge.revisions"]
 
 [[modules]]
-path = "database_facts"  # COMPOSITION ROOT: binds database_revision_service; holds the rebuild lock
+path = "knowledge.database_facts"  # COMPOSITION ROOT: binds database_revision_service; holds the rebuild lock
 layer = "composition"
-depends_on = ["side_by_side_store", "side_by_side_service", "database_revision_service", "entity_repository_store", "fact_repository_store", "local_buildfiles", "locks", "normal_outputs", "wiring", "fact_ingest", "fact_ingest_decisions", "local_inputs", "local_stores", "locations", "live_storage"]
+depends_on = ["knowledge.side_by_side_store", "knowledge.side_by_side_service", "knowledge.database_revision_service", "knowledge.entity_repository_store", "knowledge.fact_repository_store", "knowledge.local_buildfiles", "knowledge.locks", "knowledge.normal_outputs", "knowledge.wiring", "knowledge.fact_ingest", "knowledge.fact_ingest_decisions", "knowledge.local_inputs", "knowledge.local_stores", "knowledge.locations", "knowledge.live_storage"]
 
 [[modules]]
-path = "fact_repository_store"  # ADAPTERS for facts: the files, and the database that is the source of truth
+path = "knowledge.fact_repository_store"  # ADAPTERS for facts: the files, and the database that is the source of truth
 layer = "infrastructure"
-depends_on = ["live_schema_store", "fact_entry", "locations", "privacy", "privacy_store", "revision_apply_rules", "revisions", "revisions_store", "fact_save", "subjects_store", "fact_repository_port", "add_fact_store", "new_fact", "migration_rules"]
+depends_on = ["knowledge.live_schema_store", "knowledge.fact_entry", "knowledge.locations", "knowledge.privacy", "knowledge.privacy_store", "knowledge.revision_apply_rules", "knowledge.revisions", "knowledge.revisions_store", "knowledge.fact_save", "knowledge.subjects_store", "knowledge.fact_repository_port", "knowledge.add_fact_store", "knowledge.new_fact", "knowledge.migration_rules"]
 
 [[modules]]
-path = "revisions_store"  # ADAPTER for revisions: entry files, the log file and its lock, the clock, the db
+path = "knowledge.revisions_store"  # ADAPTER for revisions: entry files, the log file and its lock, the clock, the db
 layer = "infrastructure"
 depends_on = [
-    "fact_save",
-    "privacy",
-    "privacy_store",
-    "subjects_store",
-    "build_records",
-    "locks",
-    "revision_apply_rules",
-    "revision_apply_service",
-    "revisions",
-    "locations",
+    "knowledge.fact_save",
+    "knowledge.privacy",
+    "knowledge.privacy_store",
+    "knowledge.subjects_store",
+    "knowledge.build_records",
+    "knowledge.locks",
+    "knowledge.revision_apply_rules",
+    "knowledge.revision_apply_service",
+    "knowledge.revisions",
+    "knowledge.locations",
 ]
 
 [[modules]]
-path = "fact_queries"      # ADAPTER: the CLI's read-only queries on the built knowledge.db
+path = "knowledge.fact_queries"      # ADAPTER: the CLI's read-only queries on the built knowledge.db
 layer = "infrastructure"
-depends_on = ["add_fact_store", "new_fact", "revisions_store", "build_info_store", "entities_store", "fixity_store", "identifiers", "source_status_store", "validtime", "fact_reads_port", "migration_rules"]
+depends_on = ["knowledge.add_fact_store", "knowledge.new_fact", "knowledge.revisions_store", "knowledge.build_info_store", "knowledge.entities_store", "knowledge.fixity_store", "knowledge.identifiers", "knowledge.source_status_store", "knowledge.validtime", "knowledge.fact_reads_port", "knowledge.migration_rules"]
 
 [[modules]]
-path = "entity_queries_store" # ADAPTER: entity/subject CLI read queries
+path = "knowledge.entity_queries_store" # ADAPTER: entity/subject CLI read queries
 layer = "infrastructure"
-depends_on = ["fact_queries"]
+depends_on = ["knowledge.fact_queries"]
 
 [[modules]]
-path = "review_rules"   # DOMAIN: review result types and the pure decisions behind the queue
+path = "knowledge.review_rules"   # DOMAIN: review result types and the pure decisions behind the queue
 layer = "domain_services"
 depends_on = [
-    "privacy",
-    "fact_state",
+    "knowledge.privacy",
+    "knowledge.fact_state",
 ]
 
 [[modules]]
-path = "review_store"   # ADAPTER for review: pending rows, subject tree, current states
+path = "knowledge.review_store"   # ADAPTER for review: pending rows, subject tree, current states
 layer = "infrastructure"
 depends_on = [
-    "revisions_store",
+    "knowledge.revisions_store",
 ]
 
 [[modules]]
-path = "review"         # FACADE (composition root): binds review_service to the real adapters
+path = "knowledge.review"         # FACADE (composition root): binds review_service to the real adapters
 layer = "composition"
-depends_on = ["database_facts", "wiring", "private_git", "review_service", "review_store", "live_storage"]
+depends_on = ["knowledge.database_facts", "knowledge.wiring", "knowledge.private_git", "knowledge.review_service", "knowledge.review_store", "knowledge.live_storage"]
 
 [[modules]]
-path = "review_service"  # USE CASE: review, through ports only
+path = "knowledge.review_service"  # USE CASE: review, through ports only
 layer = "application"
-depends_on = ["privacy", "review_rules", "revisions", "privacy_rules_port", "review_reads_port", "fact_state", "locations", "clock_port", "fact_repository_port"]
+depends_on = ["knowledge.privacy", "knowledge.review_rules", "knowledge.revisions", "knowledge.privacy_rules_port", "knowledge.review_reads_port", "knowledge.fact_state", "knowledge.locations", "knowledge.clock_port", "knowledge.fact_repository_port"]
 
 [[modules]]
-path = "timestamps"     # DOMAIN: pure revision-time parsing, shared by revisions (storage) and modes (policy)
+path = "knowledge.timestamps"     # DOMAIN: pure revision-time parsing, shared by revisions (storage) and modes (policy)
 layer = "model"
 depends_on = []
 
 [[modules]]
-path = "ingest.fact_ingest_rules"  # DOMAIN: which fact entries load, is_personal heuristic, origin note, date_added (pure)
+path = "knowledge.ingest.fact_ingest_rules"  # DOMAIN: which fact entries load, is_personal heuristic, origin note, date_added (pure)
 layer = "domain_services"
 depends_on = [
-    "fact_rules",
-    "revisions",
+    "knowledge.fact_rules",
+    "knowledge.revisions",
 ]
 
 [[modules]]
-path = "fact_ingest_decisions"  # DOMAIN: the fact ingest's shared decisions: screening, keys, row, implicit revision, report (pure)
+path = "knowledge.fact_ingest_decisions"  # DOMAIN: the fact ingest's shared decisions: screening, keys, row, implicit revision, report (pure)
 layer = "domain_services"
 depends_on = [
-    "fixity_rules",
-    "ingest.fact_ingest_rules",
-    "locations",
-    "revisions",
+    "knowledge.fixity_rules",
+    "knowledge.ingest.fact_ingest_rules",
+    "knowledge.locations",
+    "knowledge.revisions",
 ]
 
 [[modules]]
-path = "fact_ingest_port"  # DOMAIN: identity, the revision write and the privacy floor the fact steps go through
+path = "knowledge.fact_ingest_port"  # DOMAIN: identity, the revision write and the privacy floor the fact steps go through
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "ingest.source_ingest_rules"  # DOMAIN: citation-note parsing to a sources row, byline split (pure)
+path = "knowledge.ingest.source_ingest_rules"  # DOMAIN: citation-note parsing to a sources row, byline split (pure)
 layer = "pipeline"
 depends_on = [
-    "source_status",
+    "knowledge.source_status",
 ]
 
 [[modules]]
-path = "build_rules"        # DOMAIN: step order, backup pruning and naming, report tables, BuildError (pure)
+path = "knowledge.build_rules"        # DOMAIN: step order, backup pruning and naming, report tables, BuildError (pure)
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "ingest.backfill_rules"     # DOMAIN: byte-preserving key insertion into JSON array text (pure)
+path = "knowledge.ingest.backfill_rules"     # DOMAIN: byte-preserving key insertion into JSON array text (pure)
 layer = "pipeline"
 depends_on = [
-    "revisions",
+    "knowledge.revisions",
 ]
 
 [[modules]]
-path = "modes"          # DOMAIN: mode rules and write gating, pure (the SQL is in modes_store)
+path = "knowledge.modes"          # DOMAIN: mode rules and write gating, pure (the SQL is in modes_store)
 layer = "domain_services"
 depends_on = [
-    "privacy",
-    "timestamps",
+    "knowledge.privacy",
+    "knowledge.timestamps",
 ]
 
 [[modules]]
-path = "modes_store"    # ADAPTER for modes: the only serving-side reader of facts
+path = "knowledge.modes_store"    # ADAPTER for modes: the only serving-side reader of facts
 layer = "infrastructure"
 depends_on = [
-    "modes",
-    "timestamps",
-    "entities_store",
-    "identifiers",
-    "validtime",
+    "knowledge.modes",
+    "knowledge.timestamps",
+    "knowledge.entities_store",
+    "knowledge.identifiers",
+    "knowledge.validtime",
 ]
 
 [[modules]]
-path = "claims_audit"   # DOMAIN: the staleness rules, pure (no clock, no db)
+path = "knowledge.claims_audit"   # DOMAIN: the staleness rules, pure (no clock, no db)
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "claims_rules"   # DOMAIN: claim normalization and the premise-matching policy, pure (no db)
+path = "knowledge.claims_rules"   # DOMAIN: claim normalization and the premise-matching policy, pure (no db)
 layer = "domain_services"
 depends_on = [
-    "claims_audit",
+    "knowledge.claims_audit",
 ]
 
 [[modules]]
-path = "claims_store"   # ADAPTER for claims_audit and claims_rules: audit SQL, claim/premise INSERTs
+path = "knowledge.claims_store"   # ADAPTER for claims_audit and claims_rules: audit SQL, claim/premise INSERTs
 layer = "infrastructure"
 depends_on = [
-    "claims_audit",
-    "claims_rules",
+    "knowledge.claims_audit",
+    "knowledge.claims_rules",
 ]
 
 [[modules]]
-path = "normal_rules"   # DOMAIN SERVICE: the normal tier's whitelist and which rows may enter (pure)
+path = "knowledge.normal_rules"   # DOMAIN SERVICE: the normal tier's whitelist and which rows may enter (pure)
 layer = "domain_services"
 depends_on = [
-    "privacy",
+    "knowledge.privacy",
 ]
 
 [[modules]]
-path = "export_rules"   # DOMAIN SERVICE: the deterministic export format and manifest (pure)
+path = "knowledge.export_rules"   # DOMAIN SERVICE: the deterministic export format and manifest (pure)
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "export_port"    # DOMAIN SERVICE: ports of the export and import
+path = "knowledge.export_port"    # DOMAIN SERVICE: ports of the export and import
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "export_service" # APPLICATION SERVICE: export, verify and import through the ports
+path = "knowledge.export_service" # APPLICATION SERVICE: export, verify and import through the ports
 layer = "application"
-depends_on = ["export_port", "export_rules"]
+depends_on = ["knowledge.export_port", "knowledge.export_rules"]
 
 [[modules]]
-path = "import_service" # APPLICATION SERVICE: import an export into a new database through the ports
+path = "knowledge.import_service" # APPLICATION SERVICE: import an export into a new database through the ports
 layer = "application"
-depends_on = ["export_port", "export_rules"]
+depends_on = ["knowledge.export_port", "knowledge.export_rules"]
 
 [[modules]]
-path = "export_store"   # INFRASTRUCTURE: SQLite and directory adapters of the export ports
+path = "knowledge.export_store"   # INFRASTRUCTURE: SQLite and directory adapters of the export ports
 layer = "infrastructure"
-depends_on = ["audit_rules", "export_rules", "codepaths"]
+depends_on = ["knowledge.audit_rules", "knowledge.export_rules", "knowledge.codepaths"]
 
 [[modules]]
-path = "db_export"      # COMPOSITION ROOT: binds export_service to its adapters
+path = "knowledge.db_export"      # COMPOSITION ROOT: binds export_service to its adapters
 layer = "composition"
-depends_on = ["client_bootstrap", "export_service", "import_service", "export_store", "wiring"]
+depends_on = ["knowledge.client_bootstrap", "knowledge.export_service", "knowledge.import_service", "knowledge.export_store", "knowledge.wiring"]
 
 [[modules]]
-path = "cli_export"     # CLI: knowledge.py db export|verify|import
+path = "knowledge.cli_export"     # CLI: knowledge.py db export|verify|import
 layer = "cli"
-depends_on = ["export_rules"]
+depends_on = ["knowledge.export_rules"]
 
 [[modules]]
-path = "snapshot_rules" # DOMAIN SERVICE: snapshot names, retention and the restore-tables policy (pure)
+path = "knowledge.snapshot_rules" # DOMAIN SERVICE: snapshot names, retention and the restore-tables policy (pure)
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "snapshot_port"  # DOMAIN SERVICE: ports of snapshots and the in-place table restore
+path = "knowledge.snapshot_port"  # DOMAIN SERVICE: ports of snapshots and the in-place table restore
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "snapshot_service" # APPLICATION SERVICE: take, list and restore snapshots through the ports
+path = "knowledge.snapshot_service" # APPLICATION SERVICE: take, list and restore snapshots through the ports
 layer = "application"
-depends_on = ["clock_port", "snapshot_port", "snapshot_rules"]
+depends_on = ["knowledge.clock_port", "knowledge.snapshot_port", "knowledge.snapshot_rules"]
 
 [[modules]]
-path = "restore_tables_service" # APPLICATION SERVICE: replace chosen tables from a snapshot or an export, in one transaction
+path = "knowledge.restore_tables_service" # APPLICATION SERVICE: replace chosen tables from a snapshot or an export, in one transaction
 layer = "application"
-depends_on = ["clock_port", "export_port", "export_rules", "snapshot_port", "snapshot_rules", "snapshot_service"]
+depends_on = ["knowledge.clock_port", "knowledge.export_port", "knowledge.export_rules", "knowledge.snapshot_port", "knowledge.snapshot_rules", "knowledge.snapshot_service"]
 
 [[modules]]
-path = "snapshot_store" # INFRASTRUCTURE: SQLite backup-API snapshots and the transactional table restore
+path = "knowledge.snapshot_store" # INFRASTRUCTURE: SQLite backup-API snapshots and the transactional table restore
 layer = "infrastructure"
-depends_on = ["live_schema_store", "audit_rules", "export_store", "migration_rules", "snapshot_rules"]
+depends_on = ["knowledge.live_schema_store", "knowledge.audit_rules", "knowledge.export_store", "knowledge.migration_rules", "knowledge.snapshot_rules"]
 
 [[modules]]
-path = "switch_port"    # DOMAIN SERVICE: the port of the switch to the database
+path = "knowledge.switch_port"    # DOMAIN SERVICE: the port of the switch to the database
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "switch_service" # APPLICATION SERVICE: make a fresh build the source of truth
+path = "knowledge.switch_service" # APPLICATION SERVICE: make a fresh build the source of truth
 layer = "application"
-depends_on = ["build_rules", "clock_port", "switch_port"]
+depends_on = ["knowledge.build_rules", "knowledge.clock_port", "knowledge.switch_port"]
 
 [[modules]]
-path = "switch_store"   # INFRASTRUCTURE: the database, the data repo and the build during a switch
+path = "knowledge.switch_store"   # INFRASTRUCTURE: the database, the data repo and the build during a switch
 layer = "infrastructure"
-depends_on = ["build_rules", "live_schema_store", "locks", "private_git_port", "snapshot_store", "switch_port", "migration_rules"]
+depends_on = ["knowledge.build_rules", "knowledge.live_schema_store", "knowledge.locks", "knowledge.private_git_port", "knowledge.snapshot_store", "knowledge.switch_port", "knowledge.migration_rules"]
 
 [[modules]]
-path = "db_switch"      # COMPOSITION ROOT of `db switch`
+path = "knowledge.db_switch"      # COMPOSITION ROOT of `db switch`
 layer = "composition"
-depends_on = ["side_by_side_store", "live_storage", "local_buildfiles", "private_git", "switch_service", "switch_store", "wiring"]
+depends_on = ["knowledge.side_by_side_store", "knowledge.live_storage", "knowledge.local_buildfiles", "knowledge.private_git", "knowledge.switch_service", "knowledge.switch_store", "knowledge.wiring"]
 
 [[modules]]
-path = "compare_store" # INFRASTRUCTURE: the curated data of two databases, compared
+path = "knowledge.compare_store" # INFRASTRUCTURE: the curated data of two databases, compared
 layer = "infrastructure"
 depends_on = []
 
 [[modules]]
-path = "side_by_side_store" # INFRASTRUCTURE: the second database and its log
+path = "knowledge.side_by_side_store" # INFRASTRUCTURE: the second database and its log
 layer = "infrastructure"
-depends_on = ["build_rules", "compare_store", "live_schema_store", "locks", "migration_rules"]
+depends_on = ["knowledge.build_rules", "knowledge.compare_store", "knowledge.live_schema_store", "knowledge.locks", "knowledge.migration_rules"]
 
 [[modules]]
-path = "side_by_side_port" # DOMAIN SERVICE: ports of the side-by-side period
+path = "knowledge.side_by_side_port" # DOMAIN SERVICE: ports of the side-by-side period
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "side_by_side_service" # APPLICATION SERVICE: the side-by-side period
+path = "knowledge.side_by_side_service" # APPLICATION SERVICE: the side-by-side period
 layer = "application"
-depends_on = ["build_rules", "clock_port", "fact_repository_port", "side_by_side_port"]
+depends_on = ["knowledge.build_rules", "knowledge.clock_port", "knowledge.fact_repository_port", "knowledge.side_by_side_port"]
 
 [[modules]]
-path = "db_side_by_side" # COMPOSITION ROOT of the db compare commands
+path = "knowledge.db_side_by_side" # COMPOSITION ROOT of the db compare commands
 layer = "composition"
-depends_on = ["client_bootstrap", "live_storage", "local_buildfiles", "refresh", "side_by_side_service", "side_by_side_store", "wiring"]
+depends_on = ["knowledge.client_bootstrap", "knowledge.live_storage", "knowledge.local_buildfiles", "knowledge.refresh", "knowledge.side_by_side_service", "knowledge.side_by_side_store", "knowledge.wiring"]
 
 [[modules]]
-path = "switch_back_port" # DOMAIN SERVICE: the port of the way back to the files
+path = "knowledge.switch_back_port" # DOMAIN SERVICE: the port of the way back to the files
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "switch_back_service" # APPLICATION SERVICE: go back from the database to the files
+path = "knowledge.switch_back_service" # APPLICATION SERVICE: go back from the database to the files
 layer = "application"
-depends_on = ["build_rules", "clock_port", "switch_back_port"]
+depends_on = ["knowledge.build_rules", "knowledge.clock_port", "knowledge.switch_back_port"]
 
 [[modules]]
-path = "switch_back_store" # INFRASTRUCTURE: writes the database back into the files
+path = "knowledge.switch_back_store" # INFRASTRUCTURE: writes the database back into the files
 layer = "infrastructure"
-depends_on = ["revisions", "add_fact_store", "build_rules", "compare_store", "entities_store", "entity_repository_store", "fact_entry", "locations", "locks", "private_git_port", "snapshot_store", "subject_repository_store", "subjects_store", "switch_back_port", "migration_rules"]
+depends_on = ["knowledge.revisions", "knowledge.add_fact_store", "knowledge.build_rules", "knowledge.compare_store", "knowledge.entities_store", "knowledge.entity_repository_store", "knowledge.fact_entry", "knowledge.locations", "knowledge.locks", "knowledge.private_git_port", "knowledge.snapshot_store", "knowledge.subject_repository_store", "knowledge.subjects_store", "knowledge.switch_back_port", "knowledge.migration_rules"]
 
 [[modules]]
-path = "db_switch_back" # COMPOSITION ROOT of db switch-back
+path = "knowledge.db_switch_back" # COMPOSITION ROOT of db switch-back
 layer = "composition"
-depends_on = ["live_storage", "local_buildfiles", "private_git", "switch_back_service", "switch_back_store", "wiring"]
+depends_on = ["knowledge.live_storage", "knowledge.local_buildfiles", "knowledge.private_git", "knowledge.switch_back_service", "knowledge.switch_back_store", "knowledge.wiring"]
 
 [[modules]]
-path = "db_snapshot"    # COMPOSITION ROOT: binds the snapshot and restore-tables services to their adapters
+path = "knowledge.db_snapshot"    # COMPOSITION ROOT: binds the snapshot and restore-tables services to their adapters
 layer = "composition"
-depends_on = ["export_store", "migration_rules", "migration_service", "restore_tables_service", "snapshot_service", "snapshot_store", "wiring"]
+depends_on = ["knowledge.export_store", "knowledge.migration_rules", "knowledge.migration_service", "knowledge.restore_tables_service", "knowledge.snapshot_service", "knowledge.snapshot_store", "knowledge.wiring"]
 
 [[modules]]
-path = "cli_snapshot"   # CLI: knowledge.py db snapshot|snapshots|restore|restore-tables
+path = "knowledge.cli_snapshot"   # CLI: knowledge.py db snapshot|snapshots|restore|restore-tables
 layer = "cli"
-depends_on = ["build_rules", "privacy", "refresh_rules", "cli_export", "export_rules", "migration_rules", "snapshot_rules"]
+depends_on = ["knowledge.build_rules", "knowledge.privacy", "knowledge.refresh_rules", "knowledge.cli_export", "knowledge.export_rules", "knowledge.migration_rules", "knowledge.snapshot_rules"]
 
 [[modules]]
-path = "audit_rules"    # DOMAIN SERVICE: audit and append-only trigger SQL for the live database (pure)
+path = "knowledge.audit_rules"    # DOMAIN SERVICE: audit and append-only trigger SQL for the live database (pure)
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "live_schema_store"  # INFRASTRUCTURE: installs the live-only tables and generated triggers into a database
+path = "knowledge.live_schema_store"  # INFRASTRUCTURE: installs the live-only tables and generated triggers into a database
 layer = "infrastructure"
-depends_on = ["audit_rules", "codepaths"]
+depends_on = ["knowledge.audit_rules", "knowledge.codepaths"]
 
 [[modules]]
-path = "leak_rules"     # DOMAIN SERVICE: how a private marker is matched and which derived strings count (pure)
+path = "knowledge.leak_rules"     # DOMAIN SERVICE: how a private marker is matched and which derived strings count (pure)
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "normal_db_port"  # DOMAIN SERVICE: port: the full DB's rows in, the normal DB out, the leak scan's reads
+path = "knowledge.normal_db_port"  # DOMAIN SERVICE: port: the full DB's rows in, the normal DB out, the leak scan's reads
 layer = "domain_services"
 depends_on = [
-    "leak_rules",
-    "normal_rules",
+    "knowledge.leak_rules",
+    "knowledge.normal_rules",
 ]
 
 [[modules]]
-path = "sql_runner_port"  # DOMAIN SERVICE: port: run scripts and statements against a database file (leak self-test)
+path = "knowledge.sql_runner_port"  # DOMAIN SERVICE: port: run scripts and statements against a database file (leak self-test)
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "normal_db_service"  # APPLICATION: builds the normal DB and leak-checks it through the ports
+path = "knowledge.normal_db_service"  # APPLICATION: builds the normal DB and leak-checks it through the ports
 layer = "application"
 depends_on = [
-    "build_files_port",
-    "build_rules",
-    "leak_rules",
-    "normal_db_port",
-    "normal_rules",
+    "knowledge.build_files_port",
+    "knowledge.build_rules",
+    "knowledge.leak_rules",
+    "knowledge.normal_db_port",
+    "knowledge.normal_rules",
 ]
 
 [[modules]]
-path = "normal_db_store"  # INFRASTRUCTURE: SQLite adapter: reads the full DB's rows, writes the normal DB
+path = "knowledge.normal_db_store"  # INFRASTRUCTURE: SQLite adapter: reads the full DB's rows, writes the normal DB
 layer = "infrastructure"
 depends_on = [
-    "normal_rules",
+    "knowledge.normal_rules",
 ]
 
 [[modules]]
-path = "leak_scan_store"  # INFRASTRUCTURE: SQLite adapter: reads a db's cells and the full DB's private rows
+path = "knowledge.leak_scan_store"  # INFRASTRUCTURE: SQLite adapter: reads a db's cells and the full DB's private rows
 layer = "infrastructure"
 depends_on = [
-    "leak_rules",
+    "knowledge.leak_rules",
 ]
 
 [[modules]]
-path = "sql_runner_store"  # INFRASTRUCTURE: SQLite adapter for SqlRunner
+path = "knowledge.sql_runner_store"  # INFRASTRUCTURE: SQLite adapter for SqlRunner
 layer = "infrastructure"
 depends_on = []
 
 [[modules]]
-path = "normal_outputs"  # COMPOSITION ROOT: the table report and knowledge-normal.db after a write
+path = "knowledge.normal_outputs"  # COMPOSITION ROOT: the table report and knowledge-normal.db after a write
 layer = "composition"
-depends_on = ["build_port", "build_rules", "client_bootstrap", "leak_scan_store", "normal_db_service", "normal_db_store", "normal_rules", "privacy_store", "wiring"]
+depends_on = ["knowledge.build_port", "knowledge.build_rules", "knowledge.client_bootstrap", "knowledge.leak_scan_store", "knowledge.normal_db_service", "knowledge.normal_db_store", "knowledge.normal_rules", "knowledge.privacy_store", "knowledge.wiring"]
 
 [[modules]]
-path = "normal_db"      # ENTRY POINT (and script): binds normal_db_service to the SQLite adapters for knowledge-normal.db
+path = "knowledge.normal_db"      # ENTRY POINT (and script): binds normal_db_service to the SQLite adapters for knowledge-normal.db
 layer = "pipeline"
 depends_on = [
-    "live_storage",
-    "normal_outputs",
-    "leak_rules",
-    "normal_db_service",
-    "normal_rules",
-    "privacy_store",
-    "paths",
-    "local_buildfiles",
-    "migration_rules",
+    "knowledge.live_storage",
+    "knowledge.normal_outputs",
+    "knowledge.leak_rules",
+    "knowledge.normal_db_service",
+    "knowledge.normal_rules",
+    "knowledge.privacy_store",
+    "knowledge.paths",
+    "knowledge.local_buildfiles",
+    "knowledge.migration_rules",
 ]
 
 [[modules]]
-path = "leak_test"      # ENTRY POINT (and script): the fixture self-test and the real-build check
+path = "knowledge.leak_test"      # ENTRY POINT (and script): the fixture self-test and the real-build check
 layer = "pipeline"
 depends_on = [
-    "client_bootstrap",
-    "leak_rules",
-    "normal_db",
-    "normal_db_service",
-    "sql_runner_store",
-    "privacy",          # lazy
-    "local_buildfiles",
-    "codepaths",
+    "knowledge.client_bootstrap",
+    "knowledge.leak_rules",
+    "knowledge.normal_db",
+    "knowledge.normal_db_service",
+    "knowledge.sql_runner_store",
+    "knowledge.privacy",          # lazy
+    "knowledge.local_buildfiles",
+    "knowledge.codepaths",
 ]
 
 [[modules]]
-path = "lifecycle_rules" # DOMAIN: lifecycle result types and the supersede/retract/set-visibility/edit decisions (pure)
+path = "knowledge.lifecycle_rules" # DOMAIN: lifecycle result types and the supersede/retract/set-visibility/edit decisions (pure)
 layer = "domain_services"
 depends_on = [
-    "fact_rules",
-    "privacy",
-    "fact_state",
+    "knowledge.fact_rules",
+    "knowledge.privacy",
+    "knowledge.fact_state",
 ]
 
 [[modules]]
-path = "lifecycle"      # FACADE (composition root): binds lifecycle_service to the real adapters
+path = "knowledge.lifecycle"      # FACADE (composition root): binds lifecycle_service to the real adapters
 layer = "composition"
 depends_on = [
-    "database_facts",
-    "lifecycle_service",
-    "wiring",
-    "private_git",
+    "knowledge.database_facts",
+    "knowledge.lifecycle_service",
+    "knowledge.wiring",
+    "knowledge.private_git",
 ]
 
 [[modules]]
-path = "lifecycle_service"  # USE CASE: supersede/retract/set-visibility/edit, through ports only
+path = "knowledge.lifecycle_service"  # USE CASE: supersede/retract/set-visibility/edit, through ports only
 layer = "application"
-depends_on = ["lifecycle_rules", "privacy", "review_rules", "revisions", "locations", "clock_port", "fact_repository_port"]
+depends_on = ["knowledge.lifecycle_rules", "knowledge.privacy", "knowledge.review_rules", "knowledge.revisions", "knowledge.locations", "knowledge.clock_port", "knowledge.fact_repository_port"]
 
 [[modules]]
-path = "facts_batch_rules" # DOMAIN: batch result types, item parsing, the duplicate test (pure)
+path = "knowledge.facts_batch_rules" # DOMAIN: batch result types, item parsing, the duplicate test (pure)
 layer = "domain_services"
 depends_on = [
-    "new_fact",
+    "knowledge.new_fact",
 ]
 
 [[modules]]
-path = "facts_batch"    # FACADE (composition root): binds facts_batch_service to the real adapters
+path = "knowledge.facts_batch"    # FACADE (composition root): binds facts_batch_service to the real adapters
 layer = "composition"
 depends_on = [
-    "add_fact",
-    "add_fact_store",
-    "facts_batch_service",
-    "wiring",
-    "private_git",
-    "database_facts",
+    "knowledge.add_fact",
+    "knowledge.add_fact_store",
+    "knowledge.facts_batch_service",
+    "knowledge.wiring",
+    "knowledge.private_git",
+    "knowledge.database_facts",
 ]
 
 [[modules]]
-path = "fact_ingest"    # FACADE (composition root): binds fact_ingest_service to the adapters a build step is given
+path = "knowledge.fact_ingest"    # FACADE (composition root): binds fact_ingest_service to the adapters a build step is given
 layer = "composition"
 depends_on = [
-    "fact_ingest_service",
-    "source_ingest_service",
-    "subject_hierarchy_service",
-    "wiring",
+    "knowledge.fact_ingest_service",
+    "knowledge.source_ingest_service",
+    "knowledge.subject_hierarchy_service",
+    "knowledge.wiring",
 ]
 
 [[modules]]
-path = "fact_ingest_service"  # USE CASE: load the fact files into facts, fact_sources, fact_revisions, through ports only
+path = "knowledge.fact_ingest_service"  # USE CASE: load the fact files into facts, fact_sources, fact_revisions, through ports only
 layer = "application"
-depends_on = ["build_records", "fact_ingest_decisions", "fact_ingest_port", "identity_service", "ingest.fact_ingest_rules", "inputs_port", "locations", "build_steps_port", "sources_port"]
+depends_on = ["knowledge.build_records", "knowledge.fact_ingest_decisions", "knowledge.fact_ingest_port", "knowledge.identity_service", "knowledge.ingest.fact_ingest_rules", "knowledge.inputs_port", "knowledge.locations", "knowledge.build_steps_port", "knowledge.sources_port"]
 
 [[modules]]
-path = "fact_ingest_store"   # ADAPTER for the ingest part of build_port.FactRepository (and the revision write, the unit of work)
+path = "knowledge.fact_ingest_store"   # ADAPTER for the ingest part of build_port.FactRepository (and the revision write, the unit of work)
 layer = "infrastructure"
-depends_on = ["build_records", "revisions_store", "build_port"]
+depends_on = ["knowledge.build_records", "knowledge.revisions_store", "knowledge.build_port"]
 
 [[modules]]
-path = "facts_batch_service"  # USE CASE: batch add_facts, through ports only
+path = "knowledge.facts_batch_service"  # USE CASE: batch add_facts, through ports only
 layer = "application"
-depends_on = ["facts_batch_rules", "modes", "new_fact", "privacy", "add_fact_port", "facts_file_port", "locations", "fact_repository_port"]
+depends_on = ["knowledge.facts_batch_rules", "knowledge.modes", "knowledge.new_fact", "knowledge.privacy", "knowledge.add_fact_port", "knowledge.facts_file_port", "knowledge.locations", "knowledge.fact_repository_port"]
 
 [[modules]]
-path = "migrate_memory_rules" # DOMAIN: memory-file parsing, the mapping to a NewFact, the per-file decision (pure)
+path = "knowledge.migrate_memory_rules" # DOMAIN: memory-file parsing, the mapping to a NewFact, the per-file decision (pure)
 layer = "domain_services"
 depends_on = [
-    "new_fact",
+    "knowledge.new_fact",
 ]
 
 [[modules]]
-path = "migrate_memory_store" # ADAPTER for migrate_memory: finds/reads the files, the run lock, existing source keys
+path = "knowledge.migrate_memory_store" # ADAPTER for migrate_memory: finds/reads the files, the run lock, existing source keys
 layer = "infrastructure"
 depends_on = [
-    "migrate_memory_rules",
-    "revisions",
-    "revisions_store",
-    "locations",
+    "knowledge.migrate_memory_rules",
+    "knowledge.revisions",
+    "knowledge.revisions_store",
+    "knowledge.locations",
 ]
 
 [[modules]]
-path = "migrate_memory" # FACADE (composition root): binds migrate_memory_service to the real adapters
+path = "knowledge.migrate_memory" # FACADE (composition root): binds migrate_memory_service to the real adapters
 layer = "composition"
 depends_on = [
-    "add_fact",
-    "migrate_memory_service",
-    "migrate_memory_store",
-    "wiring",
-    "private_git",
-    "database_facts",
+    "knowledge.add_fact",
+    "knowledge.migrate_memory_service",
+    "knowledge.migrate_memory_store",
+    "knowledge.wiring",
+    "knowledge.private_git",
+    "knowledge.database_facts",
 ]
 
 [[modules]]
-path = "migrate_memory_service"  # USE CASE: migrate memory files, through ports only
+path = "knowledge.migrate_memory_service"  # USE CASE: migrate memory files, through ports only
 layer = "application"
-depends_on = ["migrate_memory_rules", "add_fact_port", "clock_port", "memory_files_port", "locations", "fact_repository_port"]
+depends_on = ["knowledge.migrate_memory_rules", "knowledge.add_fact_port", "knowledge.clock_port", "knowledge.memory_files_port", "knowledge.locations", "knowledge.fact_repository_port"]
 
 [[modules]]
-path = "identifiers"   # #48 DOI / ISBN / ISSN / PMID / arXiv normalization and checksums (pure)
+path = "knowledge.identifiers"   # #48 DOI / ISBN / ISSN / PMID / arXiv normalization and checksums (pure)
 layer = "model"
 depends_on = []
 
 [[modules]]
-path = "source_status"   # #41 source status vocabulary, relation checks, replacement chains (pure)
+path = "knowledge.source_status"   # #41 source status vocabulary, relation checks, replacement chains (pure)
 layer = "model"
 depends_on = [
-    "validtime",
+    "knowledge.validtime",
 ]
 
 [[modules]]
-path = "fact_reads_port"   # DOMAIN SERVICE: the read-side port (what the CLI reads, with no connection in sight)
+path = "knowledge.fact_reads_port"   # DOMAIN SERVICE: the read-side port (what the CLI reads, with no connection in sight)
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "fact_reads_store"  # INFRASTRUCTURE: one read-only connection per call over fact_queries / claims_store
+path = "knowledge.fact_reads_store"  # INFRASTRUCTURE: one read-only connection per call over fact_queries / claims_store
 layer = "infrastructure"
-depends_on = ["claims_store", "fact_queries", "fact_reads_port", "review_store"]
+depends_on = ["knowledge.claims_store", "knowledge.fact_queries", "knowledge.fact_reads_port", "knowledge.review_store"]
 
 [[modules]]
-path = "queries_service"   # APPLICATION SERVICE: the read side (search, list, show, history, audits, build info)
+path = "knowledge.queries_service"   # APPLICATION SERVICE: the read side (search, list, show, history, audits, build info)
 layer = "application"
-depends_on = ["fact_reads_port", "locations", "clock_port"]
+depends_on = ["knowledge.fact_reads_port", "knowledge.locations", "knowledge.clock_port"]
 
 [[modules]]
-path = "build_records"     # DOMAIN SERVICE: the plain frozen values the build repositories exchange (pure)
+path = "knowledge.build_records"     # DOMAIN SERVICE: the plain frozen values the build repositories exchange (pure)
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "build_steps_port"   # DOMAIN SERVICE: what a step reports (StepResult) and its diagnostics
+path = "knowledge.build_steps_port"   # DOMAIN SERVICE: what a step reports (StepResult) and its diagnostics
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "identity_rules"     # DOMAIN SERVICE: byline split, identifier warning (pure)
+path = "knowledge.identity_rules"     # DOMAIN SERVICE: byline split, identifier warning (pure)
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "subject_identity_service"   # Which subject a name means: find-or-create.
+path = "knowledge.subject_identity_service"   # Which subject a name means: find-or-create.
 layer = "application"
-depends_on = ["build_records", "subject_files_port", "subject_rules"]
+depends_on = ["knowledge.build_records", "knowledge.subject_files_port", "knowledge.subject_rules"]
 
 [[modules]]
-path = "identity_service"   # APPLICATION SERVICE: the one definition of source and subject identity
+path = "knowledge.identity_service"   # APPLICATION SERVICE: the one definition of source and subject identity
 layer = "application"
-depends_on = ["acquisition_rules", "build_records", "build_steps_port", "identity_rules", "inputs_port", "subject_rules", "sources_port", "subject_files_port"]
+depends_on = ["knowledge.acquisition_rules", "knowledge.build_records", "knowledge.build_steps_port", "knowledge.identity_rules", "knowledge.inputs_port", "knowledge.subject_rules", "knowledge.sources_port", "knowledge.subject_files_port"]
 
 [[modules]]
-path = "queries"           # COMPOSITION ROOT: binds queries_service to fact_reads_store
+path = "knowledge.queries"           # COMPOSITION ROOT: binds queries_service to fact_reads_store
 layer = "composition"
-depends_on = ["fact_reads_store", "queries_service", "wiring"]
+depends_on = ["knowledge.fact_reads_store", "knowledge.queries_service", "knowledge.wiring"]
 
 [[modules]]
-path = "locations"      # where the data lives, as one immutable value (pure)
+path = "knowledge.locations"      # where the data lives, as one immutable value (pure)
 layer = "model"
 depends_on = []
 
 [[modules]]
-path = "fact_entry"     # the fact entry and the revision record as types with behaviour (pure)
+path = "knowledge.fact_entry"     # the fact entry and the revision record as types with behaviour (pure)
 layer = "model"
-depends_on = ["fact_rules", "timestamps", "validtime"]
+depends_on = ["knowledge.fact_rules", "knowledge.timestamps", "knowledge.validtime"]
 
 [[modules]]
-path = "fact_state"     # a fact's lifecycle as types with behaviour: Status, Visibility, FactState (pure)
+path = "knowledge.fact_state"     # a fact's lifecycle as types with behaviour: Status, Visibility, FactState (pure)
 layer = "model"
 depends_on = []
 
 [[modules]]
-path = "inputs_port"         # DOMAIN SERVICE: what a build step reads from outside the database
+path = "knowledge.inputs_port"         # DOMAIN SERVICE: what a build step reads from outside the database
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "source_record"       # a source as one validated value, before it has a database id (pure)
+path = "knowledge.source_record"       # a source as one validated value, before it has a database id (pure)
 layer = "model"
-depends_on = ["acquisition_rules", "fixity_rules", "source_status"]
+depends_on = ["knowledge.acquisition_rules", "knowledge.fixity_rules", "knowledge.source_status"]
 
 [[modules]]
-path = "sources_port"        # DOMAIN SERVICE: where source records come from (readers)
+path = "knowledge.sources_port"        # DOMAIN SERVICE: where source records come from (readers)
 layer = "domain_services"
-depends_on = ["source_record", "source_status", "build_records"]
+depends_on = ["knowledge.source_record", "knowledge.source_status", "knowledge.build_records"]
 
 [[modules]]
-path = "source_ingest_service"   # USE CASE: store sources, validate and store their relations, record vault files
+path = "knowledge.source_ingest_service"   # USE CASE: store sources, validate and store their relations, record vault files
 layer = "application"
-depends_on = ["build_records", "identity_service", "inputs_port", "source_record", "source_status", "sources_port"]
+depends_on = ["knowledge.build_records", "knowledge.identity_service", "knowledge.inputs_port", "knowledge.source_record", "knowledge.source_status", "knowledge.sources_port"]
 
 [[modules]]
-path = "source_repository_store"   # INFRASTRUCTURE: sources, publishers, authors, identifiers, relations, vault_files in SQLite
+path = "knowledge.source_repository_store"   # INFRASTRUCTURE: sources, publishers, authors, identifiers, relations, vault_files in SQLite
 layer = "infrastructure"
-depends_on = ["build_records"]
+depends_on = ["knowledge.build_records"]
 
 [[modules]]
-path = "step_stores_port"    # DOMAIN SERVICE: the data files and table writers a build step uses
+path = "knowledge.step_stores_port"    # DOMAIN SERVICE: the data files and table writers a build step uses
 layer = "domain_services"
-depends_on = ["fact_ingest_port", "build_steps_port", "entity_files_port", "fact_repository_port", "privacy_rules_port", "subject_files_port"]
+depends_on = ["knowledge.fact_ingest_port", "knowledge.build_steps_port", "knowledge.entity_files_port", "knowledge.fact_repository_port", "knowledge.privacy_rules_port", "knowledge.subject_files_port"]
 
 [[modules]]
-path = "datafiles_port"      # DOMAIN SERVICE: the data files a maintenance tool reads and rewrites
+path = "knowledge.datafiles_port"      # DOMAIN SERVICE: the data files a maintenance tool reads and rewrites
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "build_port"          # DOMAIN SERVICE: the build session, step registry, provenance and outputs ports (draft foundation contracts)
+path = "knowledge.build_port"          # DOMAIN SERVICE: the build session, step registry, provenance and outputs ports (draft foundation contracts)
 layer = "domain_services"
-depends_on = ["build_records", "build_steps_port", "entity_files_port", "fact_repository_port", "privacy_rules_port", "sources_port", "subject_files_port"]
+depends_on = ["knowledge.build_records", "knowledge.build_steps_port", "knowledge.entity_files_port", "knowledge.fact_repository_port", "knowledge.privacy_rules_port", "knowledge.sources_port", "knowledge.subject_files_port"]
 
 [[modules]]
-path = "build_service"       # APPLICATION SERVICE: the database rebuild (order, failure naming, atomic publication, backups, normal db)
+path = "knowledge.build_service"       # APPLICATION SERVICE: the database rebuild (order, failure naming, atomic publication, backups, normal db)
 layer = "application"
-depends_on = ["build_files_port", "build_port", "build_rules", "client_registry", "clock_port", "locations", "migration_rules"]
+depends_on = ["knowledge.build_files_port", "knowledge.build_port", "knowledge.build_rules", "knowledge.client_registry", "knowledge.clock_port", "knowledge.locations", "knowledge.migration_rules"]
 
 [[modules]]
-path = "building"            # COMPOSITION ROOT: binds build_service; owns the session factory and the step registry
+path = "knowledge.building"            # COMPOSITION ROOT: binds build_service; owns the session factory and the step registry
 layer = "composition"
-depends_on = ["build_info_store", "build_port", "build_service", "client_bootstrap", "local_buildfiles", "local_inputs", "local_stores", "pipeline_context", "private_git", "wiring", "codepaths"]
+depends_on = ["knowledge.build_info_store", "knowledge.build_port", "knowledge.build_service", "knowledge.client_bootstrap", "knowledge.local_buildfiles", "knowledge.local_inputs", "knowledge.local_stores", "knowledge.pipeline_context", "knowledge.private_git", "knowledge.wiring", "knowledge.codepaths"]
 
 [[modules]]
-path = "build_files_port"    # DOMAIN SERVICE: the disk and process work of a database rebuild
+path = "knowledge.build_files_port"    # DOMAIN SERVICE: the disk and process work of a database rebuild
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "local_buildfiles"    # INFRASTRUCTURE: the real disk, sqlite files and module loader for a rebuild
+path = "knowledge.local_buildfiles"    # INFRASTRUCTURE: the real disk, sqlite files and module loader for a rebuild
 layer = "infrastructure"
 depends_on = []
 
 [[modules]]
-path = "local_datafiles"     # INFRASTRUCTURE: the real files, the atomic writer, the inter-process lock
+path = "knowledge.local_datafiles"     # INFRASTRUCTURE: the real files, the atomic writer, the inter-process lock
 layer = "infrastructure"
-depends_on = ["locks", "revisions_store"]
+depends_on = ["knowledge.locks", "knowledge.revisions_store"]
 
 [[modules]]
-path = "local_stores"        # INFRASTRUCTURE: the privacy, entity, subject, revision, claims and source stores, by name
+path = "knowledge.local_stores"        # INFRASTRUCTURE: the privacy, entity, subject, revision, claims and source stores, by name
 layer = "infrastructure"
-depends_on = ["claims_store", "entity_repository_store", "fact_ingest_store", "privacy_store", "revisions_store", "source_repository_store", "subject_repository_store"]
+depends_on = ["knowledge.claims_store", "knowledge.entity_repository_store", "knowledge.fact_ingest_store", "knowledge.privacy_store", "knowledge.revisions_store", "knowledge.source_repository_store", "knowledge.subject_repository_store"]
 
 [[modules]]
-path = "local_inputs"        # INFRASTRUCTURE: the real file system, the vault db, fingerprints
+path = "knowledge.local_inputs"        # INFRASTRUCTURE: the real file system, the vault db, fingerprints
 layer = "infrastructure"
-depends_on = ["acquisition_store", "fixity_store", "locations", "locks"]
+depends_on = ["knowledge.acquisition_store", "knowledge.fixity_store", "knowledge.locations", "knowledge.locks"]
 
 [[modules]]
-path = "script_runner_port"   # DOMAIN SERVICE: the port for running the standalone scripts
+path = "knowledge.script_runner_port"   # DOMAIN SERVICE: the port for running the standalone scripts
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "scripts_service"      # APPLICATION SERVICE: build / clean-concerts as a script run
+path = "knowledge.scripts_service"      # APPLICATION SERVICE: build / clean-concerts as a script run
 layer = "application"
-depends_on = ["script_runner_port", "clock_port", "locations"]
+depends_on = ["knowledge.script_runner_port", "knowledge.clock_port", "knowledge.locations"]
 
 [[modules]]
-path = "container"            # COMPOSITION ROOT of the application: one object that wires every use case for one Locations
+path = "knowledge.container"            # COMPOSITION ROOT of the application: one object that wires every use case for one Locations
 layer = "composition"
-depends_on = ["db_switch_back", "db_side_by_side", "snapshot_store", "db_switch", "client_bootstrap", "local_buildfiles", "normal_outputs", "refresh", "add_fact", "autobuild", "mcp_moded_store", "source_page_store", "modes", "building", "entities", "facts_batch", "lifecycle", "migrate_memory", "paths", "queries", "review", "rules_edit", "scripts", "subjects", "clock", "local_inputs", "local_datafiles", "docs", "db_export", "db_snapshot"]
+depends_on = ["knowledge.db_switch_back", "knowledge.db_side_by_side", "knowledge.snapshot_store", "knowledge.db_switch", "knowledge.client_bootstrap", "knowledge.local_buildfiles", "knowledge.normal_outputs", "knowledge.refresh", "knowledge.add_fact", "knowledge.autobuild", "knowledge.mcp_moded_store", "knowledge.source_page_store", "knowledge.modes", "knowledge.building", "knowledge.entities", "knowledge.facts_batch", "knowledge.lifecycle", "knowledge.migrate_memory", "knowledge.paths", "knowledge.queries", "knowledge.review", "knowledge.rules_edit", "knowledge.scripts", "knowledge.subjects", "knowledge.clock", "knowledge.local_inputs", "knowledge.local_datafiles", "knowledge.docs", "knowledge.db_export", "knowledge.db_snapshot"]
 
 [[modules]]
-path = "autobuild"             # COMPOSITION ROOT: binds the background rebuild to the data folder and the build
+path = "knowledge.autobuild"             # COMPOSITION ROOT: binds the background rebuild to the data folder and the build
 layer = "composition"
-depends_on = ["autobuild_service", "autobuild_store", "autobuild_rules", "locks", "script_runner", "script_runner_port", "wiring", "codepaths"]
+depends_on = ["knowledge.autobuild_service", "knowledge.autobuild_store", "knowledge.autobuild_rules", "knowledge.locks", "knowledge.script_runner", "knowledge.script_runner_port", "knowledge.wiring",]
 
 [[modules]]
-path = "autobuild_service"     # APPLICATION SERVICE: wait for quiet data, rebuild once, repeat while it changes
+path = "knowledge.autobuild_service"     # APPLICATION SERVICE: wait for quiet data, rebuild once, repeat while it changes
 layer = "application"
-depends_on = ["autobuild_port", "autobuild_rules"]
+depends_on = ["knowledge.autobuild_port", "knowledge.autobuild_rules"]
 
 [[modules]]
-path = "autobuild_rules"       # DOMAIN SERVICE: pure timing rules and the launch agent's job description
+path = "knowledge.autobuild_rules"       # DOMAIN SERVICE: pure timing rules and the launch agent's job description
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "autobuild_port"        # DOMAIN SERVICE: the background rebuild's port
+path = "knowledge.autobuild_port"        # DOMAIN SERVICE: the background rebuild's port
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "autobuild_store"       # INFRASTRUCTURE: the data folder's change times, the waiting slot, launchd
+path = "knowledge.autobuild_store"       # INFRASTRUCTURE: the data folder's change times, the waiting slot, launchd
 layer = "infrastructure"
-depends_on = ["locks"]
+depends_on = ["knowledge.locks"]
 
 [[modules]]
-path = "refresh_rules"    # DOMAIN SERVICE: how a freshly built database merges into the live one (pure)
+path = "knowledge.refresh_rules"    # DOMAIN SERVICE: how a freshly built database merges into the live one (pure)
 layer = "domain_services"
-depends_on = ["client_registry"]
+depends_on = ["knowledge.client_registry"]
 
 [[modules]]
-path = "refresh_port"     # DOMAIN SERVICE: the merge session and the scratch build
+path = "knowledge.refresh_port"     # DOMAIN SERVICE: the merge session and the scratch build
 layer = "domain_services"
-depends_on = ["privacy"]
+depends_on = ["knowledge.privacy"]
 
 [[modules]]
-path = "refresh_service"  # APPLICATION SERVICE: refresh the imported tables of the live database
+path = "knowledge.refresh_service"  # APPLICATION SERVICE: refresh the imported tables of the live database
 layer = "application"
-depends_on = ["build_port", "build_rules", "clock_port", "privacy_rules_port", "refresh_port", "refresh_rules", "snapshot_port", "snapshot_service", "migration_rules"]
+depends_on = ["knowledge.build_port", "knowledge.build_rules", "knowledge.clock_port", "knowledge.privacy_rules_port", "knowledge.refresh_port", "knowledge.refresh_rules", "knowledge.snapshot_port", "knowledge.snapshot_service", "knowledge.migration_rules"]
 
 [[modules]]
-path = "refresh_store"    # INFRASTRUCTURE: the live and scratch databases side by side
+path = "knowledge.refresh_store"    # INFRASTRUCTURE: the live and scratch databases side by side
 layer = "infrastructure"
-depends_on = ["live_schema_store", "privacy_store", "refresh_rules"]
+depends_on = ["knowledge.live_schema_store", "knowledge.privacy_store", "knowledge.refresh_rules"]
 
 [[modules]]
-path = "refresh"          # COMPOSITION ROOT: binds refresh_service; holds the rebuild lock
+path = "knowledge.refresh"          # COMPOSITION ROOT: binds refresh_service; holds the rebuild lock
 layer = "composition"
-depends_on = ["build_rules", "local_buildfiles", "locks", "normal_outputs", "refresh_rules", "refresh_service", "refresh_store", "snapshot_store", "wiring", "live_storage"]
+depends_on = ["knowledge.build_rules", "knowledge.local_buildfiles", "knowledge.locks", "knowledge.normal_outputs", "knowledge.refresh_rules", "knowledge.refresh_service", "knowledge.refresh_store", "knowledge.snapshot_store", "knowledge.wiring", "knowledge.live_storage"]
 
 [[modules]]
-path = "migration_rules"       # DOMAIN SERVICE: which schema migrations apply (pure)
+path = "knowledge.migration_rules"       # DOMAIN SERVICE: which schema migrations apply (pure)
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "migration_service"     # APPLICATION SERVICE: migrate a migrated database's schema, snapshot first
+path = "knowledge.migration_service"     # APPLICATION SERVICE: migrate a migrated database's schema, snapshot first
 layer = "application"
-depends_on = ["clock_port", "migration_rules", "snapshot_port", "snapshot_service"]
+depends_on = ["knowledge.clock_port", "knowledge.migration_rules", "knowledge.snapshot_port", "knowledge.snapshot_service"]
 
 [[modules]]
-path = "docs"                  # COMPOSITION ROOT: binds the generated-docs use case to repository files
+path = "knowledge.docs"                  # COMPOSITION ROOT: binds the generated-docs use case to repository files
 layer = "composition"
-depends_on = ["docs_service", "docs_store", "wiring"]
+depends_on = ["knowledge.docs_service", "knowledge.docs_store", "knowledge.wiring"]
 
 [[modules]]
-path = "docs_service"          # APPLICATION SERVICE: checks and rebuilds generated documentation regions
+path = "knowledge.docs_service"          # APPLICATION SERVICE: checks and rebuilds generated documentation regions
 layer = "application"
-depends_on = ["docs_files_port", "docs_rules"]
+depends_on = ["knowledge.docs_files_port", "knowledge.docs_rules"]
 
 [[modules]]
-path = "docs_rules"            # DOMAIN SERVICE: pure documentation rendering and marker rules
+path = "knowledge.docs_rules"            # DOMAIN SERVICE: pure documentation rendering and marker rules
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "docs_files_port"       # DOMAIN SERVICE: documentation file port
+path = "knowledge.docs_files_port"       # DOMAIN SERVICE: documentation file port
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "docs_store"            # INFRASTRUCTURE: repository documentation files
+path = "knowledge.docs_store"            # INFRASTRUCTURE: repository documentation files
 layer = "infrastructure"
-depends_on = ["codepaths"]
+depends_on = ["knowledge.codepaths"]
 
 [[modules]]
-path = "cli_docs"              # CLI: generated documentation commands
+path = "knowledge.cli_docs"              # CLI: generated documentation commands
 layer = "cli"
-depends_on = ["docs_rules"]
+depends_on = ["knowledge.docs_rules"]
 
 [[modules]]
-path = "scripts"              # COMPOSITION ROOT: binds scripts_service to script_runner
+path = "knowledge.scripts"              # COMPOSITION ROOT: binds scripts_service to script_runner
 layer = "composition"
-depends_on = ["script_runner", "scripts_service", "wiring"]
+depends_on = ["knowledge.script_runner", "knowledge.scripts_service", "knowledge.wiring"]
 
 [[modules]]
-path = "pipeline_context"   # what a build step is given besides its connection: Locations and Inputs (a value, no I/O)
+path = "knowledge.pipeline_context"   # what a build step is given besides its connection: Locations and Inputs (a value, no I/O)
 layer = "model"
-depends_on = ["locations"]
+depends_on = ["knowledge.locations"]
 
 [[modules]]
-path = "fixity_rules"        # a file fingerprint's vocabulary (pure)
-layer = "model"
-depends_on = []
-
-[[modules]]
-path = "acquisition_rules"   # an acquisition record's vocabulary and validation (pure)
-layer = "model"
-depends_on = ["validtime"]
-
-[[modules]]
-path = "subject_rules"       # subjects as values: vocabulary, validation, pure edits (no I/O)
+path = "knowledge.fixity_rules"        # a file fingerprint's vocabulary (pure)
 layer = "model"
 depends_on = []
 
 [[modules]]
-path = "entity_rules"   # #42 entity vocabulary and error type, shared by entities_store and the entity CLI (pure)
+path = "knowledge.acquisition_rules"   # an acquisition record's vocabulary and validation (pure)
 layer = "model"
-depends_on = ["textmatch"]
+depends_on = ["knowledge.validtime"]
 
 [[modules]]
-path = "textmatch"   # #42 literal whole-word matching, shared by privacy keywords and entity aliases (pure)
-layer = "model"
-depends_on = []
-
-[[modules]]
-path = "validtime"   # #40 valid-time dates: parsing, ordering, containment (pure; also the SQL fragment)
+path = "knowledge.subject_rules"       # subjects as values: vocabulary, validation, pure edits (no I/O)
 layer = "model"
 depends_on = []
 
 [[modules]]
-path = "source_status_store"   # ADAPTER for source_status: the fact -> source audit SQL
+path = "knowledge.entity_rules"   # #42 entity vocabulary and error type, shared by entities_store and the entity CLI (pure)
+layer = "model"
+depends_on = ["knowledge.textmatch"]
+
+[[modules]]
+path = "knowledge.textmatch"   # #42 literal whole-word matching, shared by privacy keywords and entity aliases (pure)
+layer = "model"
+depends_on = []
+
+[[modules]]
+path = "knowledge.validtime"   # #40 valid-time dates: parsing, ordering, containment (pure; also the SQL fragment)
+layer = "model"
+depends_on = []
+
+[[modules]]
+path = "knowledge.source_status_store"   # ADAPTER for source_status: the fact -> source audit SQL
 layer = "infrastructure"
 depends_on = [
-    "source_status",
+    "knowledge.source_status",
 ]
 
 [[modules]]
-path = "fixity_store"   # ADAPTER #38 file fingerprints (reads files) and the changed-since-extraction audit
+path = "knowledge.fixity_store"   # ADAPTER #38 file fingerprints (reads files) and the changed-since-extraction audit
 layer = "infrastructure"
-depends_on = ["fixity_rules", "locations"]
+depends_on = ["knowledge.fixity_rules", "knowledge.locations"]
 
 [[modules]]
-path = "build_info_store"   # ADAPTER #47 which inputs and code produced the db; git state comes from private_git
+path = "knowledge.build_info_store"   # ADAPTER #47 which inputs and code produced the db; git state comes from private_git
 layer = "infrastructure"
 depends_on = [
-    "build_port",
-    "fixity_store",
-    "private_git_port",
-    "locations",
+    "knowledge.build_port",
+    "knowledge.fixity_store",
+    "knowledge.private_git_port",
+    "knowledge.locations",
 ]
 
 [[modules]]
-path = "acquisition_store"   # ADAPTER #46 custodial history: data first, macOS file attributes fill gaps (read-only xattr)
+path = "knowledge.acquisition_store"   # ADAPTER #46 custodial history: data first, macOS file attributes fill gaps (read-only xattr)
 layer = "infrastructure"
 depends_on = [
-    "validtime",
-    "acquisition_rules",
-    "locations",
+    "knowledge.validtime",
+    "knowledge.acquisition_rules",
+    "knowledge.locations",
 ]
 
 [[modules]]
-path = "private_edit_store"   # ADAPTER #43/#42 the shared load-edit-write-commit flow for hand-curated files in knowledge-private
+path = "knowledge.private_edit_store"   # ADAPTER #43/#42 the shared load-edit-write-commit flow for hand-curated files in knowledge-private
 layer = "infrastructure"
-depends_on = ["private_git_port"]
+depends_on = ["knowledge.private_git_port"]
 
 [[modules]]
-path = "entities_store"   # ADAPTER #42 entities.json: validation, term matching, edits, linking
+path = "knowledge.entities_store"   # ADAPTER #42 entities.json: validation, term matching, edits, linking
 layer = "infrastructure"
 depends_on = [
-    "private_edit_store",
-    "private_git_port",
-    "textmatch",
-    "entity_rules",
-    "locations",
-    "locks",
+    "knowledge.private_edit_store",
+    "knowledge.private_git_port",
+    "knowledge.textmatch",
+    "knowledge.entity_rules",
+    "knowledge.locations",
+    "knowledge.locks",
 ]
 
 [[modules]]
-path = "entity_migration_store"   # ADAPTER #42 keywords -> private entities (touches privacy_rules.json and entities.json together)
+path = "knowledge.entity_migration_store"   # ADAPTER #42 keywords -> private entities (touches privacy_rules.json and entities.json together)
 layer = "infrastructure"
 depends_on = [
-    "entities_store",
-    "entity_migration_rules",
-    "privacy",
-    "private_edit_store",
-    "private_git_port",
-    "privacy_store",
-    "locations",
+    "knowledge.entities_store",
+    "knowledge.entity_migration_rules",
+    "knowledge.privacy",
+    "knowledge.private_edit_store",
+    "knowledge.private_git_port",
+    "knowledge.privacy_store",
+    "knowledge.locations",
 ]
 
 [[modules]]
-path = "entity_migration_rules"   # DOMAIN SERVICE #42 keywords -> private entities: what changes, and the proof nothing gets less private (pure)
+path = "knowledge.entity_migration_rules"   # DOMAIN SERVICE #42 keywords -> private entities: what changes, and the proof nothing gets less private (pure)
 layer = "domain_services"
-depends_on = ["entity_rules", "privacy"]
+depends_on = ["knowledge.entity_rules", "knowledge.privacy"]
 
 [[modules]]
-path = "entity_repository_store"   # INFRASTRUCTURE: the build's EntityRepository in SQLite (entity and alias rows, fact links, the entities file as values)
+path = "knowledge.entity_repository_store"   # INFRASTRUCTURE: the build's EntityRepository in SQLite (entity and alias rows, fact links, the entities file as values)
 layer = "infrastructure"
-depends_on = ["build_records", "entities_store", "entity_rules"]
+depends_on = ["knowledge.build_records", "knowledge.entities_store", "knowledge.entity_rules"]
 
 [[modules]]
-path = "subject_repository_store"   # ADAPTER the stored subjects of a build database: lookups, creation, placement, alias claims
+path = "knowledge.subject_repository_store"   # ADAPTER the stored subjects of a build database: lookups, creation, placement, alias claims
 layer = "infrastructure"
-depends_on = ["build_records", "subject_rules", "subjects_store", "subject_files_port"]
+depends_on = ["knowledge.build_records", "knowledge.subject_rules", "knowledge.subjects_store", "knowledge.subject_files_port"]
 
 [[modules]]
-path = "subjects_store"   # ADAPTER #43 the subject hierarchy as data: validation, alias resolution, edits through private_edit
+path = "knowledge.subjects_store"   # ADAPTER #43 the subject hierarchy as data: validation, alias resolution, edits through private_edit
 layer = "infrastructure"
 depends_on = [
-    "private_edit_store",
-    "private_git_port",
-    "locations",
-    "subject_rules",
-    "locks",
+    "knowledge.private_edit_store",
+    "knowledge.private_git_port",
+    "knowledge.locations",
+    "knowledge.subject_rules",
+    "knowledge.locks",
 ]
 
 # ===================================================================== CLI
 
 [[modules]]
-path = "cli_parity"     # pure registry (no typer) so the parity test and serving layers can import it
+path = "knowledge.cli_parity"     # pure registry (no typer) so the parity test and serving layers can import it
 layer = "cli"
 depends_on = []
 
 [[modules]]
-path = "knowledge"      # the Typer app; the only module that imports typer besides cli_*
+path = "knowledge.cli_main"      # the Typer app; the only module that imports typer besides cli_*
 layer = "cli"
-depends_on = ["fact_reads_port", 
-    "cli_export",        # registration lines (CLI-internal)
-    "cli_snapshot",      # registration lines (CLI-internal)
-    "cli_add_fact",
-    "cli_facts_batch",        # registration lines (CLI-internal)
-    "cli_inbox",        # registration lines (CLI-internal)
-    "cli_lifecycle",        # registration lines (CLI-internal)
-    "cli_migrate",        # registration lines (CLI-internal)
-    "cli_entities",
-    "cli_sources",
-    "cli_subjects",
-    "container",
-    "cli_audits",
-    "cli_build",
-    "cli_facts",
-    "cli_privacy",
-    "cli_review",
-    "cli_docs",
-    "migration_rules",
+depends_on = ["knowledge.fact_reads_port", 
+    "knowledge.cli_export",        # registration lines (CLI-internal)
+    "knowledge.cli_snapshot",      # registration lines (CLI-internal)
+    "knowledge.cli_add_fact",
+    "knowledge.cli_facts_batch",        # registration lines (CLI-internal)
+    "knowledge.cli_inbox",        # registration lines (CLI-internal)
+    "knowledge.cli_lifecycle",        # registration lines (CLI-internal)
+    "knowledge.cli_migrate",        # registration lines (CLI-internal)
+    "knowledge.cli_entities",
+    "knowledge.cli_sources",
+    "knowledge.cli_subjects",
+    "knowledge.container",
+    "knowledge.cli_audits",
+    "knowledge.cli_build",
+    "knowledge.cli_facts",
+    "knowledge.cli_privacy",
+    "knowledge.cli_review",
+    "knowledge.cli_docs",
+    "knowledge.migration_rules",
 ]
 
 [[modules]]
-path = "cli_lifecycle"  # supersede, retract, set-visibility
+path = "knowledge.cli_lifecycle"  # supersede, retract, set-visibility
 layer = "cli"
 depends_on = [
 ]
 
 [[modules]]
-path = "cli_migrate"
+path = "knowledge.cli_migrate"
 layer = "cli"
 depends_on = [
-    "migrate_memory_service",
+    "knowledge.migrate_memory_service",
 ]
 
 [[modules]]
-path = "cli_facts_batch"
+path = "knowledge.cli_facts_batch"
 layer = "cli"
 depends_on = [
-    "facts_batch_rules",
+    "knowledge.facts_batch_rules",
 ]
 
 # cli_inbox is the ONE documented exception to "the CLI never imports serving": the `inbox` command
@@ -1204,65 +1204,65 @@ depends_on = [
 # would need a second exception (the subprocess allowlist), lose the in-process on_ready/Ctrl-C
 # handling and add nothing, since cli_inbox keeps no other serving dependency.
 [[modules]]
-path = "cli_inbox"
+path = "knowledge.cli_inbox"
 layer = "cli"
 depends_on = [
 ]
 
 [[modules]]
-path = "cli_entities"   # entity list|show|add|alias|tag|untag|migrate-keywords (#42)
+path = "knowledge.cli_entities"   # entity list|show|add|alias|tag|untag|migrate-keywords (#42)
 layer = "cli"
 depends_on = [
-    "entity_rules",
+    "knowledge.entity_rules",
 ]
 
 [[modules]]
-path = "cli_add_fact"   # `knowledge.py add-fact` (#7)
+path = "knowledge.cli_add_fact"   # `knowledge.py add-fact` (#7)
 layer = "cli"
-depends_on = ["fact_rules", "new_fact"]
+depends_on = ["knowledge.fact_rules", "knowledge.new_fact"]
 
 [[modules]]
-path = "cli_common"   # the knowledge.py commands, split by concern
+path = "knowledge.cli_common"   # the knowledge.py commands, split by concern
 layer = "cli"
-depends_on = ["fact_reads_port"]
+depends_on = ["knowledge.fact_reads_port"]
 
 [[modules]]
-path = "cli_facts"   # the knowledge.py commands, split by concern
+path = "knowledge.cli_facts"   # the knowledge.py commands, split by concern
 layer = "cli"
-depends_on = ["cli_common", "fact_reads_port", "fact_rules", "revisions", "validtime"]
+depends_on = ["knowledge.cli_common", "knowledge.fact_reads_port", "knowledge.fact_rules", "knowledge.revisions", "knowledge.validtime"]
 
 [[modules]]
-path = "cli_audits"   # the knowledge.py commands, split by concern
+path = "knowledge.cli_audits"   # the knowledge.py commands, split by concern
 layer = "cli"
-depends_on = ["cli_common", "fact_reads_port"]
+depends_on = ["knowledge.cli_common", "knowledge.fact_reads_port"]
 
 [[modules]]
-path = "cli_review"   # the knowledge.py commands, split by concern
+path = "knowledge.cli_review"   # the knowledge.py commands, split by concern
 layer = "cli"
-depends_on = ["cli_common", "fact_reads_port"]
+depends_on = ["knowledge.cli_common", "knowledge.fact_reads_port"]
 
 [[modules]]
-path = "cli_privacy"   # the knowledge.py commands, split by concern
+path = "knowledge.cli_privacy"   # the knowledge.py commands, split by concern
 layer = "cli"
-depends_on = ["cli_common", "privacy", "private_git_port"]
+depends_on = ["knowledge.cli_common", "knowledge.privacy", "knowledge.private_git_port"]
 
 [[modules]]
-path = "cli_build"   # the knowledge.py commands, split by concern
+path = "knowledge.cli_build"   # the knowledge.py commands, split by concern
 layer = "cli"
-depends_on = ["client_bootstrap", "autobuild_rules"]
+depends_on = ["knowledge.client_bootstrap", "knowledge.autobuild_rules"]
 
 [[modules]]
-path = "cli_sources"   # source ids (#48)
+path = "knowledge.cli_sources"   # source ids (#48)
 layer = "cli"
 depends_on = [
-    "fact_reads_port",
+    "knowledge.fact_reads_port",
 ]
 
 [[modules]]
-path = "cli_subjects"   # subject list|show|alias|describe|deprecate (#43)
+path = "knowledge.cli_subjects"   # subject list|show|alias|describe|deprecate (#43)
 layer = "cli"
 depends_on = [
-    "fact_reads_port",
+    "knowledge.fact_reads_port",
 ]
 
 # ===================================================================== serving (highest)
@@ -1270,50 +1270,50 @@ depends_on = [
 # of this repo (no revisions, privacy, private_git, sqlite3): see import-linter "serving-reads-facts-through-modes".
 
 [[modules]]
-path = "inbox"          # #33. Pure serving: no revisions / privacy / private_git / sqlite3 (import-linter
+path = "knowledge.inbox"          # #33. Pure serving: no revisions / privacy / private_git / sqlite3 (import-linter
 layer = "serving"       # "serving-reads-facts-through-modes"); writes and display state come from lifecycle / review.
 depends_on = [
-    "fact_rules",
-    "review_rules",
+    "knowledge.fact_rules",
+    "knowledge.review_rules",
 ]
 
 [[modules]]
-path = "mcp_moded_store"    # INFRASTRUCTURE: the MCP server's reads and writes held to the session mode (over modes_store)
+path = "knowledge.mcp_moded_store"    # INFRASTRUCTURE: the MCP server's reads and writes held to the session mode (over modes_store)
 layer = "infrastructure"
-depends_on = ["fact_queries", "fact_reads_port", "modes", "modes_store"]
+depends_on = ["knowledge.fact_queries", "knowledge.fact_reads_port", "knowledge.modes", "knowledge.modes_store"]
 
 [[modules]]
-path = "mcp_server"         # #2 SERVING: the only code of the MCP feature that reads or writes (stdio); the use case is pure text in, text out
+path = "knowledge.mcp_server"         # #2 SERVING: the only code of the MCP feature that reads or writes (stdio); the use case is pure text in, text out
 layer = "serving"
-depends_on = ["container", "mcp", "mcp_rules"]
+depends_on = ["knowledge.container", "knowledge.mcp", "knowledge.mcp_rules"]
 
 [[modules]]
-path = "mcp"                # COMPOSITION ROOT: binds mcp_service to the add_fact and queries use cases
+path = "knowledge.mcp"                # COMPOSITION ROOT: binds mcp_service to the add_fact and queries use cases
 layer = "composition"
-depends_on = ["mcp_service", "wiring"]
+depends_on = ["knowledge.mcp_service", "knowledge.wiring"]
 
 [[modules]]
-path = "mcp_service"        # USE CASE: one JSON-RPC message in, one reply out, through ports only
+path = "knowledge.mcp_service"        # USE CASE: one JSON-RPC message in, one reply out, through ports only
 layer = "application"
-depends_on = ["fact_reads_port", "mcp_port", "mcp_rules", "quote_check_rules", "sources_port"]
+depends_on = ["knowledge.fact_reads_port", "knowledge.mcp_port", "knowledge.mcp_rules", "knowledge.quote_check_rules", "knowledge.sources_port"]
 
 [[modules]]
-path = "mcp_rules"          # DOMAIN SERVICE: MCP tool catalog, argument checks and reply wording (pure)
+path = "knowledge.mcp_rules"          # DOMAIN SERVICE: MCP tool catalog, argument checks and reply wording (pure)
 layer = "domain_services"
-depends_on = ["fact_rules", "new_fact"]
+depends_on = ["knowledge.fact_rules", "knowledge.new_fact"]
 
 [[modules]]
-path = "quote_check_rules"  # DOMAIN SERVICE: is a quote in its source word for word (pure)
+path = "knowledge.quote_check_rules"  # DOMAIN SERVICE: is a quote in its source word for word (pure)
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "source_page_store"  # INFRASTRUCTURE: reads the web page a fact cites, https and public addresses only
+path = "knowledge.source_page_store"  # INFRASTRUCTURE: reads the web page a fact cites, https and public addresses only
 layer = "infrastructure"
-depends_on = ["modes", "quote_check_rules", "sources_port"]
+depends_on = ["knowledge.modes", "knowledge.quote_check_rules", "knowledge.sources_port"]
 
 [[modules]]
-path = "mcp_port"           # DOMAIN SERVICE: the ports of the MCP use case (record a fact, look facts up)
+path = "knowledge.mcp_port"           # DOMAIN SERVICE: the ports of the MCP use case (record a fact, look facts up)
 layer = "domain_services"
 depends_on = []
 
@@ -1322,187 +1322,187 @@ depends_on = []
 # and the backfill/export tools. Their pure rules (`ingest.*_rules`) are domain modules and sit with the others.
 
 [[modules]]
-path = "ingest.shared"
+path = "knowledge.ingest.shared"
 layer = "pipeline"
 depends_on = [
-    "ingest.fact_ingest_rules",
-    "fact_ingest_service",
-    "locations",
+    "knowledge.ingest.fact_ingest_rules",
+    "knowledge.fact_ingest_service",
+    "knowledge.locations",
 ]
 
 [[modules]]
-path = "build"
+path = "knowledge.build"
 layer = "pipeline"
 depends_on = [
-    "normal_outputs",
-    "build_rules",
-    "container",
-    "paths",
-    "clock",
-    "local_buildfiles",
-    "locks",
+    "knowledge.normal_outputs",
+    "knowledge.build_rules",
+    "knowledge.container",
+    "knowledge.paths",
+    "knowledge.clock",
+    "knowledge.local_buildfiles",
+    "knowledge.locks",
 ]
 
 [[modules]]
-path = "ingest.backfill_source_keys"
+path = "knowledge.ingest.backfill_source_keys"
 layer = "pipeline"
 depends_on = [
-    "ingest.backfill_rules",
-    "revisions",
-    "container",
-    "locations",
+    "knowledge.ingest.backfill_rules",
+    "knowledge.revisions",
+    "knowledge.container",
+    "knowledge.locations",
 ]
 
 [[modules]]
-path = "ingest.backfill_dates"
+path = "knowledge.ingest.backfill_dates"
 layer = "pipeline"
 depends_on = [
-    "ingest.backfill_rules",
-    "ingest.backfill_source_keys",
-    "revisions",
-    "container",
-    "locations",
+    "knowledge.ingest.backfill_rules",
+    "knowledge.ingest.backfill_source_keys",
+    "knowledge.revisions",
+    "knowledge.container",
+    "knowledge.locations",
 ]
 
 [[modules]]
-path = "ingest.source_readers"   # composed readers: manual_sources.json and the vault notes as SourceRecords
+path = "knowledge.ingest.source_readers"   # composed readers: manual_sources.json and the vault notes as SourceRecords
 layer = "pipeline"
 depends_on = [
-    "ingest.source_ingest_rules",
-    "source_status",
-    "acquisition_rules",
-    "identifiers",
-    "source_record",
+    "knowledge.ingest.source_ingest_rules",
+    "knowledge.source_status",
+    "knowledge.acquisition_rules",
+    "knowledge.identifiers",
+    "knowledge.source_record",
 ]
 
 [[modules]]
-path = "ingest.seed_sources"
+path = "knowledge.ingest.seed_sources"
 layer = "pipeline"
 depends_on = [
-    "ingest.source_readers",
-    "source_ingest_service",
+    "knowledge.ingest.source_readers",
+    "knowledge.source_ingest_service",
 ]
 
 [[modules]]
-path = "ingest.literature_sources"
+path = "knowledge.ingest.literature_sources"
 layer = "pipeline"
 depends_on = [
-    "ingest.source_readers",
-    "source_ingest_service",
+    "knowledge.ingest.source_readers",
+    "knowledge.source_ingest_service",
 ]
 
 [[modules]]
-path = "ingest.facts"
+path = "knowledge.ingest.facts"
 layer = "pipeline"
 depends_on = [
-    "fact_ingest",
-    "fact_ingest_decisions",
+    "knowledge.fact_ingest",
+    "knowledge.fact_ingest_decisions",
 ]
 
 [[modules]]
-path = "ingest.seed_subject_hierarchy"
+path = "knowledge.ingest.seed_subject_hierarchy"
 layer = "pipeline"
 depends_on = [
-    "subject_hierarchy_service",
+    "knowledge.subject_hierarchy_service",
 ]
 
 [[modules]]
-path = "ingest.seed_general_facts"
+path = "knowledge.ingest.seed_general_facts"
 layer = "pipeline"
 depends_on = [
-    "fact_ingest",
-    "fact_ingest_decisions",
+    "knowledge.fact_ingest",
+    "knowledge.fact_ingest_decisions",
 ]
 
 [[modules]]
-path = "ingest.apply_fact_revisions"
+path = "knowledge.ingest.apply_fact_revisions"
 layer = "pipeline"
 depends_on = [
-    "revision_apply_service",
+    "knowledge.revision_apply_service",
 ]
 
 [[modules]]
-path = "ingest.backfill_extracted_hashes"
+path = "knowledge.ingest.backfill_extracted_hashes"
 layer = "pipeline"
 depends_on = [
-    "ingest.backfill_source_keys",
-    "revisions",
-    "ingest.fact_ingest_rules",
-    "ingest.shared",
-    "container",
+    "knowledge.ingest.backfill_source_keys",
+    "knowledge.revisions",
+    "knowledge.ingest.fact_ingest_rules",
+    "knowledge.ingest.shared",
+    "knowledge.container",
 ]
 
 [[modules]]
-path = "ingest.link_entities"
+path = "knowledge.ingest.link_entities"
 layer = "pipeline"
 depends_on = [
-    "entity_link_service",
+    "knowledge.entity_link_service",
 ]
 
 [[modules]]
-path = "ingest.link_source_relations"
+path = "knowledge.ingest.link_source_relations"
 layer = "pipeline"
 depends_on = [
-    "ingest.source_readers",
-    "source_ingest_service",
+    "knowledge.ingest.source_readers",
+    "knowledge.source_ingest_service",
 ]
 
 [[modules]]
-path = "revision_apply_rules"  # DOMAIN SERVICE: what applying the revision log writes onto a fact (pure)
+path = "knowledge.revision_apply_rules"  # DOMAIN SERVICE: what applying the revision log writes onto a fact (pure)
 layer = "domain_services"
-depends_on = ["build_records", "revisions", "fact_entry"]
+depends_on = ["knowledge.build_records", "knowledge.revisions", "knowledge.fact_entry"]
 
 [[modules]]
-path = "entity_link_rules"  # DOMAIN SERVICE: which facts mention which entities; a private mention must be stored private (pure)
+path = "knowledge.entity_link_rules"  # DOMAIN SERVICE: which facts mention which entities; a private mention must be stored private (pure)
 layer = "domain_services"
-depends_on = ["entity_rules", "fact_state"]
+depends_on = ["knowledge.entity_rules", "knowledge.fact_state"]
 
 [[modules]]
-path = "privacy_floor_service"  # USE CASE: apply the current privacy rules to a built database, raise-only
+path = "knowledge.privacy_floor_service"  # USE CASE: apply the current privacy rules to a built database, raise-only
 layer = "application"
-depends_on = ["build_records", "privacy"]
+depends_on = ["knowledge.build_records", "knowledge.privacy"]
 
 [[modules]]
-path = "entity_link_service"  # USE CASE: link facts to entities and refuse a private mention that is not private
+path = "knowledge.entity_link_service"  # USE CASE: link facts to entities and refuse a private mention that is not private
 layer = "application"
-depends_on = ["build_records", "entity_link_rules", "entity_rules", "entity_files_port"]
+depends_on = ["knowledge.build_records", "knowledge.entity_link_rules", "knowledge.entity_rules", "knowledge.entity_files_port"]
 
 [[modules]]
-path = "revision_apply_service"  # USE CASE: apply the revision log, then the privacy floor, then raise history
+path = "knowledge.revision_apply_service"  # USE CASE: apply the revision log, then the privacy floor, then raise history
 layer = "application"
-depends_on = ["revision_apply_rules", "build_steps_port", "fact_repository_port", "privacy_rules_port"]
+depends_on = ["knowledge.revision_apply_rules", "knowledge.build_steps_port", "knowledge.fact_repository_port", "knowledge.privacy_rules_port"]
 
 [[modules]]
-path = "client_registry"   # DOMAIN SERVICE: what the build knows about client sources, as data the client registers (pure)
+path = "knowledge.client_registry"   # DOMAIN SERVICE: what the build knows about client sources, as data the client registers (pure)
 layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "client_bootstrap"  # COMPOSITION ROOT: loads client/bootstrap.py once the client directory is recognised
+path = "knowledge.client_bootstrap"  # COMPOSITION ROOT: loads client/bootstrap.py once the client directory is recognised
 layer = "composition"
-depends_on = ["build_rules", "client_registry", "local_buildfiles", "codepaths"]
+depends_on = ["knowledge.build_rules", "knowledge.client_registry", "knowledge.local_buildfiles", "knowledge.codepaths"]
 
 [[modules]]
-path = "curation_port"  # DOMAIN SERVICE: change the entities and subjects of a live database
+path = "knowledge.curation_port"  # DOMAIN SERVICE: change the entities and subjects of a live database
 layer = "domain_services"
-depends_on = ["privacy", "build_records", "entity_rules", "build_steps_port"]
+depends_on = ["knowledge.privacy", "knowledge.build_records", "knowledge.entity_rules", "knowledge.build_steps_port"]
 
 [[modules]]
-path = "curation_store"  # ADAPTER: the curation session over the database that is the source of truth
+path = "knowledge.curation_store"  # ADAPTER: the curation session over the database that is the source of truth
 layer = "infrastructure"
-depends_on = ["live_schema_store", "entity_repository_store", "privacy_store", "subject_repository_store", "curation_port", "migration_rules", "subject_files_port"]
+depends_on = ["knowledge.live_schema_store", "knowledge.entity_repository_store", "knowledge.privacy_store", "knowledge.subject_repository_store", "knowledge.curation_port", "knowledge.migration_rules", "knowledge.subject_files_port"]
 
 [[modules]]
-path = "database_curation_service"  # APPLICATION SERVICE: entity, subject and merge changes of a live database
+path = "knowledge.database_curation_service"  # APPLICATION SERVICE: entity, subject and merge changes of a live database
 layer = "application"
-depends_on = ["entity_link_rules", "entity_rules", "privacy", "snapshot_service", "subject_rules", "build_port", "clock_port", "curation_port", "privacy_rules_port", "snapshot_port"]
+depends_on = ["knowledge.entity_link_rules", "knowledge.entity_rules", "knowledge.privacy", "knowledge.snapshot_service", "knowledge.subject_rules", "knowledge.build_port", "knowledge.clock_port", "knowledge.curation_port", "knowledge.privacy_rules_port", "knowledge.snapshot_port"]
 
 [[modules]]
-path = "database_curation"  # COMPOSITION ROOT: entities and subjects go to the database or the files
+path = "knowledge.database_curation"  # COMPOSITION ROOT: entities and subjects go to the database or the files
 layer = "composition"
-depends_on = ["side_by_side_store", "curation_store", "database_curation_service", "entities_store", "entity_migration_rules", "entity_migration_store", "entity_repository_store", "live_storage", "local_buildfiles", "locks", "private_edit_store", "privacy", "privacy_store", "subjects_store", "wiring", "normal_outputs", "snapshot_store", "add_fact_store", "entity_queries_store", "fact_ingest_decisions", "migration_rules"]
+depends_on = ["knowledge.side_by_side_store", "knowledge.curation_store", "knowledge.database_curation_service", "knowledge.entities_store", "knowledge.entity_migration_rules", "knowledge.entity_migration_store", "knowledge.entity_repository_store", "knowledge.live_storage", "knowledge.local_buildfiles", "knowledge.locks", "knowledge.private_edit_store", "knowledge.privacy", "knowledge.privacy_store", "knowledge.subjects_store", "knowledge.wiring", "knowledge.normal_outputs", "knowledge.snapshot_store", "knowledge.add_fact_store", "knowledge.entity_queries_store", "knowledge.fact_ingest_decisions", "knowledge.migration_rules"]
 
 [[modules]]
-path = "live_storage"  # COMPOSITION ROOT: is the database the source of truth, and the rules that go with it
+path = "knowledge.live_storage"  # COMPOSITION ROOT: is the database the source of truth, and the rules that go with it
 layer = "composition"
-depends_on = ["locks", "entity_repository_store", "entity_rules", "local_buildfiles", "privacy", "privacy_store", "migration_rules"]
+depends_on = ["knowledge.locks", "knowledge.entity_repository_store", "knowledge.entity_rules", "knowledge.local_buildfiles", "knowledge.privacy", "knowledge.privacy_store", "knowledge.migration_rules"]

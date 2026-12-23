@@ -10,11 +10,11 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import sources_port  # noqa: E402
-import modes  # noqa: E402
-import new_fact  # noqa: E402
-import quote_check_rules as q  # noqa: E402
-import source_page_store  # noqa: E402
+from knowledge import sources_port  # noqa: E402
+from knowledge import modes  # noqa: E402
+from knowledge import new_fact  # noqa: E402
+from knowledge import quote_check_rules as q  # noqa: E402
+from knowledge import source_page_store  # noqa: E402
 from appctx import app  # noqa: E402
 from test_mcp_service import GOOD, FakeCapture, deps, tool  # noqa: E402
 

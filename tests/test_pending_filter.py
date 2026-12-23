@@ -14,7 +14,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from test_knowledge import Env as BaseEnv, ok, L1, L2, L3, L4, L5, lib  # noqa: E402,F401
-import fact_queries
+from knowledge import fact_queries
 
 
 class Env(BaseEnv):
@@ -123,7 +123,7 @@ def test_history_of_a_pending_fact_works(env):
 def test_empty_db_pins(tmp_path):
     e = BaseEnv(tmp_path, with_db=False)
     con = sqlite3.connect(e.db)
-    with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "schema.sql")) as f:
+    with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src", "knowledge", "schema.sql")) as f:
         con.executescript(f.read())
     con.close()
     assert ok(e.cli("facts")) == "No matches.\n"

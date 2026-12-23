@@ -13,18 +13,19 @@ import sqlite3
 
 import pytest
 
-import subject_hierarchy_service as svc
-import subject_identity_service
-import subject_repository_store
+from knowledge import subject_hierarchy_service as svc
+from knowledge import subject_identity_service
+from knowledge import subject_repository_store
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CODE = os.path.join(REPO, "src", "knowledge")
 
 
 @pytest.fixture
 def con():
     c = sqlite3.connect(":memory:")
     c.execute("PRAGMA foreign_keys = ON")
-    c.executescript(open(os.path.join(REPO, "schema.sql"), encoding="utf-8").read())
+    c.executescript(open(os.path.join(CODE, "schema.sql"), encoding="utf-8").read())
     return c
 
 

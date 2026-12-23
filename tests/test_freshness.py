@@ -7,6 +7,7 @@ carry the first two, and freshness is DERIVED by the writers, never passed in. T
 schema, every writer (add_fact, facts_batch, migrate_memory, the ingest scripts, revisions) and the
 normal-db copy. Fixtures only; nothing reads the real private data.
 """
+from codebase import CODE_ROOT as CODE
 import codebase
 import contextlib
 import ast
@@ -20,10 +21,10 @@ import pytest
 from test_add_fact import Env, REPO, env  # noqa: F401  (env is a fixture)
 from test_fact_ingest import F, ingest, LEGACY_04  # noqa: F401  (ingest is a fixture)
 from test_fact_revisions import world, entry, rec, write_log, T1, T2, T3  # noqa: F401  (world is a fixture)
-import new_fact
-import migrate_memory_rules
+from knowledge import new_fact
+from knowledge import migrate_memory_rules
 from appctx import app, locs
-import local_buildfiles
+from knowledge import local_buildfiles
 
 sys.path.insert(0, REPO)
 
@@ -31,7 +32,7 @@ sys.path.insert(0, REPO)
 def schema_db():
     con = sqlite3.connect(":memory:")
     con.execute("PRAGMA foreign_keys = ON;")
-    con.executescript(open(os.path.join(REPO, "schema.sql")).read())
+    con.executescript(open(os.path.join(CODE, "schema.sql")).read())
     con.execute("INSERT INTO subjects (name) VALUES ('s')")
     return con
 
@@ -95,7 +96,7 @@ def test_the_check_also_guards_updates():
 
 
 def test_the_vocabulary_is_gone_and_the_schema_comment_states_the_caveats_plainly():
-    text = open(os.path.join(REPO, "schema.sql")).read()
+    text = open(os.path.join(CODE, "schema.sql")).read()
     assert "NOT an excuse to default trust_level to 'verified'" in text
     assert "cannot judge whether a fact really does not decay" in text
     assert "LEGACY ONLY" in text
@@ -106,7 +107,7 @@ def test_no_trace_of_the_old_volatility_scale_in_the_repo():
     banned = ("volatil", "stable vs", "static vs")
     offenders = []
     for root, dirs, files in os.walk(REPO):
-        dirs[:] = [d for d in dirs if d not in (".git", ".venv", "__pycache__", ".pytest_cache", ".claude", ".tach", "node_modules")]
+        dirs[:] = [d for d in dirs if d not in (".git", ".venv", "__pycache__", ".pytest_cache", ".claude", ".tach", ".arborescent", "node_modules")]
         for name in files:
             if not name.endswith((".py", ".sql", ".md", ".toml", ".json")) or name in ("test_freshness.py", "uv.lock"):
                 continue
@@ -210,7 +211,7 @@ def test_a_refused_library_add_writes_nothing(world, tmp_path):
 
 @pytest.fixture
 def fb(world):
-    import facts_batch
+    from knowledge import facts_batch
     world.fb = facts_batch
     return world
 
@@ -250,9 +251,9 @@ def test_batch_accepts_each_valid_combination_and_records_it(fb):
 
 def test_migrate_memory_facts_are_recheck_with_a_recheck_by():
     # the mapping to a NewFact lives in the domain module; the use case must not set freshness itself
-    src = open(os.path.join(REPO, "migrate_memory_rules.py")).read()
+    src = open(os.path.join(CODE, "migrate_memory_rules.py")).read()
     assert "recheck_by=recheck" in src and "no_decay" not in src
-    assert "no_decay" not in open(os.path.join(REPO, "migrate_memory.py")).read()
+    assert "no_decay" not in open(os.path.join(CODE, "migrate_memory.py")).read()
 
 
 # ------------------------------------------------------------------ ingest: 04 (legacy files) and 11
@@ -326,7 +327,7 @@ def test_ingest_allows_no_decay_with_and_without_a_recheck_by(ingest, run):
 
 
 def test_the_legacy_rule_does_not_apply_to_general_facts_json(ingest, monkeypatch):
-    import revisions
+    from knowledge import revisions
     assert "general_facts.json" not in revisions.LEGACY_FILES
     assert set(revisions.LEGACY_FILES) == {"pilot_facts.json", "facts_batch1.json", "facts_batch2.json", "facts_batch3.json", "facts_batch4.json"}
 
@@ -429,10 +430,10 @@ def test_the_build_accepts_a_valid_hand_written_line(world):
 # ------------------------------------------------------------------ normal db
 
 def test_normal_db_copies_freshness_with_the_same_checks():
-    import leak_test
-    import normal_db
+    from knowledge import leak_test
+    from knowledge import normal_db
     import tempfile
-    import privacy
+    from knowledge import privacy
     with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as conns:
         full = leak_test.build_fixture(local_buildfiles, tmp)
         out = os.path.join(tmp, "out")
@@ -459,7 +460,7 @@ def test_every_production_NewFact_call_names_its_freshness_inputs():
     """A caller that builds a NewFact with neither recheck_by nor no_decay is a validation error at runtime; catch it here."""
     offenders = []
     for name, path in _py_sources():
-        for node in ast.walk(ast.parse(open(path, encoding="utf-8").read())):
+        for node in ast.walk(codebase.parse(open(path, encoding="utf-8").read())):
             if isinstance(node, ast.Call):
                 f = node.func
                 called = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
@@ -474,7 +475,7 @@ def test_every_production_facts_insert_names_the_freshness_column():
         if name == "normal_db.py":  # builds its column list in a variable; test_normal_db_copies_freshness covers it
             continue
         text = open(path, encoding="utf-8").read()
-        for node in ast.walk(ast.parse(text)):
+        for node in ast.walk(codebase.parse(text)):
             if isinstance(node, ast.Constant) and isinstance(node.value, str) and "INSERT INTO facts (" in node.value:
                 if "freshness" not in node.value:
                     offenders.append(f"{name}:{node.lineno}")

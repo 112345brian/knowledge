@@ -1,3 +1,4 @@
+import reload
 import os
 import sys
 
@@ -24,10 +25,6 @@ def _restore_sys_modules():
     """Fixtures here pop and re-import repo modules (paths, privacy, revisions, ...) to get fresh copies.
     Put sys.modules back after every test so a test module's top-level `import privacy` and the code
     under test in the next test never hold two different copies of the same class."""
-    saved = dict(sys.modules)
+    saved = reload.snapshot()
     yield
-    for name in [n for n in sys.modules if n not in saved]:
-        del sys.modules[name]
-    for name, mod in saved.items():
-        if sys.modules.get(name) is not mod:
-            sys.modules[name] = mod
+    reload.restore(saved)

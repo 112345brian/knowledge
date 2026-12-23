@@ -11,7 +11,8 @@ import ast
 import os
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CLIENT = os.path.join(REPO, "client")
+CODE = os.path.join(REPO, "src", "knowledge")
+CLIENT = os.path.join(CODE, "client")
 
 
 def _client_stems():
@@ -25,7 +26,7 @@ def _base_files():
 
 def client_imports(path, stems):
     """[(line, what)] for each import of client code in the file at `path`."""
-    tree = ast.parse(open(path, encoding="utf-8").read())
+    tree = codebase.parse(open(path, encoding="utf-8").read())
     found = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -66,11 +67,11 @@ def test_no_non_client_module_imports_client_code():
 def test_the_scan_catches_each_form_of_client_import(tmp_path):
     f = tmp_path / "bad.py"
     f.write_text(
-        "import client.music_store\n"
-        "from client import music_service\n"
+        "import knowledge.client.music_store\n"
+        "from knowledge.client import music_service\n"
         "import music_records\n"
         "def g():\n"
-        "    from client.artist_rules import x\n"
+        "    from knowledge.client.artist_rules import x\n"
         "    import importlib\n"
         "    importlib.import_module('client.concerts')\n"
         "    __import__('seed_claims')\n")
@@ -81,8 +82,8 @@ def test_the_scan_catches_each_form_of_client_import(tmp_path):
 def test_the_core_build_contract_names_no_client_source():
     """build_records and the repository ports are the core's: sources, subjects, facts, revisions, privacy,
     entities and the unit of work."""
-    import build_records
-    import build_port as ports
+    from knowledge import build_records
+    from knowledge import build_port as ports
     assert set(ports.REPOSITORY_PORTS) == {"sources", "subjects", "facts", "revisions", "privacy", "entities",
                                            "unit_of_work"}
     for name in ("ArtistId", "VenueId", "MetricId", "ClaimId", "NewMetric", "NewMeasurement", "MeasurementTotals",
@@ -95,8 +96,8 @@ def test_the_core_build_contract_names_no_client_source():
 
 def test_the_composition_seam_is_the_registry_not_an_import():
     """The base reaches a client step by the file path the client's bootstrap registers; no base module imports it."""
-    import client_bootstrap
+    from knowledge import client_bootstrap
     client_steps = [path for path in client_bootstrap.registry().all_steps() if path.startswith("client/")]
     assert client_steps, "the registry lists the client steps"
     for path in client_steps:
-        assert os.path.isfile(os.path.join(REPO, *path.split("/")))
+        assert os.path.isfile(os.path.join(CODE, *path.split("/")))

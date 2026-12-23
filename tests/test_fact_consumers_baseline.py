@@ -3,12 +3,13 @@
 Written BEFORE issue #30 changed the facts schema/ingest and green on the old code; it must stay
 green after. Nothing here mentions source_key or revisions on purpose.
 """
+from codebase import CODE_ROOT as CODE
 import importlib.util
 import os
 
 from test_fact_ingest import F, ingest  # noqa: F401  (fixture)
 from test_add_fact import REPO
-import fact_queries
+from knowledge import fact_queries
 from appctx import locs
 
 ITEMS = [
@@ -46,7 +47,7 @@ def test_fts_search_and_update_trigger(ingest):
 
 def test_claims_seeding_matches_facts_by_statement_prefix(ingest):
     con = build(ingest)
-    spec = importlib.util.spec_from_file_location("seed_claims", os.path.join(REPO, "client", "seed_claims.py"))
+    spec = importlib.util.spec_from_file_location("seed_claims", os.path.join(CODE, "client", "seed_claims.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     mod.run(con, locs(), claims=[dict(statement="X", notes="n", fact_match_prefixes=["Example value changed"])])
@@ -55,7 +56,7 @@ def test_claims_seeding_matches_facts_by_statement_prefix(ingest):
 
 def test_knowledge_py_reads(ingest):
     con = build(ingest)
-    spec = importlib.util.spec_from_file_location("knowledge_mod", os.path.join(REPO, "knowledge.py"))
+    spec = importlib.util.spec_from_file_location("knowledge_mod", os.path.join(CODE, "cli_main.py"))
     k = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(k)
     assert [r["id"] for r in fact_queries.search_facts(con, "zebra")] == [2]

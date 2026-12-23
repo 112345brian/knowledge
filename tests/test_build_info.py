@@ -3,7 +3,7 @@
 The schema-version rule is enforced here: tests fail when schema.sql changes without a bump of
 `PRAGMA user_version`. Temp dirs and temp git repos only.
 """
-import client_bootstrap
+from knowledge import client_bootstrap
 import hashlib
 import json
 import os
@@ -16,15 +16,15 @@ import time
 import dataclasses
 import types
 
-from locations import Locations
+from knowledge.locations import Locations
 
 import pytest
 
-import build_info_store as bi
-import private_git
+from knowledge import build_info_store as bi
+from knowledge import private_git
 from test_add_fact import REPO
 from appctx import system_clock
-import local_buildfiles
+from knowledge import local_buildfiles
 
 # Bump rule: when this fails, schema.sql or a client/*.sql fragment changed. Bump `PRAGMA user_version` in schema.sql, then update BOTH
 # constants below (the version and the fingerprint the failure message prints).
@@ -276,9 +276,9 @@ def test_cli_build_info_compare_exit_codes(tmp_path):
 # ------------------------------------------------------------------ normal-only DB
 
 def test_normal_db_has_built_at_and_schema_version_only():
-    import leak_test
-    import normal_db
-    import privacy
+    from knowledge import leak_test
+    from knowledge import normal_db
+    from knowledge import privacy
     with tempfile.TemporaryDirectory() as d:
         full = leak_test.build_fixture(local_buildfiles, d)
         path, _ = normal_db.build_normal_atomic(local_buildfiles, full, d, privacy.Rules())
@@ -314,7 +314,7 @@ def test_hashing_a_scrobbles_sized_input_is_fast(tmp_path, capsys):
 
 
 def test_the_provenance_reader_returns_typed_facts_and_writes_them_unchanged(tmp_path):
-    from build_port import InputState, Provenance, RepoState
+    from knowledge.build_port import InputState, Provenance, RepoState
     con = new_db()
     reader = bi.BuildProvenance(fake_paths(tmp_path), str(tmp_path), private_git, client_bootstrap.registry())
     facts = reader.read(con)

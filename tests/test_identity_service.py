@@ -11,11 +11,11 @@ import sqlite3
 
 import pytest
 
-import build_records as r
-import identity_rules as rules
-import identity_service as ident
-import subject_identity_service
-from client.artist_rules import parse_artist_rules
+from knowledge import build_records as r
+from knowledge import identity_rules as rules
+from knowledge import identity_service as ident
+from knowledge import subject_identity_service
+from knowledge.client.artist_rules import parse_artist_rules
 from fake_build_repositories import CollectingDiagnostics, FakeInputs, FakeState, fake_session
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -196,7 +196,7 @@ LEGACY_DEFINITIONS: set = set()   # every copy has migrated: a new definition ou
 def _definitions():
     found = set()
     for m in codebase.modules():
-        tree = ast.parse(open(m.path, encoding="utf-8").read())
+        tree = codebase.parse(open(m.path, encoding="utf-8").read())
         for node in tree.body:
             if isinstance(node, ast.FunctionDef) and node.name in IDENTITY_FUNCTION_NAMES:
                 found.add((m.rel, node.name))
@@ -221,7 +221,7 @@ def test_artist_rules_has_one_definition_and_only_two_places_build_it():
     defined, built = set(), set()
     for m in codebase.modules():
         path = m.rel
-        for node in ast.walk(ast.parse(open(m.path, encoding="utf-8").read())):
+        for node in ast.walk(codebase.parse(open(m.path, encoding="utf-8").read())):
             if isinstance(node, ast.ClassDef) and node.name == "ArtistRules":
                 defined.add(path)
             if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)

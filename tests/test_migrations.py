@@ -7,12 +7,13 @@ import sqlite3
 
 import pytest
 
-import migration_rules
-import clock
-import db_snapshot
-import migration_rules as rules
+from knowledge import migration_rules
+from knowledge import clock
+from knowledge import db_snapshot
+from knowledge import migration_rules as rules
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CODE = os.path.join(REPO, "src", "knowledge")
 BASELINE = os.path.join(REPO, "tests", "golden", f"schema_v{rules.OLDEST_SUPPORTED}.sql")
 
 
@@ -60,9 +61,9 @@ def test_the_oldest_supported_schema_migrates_to_todays_schema(tmp_path):
     old, new = str(tmp_path / "old.db"), str(tmp_path / "new.db")
     make_db(old, script=read(BASELINE))
     con = sqlite3.connect(new)
-    client_sql = sorted(glob.glob(os.path.join(REPO, "client", "*.sql")))
+    client_sql = sorted(glob.glob(os.path.join(CODE, "client", "*.sql")))
     assert client_sql, "no client schema files found"
-    for script in [os.path.join(REPO, "schema.sql")] + client_sql:
+    for script in [os.path.join(CODE, "schema.sql")] + client_sql:
         con.executescript(read(script))
     current = con.execute("PRAGMA user_version").fetchone()[0]
     con.close()

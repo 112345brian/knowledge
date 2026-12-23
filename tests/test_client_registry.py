@@ -4,9 +4,9 @@ import os
 
 import pytest
 
-import build_rules
-import client_bootstrap
-from client_registry import ClientRegistry, ClientSource, Input, Step
+from knowledge import build_rules
+from knowledge import client_bootstrap
+from knowledge.client_registry import ClientRegistry, ClientSource, Input, Step
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -92,16 +92,16 @@ def test_client_report_tables_can_keep_the_existing_interleaved_order():
 
 
 def test_without_a_client_directory_the_build_is_core_only(tmp_path):
-    import local_buildfiles
+    from knowledge import local_buildfiles
     registry = client_bootstrap.registry(local_buildfiles, str(tmp_path))
     assert registry.names == () and registry.steps_for(()) == list(build_rules.CORE_PIPELINE)
 
 
 def test_the_bootstrap_is_loaded_by_path_once_the_client_directory_has_one(tmp_path):
-    import local_buildfiles
+    from knowledge import local_buildfiles
     (tmp_path / "client").mkdir()
     (tmp_path / "client" / "bootstrap.py").write_text(
-        "from client_registry import ClientSource, Step\n"
+        "from knowledge.client_registry import ClientSource, Step\n"
         "def register(registry):\n"
         "    registry.add(ClientSource('mine', steps=(Step('client/mine.py', after='ingest/facts.py'),)))\n")
     registry = client_bootstrap.registry(local_buildfiles, str(tmp_path))

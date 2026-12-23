@@ -8,7 +8,7 @@ import sys
 
 import pytest
 
-import migration_rules
+from knowledge import migration_rules
 from pipeline_world import build_world
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -16,7 +16,7 @@ CURATED = ("facts", "fact_revisions", "fact_sources", "claims", "claim_facts", "
 
 
 def cli(env, *args, ok=True):
-    p = subprocess.run([sys.executable, os.path.join(REPO, "knowledge.py"), *args], env=env, cwd=REPO,
+    p = subprocess.run([sys.executable, "-m", "knowledge", *args], env=env, cwd=REPO,
                        capture_output=True, text=True)
     assert (p.returncode == 0) is ok, p.stdout + p.stderr
     return p.stdout + p.stderr

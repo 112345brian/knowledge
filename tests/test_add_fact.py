@@ -4,6 +4,7 @@ issue #16 (importable functions, locked atomic append, clean errors).
 Every test redirects the data/db locations to a temp dir via KNOWLEDGE_PRIVATE_DIR
 (issue #15), so nothing here can touch the real general_facts.json.
 """
+import reload
 import concurrent.futures
 import importlib.util
 import json
@@ -14,13 +15,14 @@ import subprocess
 import sys
 
 import pytest
-import new_fact
+from knowledge import new_fact
 from appctx import app
 from config_files import write_unused_inputs_config
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ADD_FACT = os.path.join(REPO, "add_fact.py")  # the library facade, imported in-process
-KNOWLEDGE = os.path.join(REPO, "knowledge.py")
+CODE = os.path.join(REPO, "src", "knowledge")
+ADD_FACT = os.path.join(CODE, "add_fact.py")  # the library facade, imported in-process
+KNOWLEDGE = os.path.join(REPO, "src", "knowledge", "cli_main.py")
 
 ORDERED_FULL_KEYS = ["source_key", "subject", "statement", "trust_level", "is_original_claim", "is_personal", "date_added", "visibility", "status", "freshness", "kind",
                      "domain", "trust_rationale", "notes", "recheck_by", "recheck_rationale",
@@ -56,7 +58,7 @@ class Env:
             args = (*args, "--no-decay")
             if "--recheck-rationale" not in args:
                 args = (*args, "--recheck-rationale", "no decay")
-        cmd = [sys.executable, KNOWLEDGE, "add-fact", *args]
+        cmd = [sys.executable, "-m", "knowledge", "add-fact", *args]
         return subprocess.run(cmd, env=self.env, cwd=self.root, capture_output=True, text=True)
 
     def entries(self):
@@ -89,7 +91,7 @@ def test_minimal_add_shape_and_defaults(env):
         "kind": "unclassified",  # #39
     }
     assert "Added to " in r.stdout and "general_facts.json" in r.stdout and "(1 facts total)" in r.stdout
-    assert "python3 build.py" in r.stdout
+    assert "`know build`" in r.stdout
 
 
 def test_all_options_and_key_order(env):
@@ -246,7 +248,7 @@ def af(tmp_path_factory):
     mp = pytest.MonkeyPatch()
     mp.setenv("KNOWLEDGE_CONFIG", e.config)
     for m in ("paths", "add_fact_under_test"):
-        sys.modules.pop(m, None)
+        reload.unload(m)
     mp.syspath_prepend(REPO)
     spec = importlib.util.spec_from_file_location("add_fact_under_test", ADD_FACT)
     mod = importlib.util.module_from_spec(spec)

@@ -11,15 +11,15 @@ import threading
 
 import pytest
 
-import export_rules
-import live_schema_store
-import snapshot_rules as rules
+from knowledge import export_rules
+from knowledge import live_schema_store
+from knowledge import snapshot_rules as rules
 from appctx import app, fixed_clock
 from config_files import write_config
 from test_db_export import make_db
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-KNOWLEDGE = os.path.join(REPO, "knowledge.py")
+KNOWLEDGE = os.path.join(REPO, "src", "knowledge", "cli_main.py")
 T1 = "2026-10-01T08:00:00+00:00"
 T2 = "2026-10-01T08:00:05+00:00"
 
@@ -33,7 +33,7 @@ class World:
         self.clock = clock
 
     def container(self, clock=None):
-        from locations import Locations
+        from knowledge.locations import Locations
         return app(Locations(knowledge_db_dir=self.root, private_data_dir=os.path.join(self.root, "data")),
                    clock=fixed_clock(clock or self.clock))
 
@@ -332,7 +332,7 @@ def test_an_unwritable_snapshot_directory_is_reported_as_an_error_line(w, tmp_pa
 
 def cli(w, *args):
     config = write_config(os.path.join(w.root, "config.toml"), w.root, os.path.join(w.root, "data"))
-    return subprocess.run([sys.executable, KNOWLEDGE, "db", *args], capture_output=True, text=True, cwd=w.root,
+    return subprocess.run([sys.executable, "-m", "knowledge", "db", *args], capture_output=True, text=True, cwd=w.root,
                           env={**os.environ, "KNOWLEDGE_CONFIG": config, "KNOWLEDGE_FROZEN_NOW": T1})
 
 

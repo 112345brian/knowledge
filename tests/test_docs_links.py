@@ -1,6 +1,6 @@
 """The documentation hangs together: every relative link resolves, and docs/README.md indexes every document.
 
-The generated regions are checked by `knowledge.py docs check` (tests/test_docs.py); this checks the hand-written parts
+The generated regions are checked by `know docs check` (tests/test_docs.py); this checks the hand-written parts
 nobody regenerates, which is where a moved or new file leaves a dead link or an unlisted document.
 """
 import glob

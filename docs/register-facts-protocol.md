@@ -3,7 +3,7 @@
 Review happens inside the chat, in every client, with no hooks and no reliance on Claude capturing
 anything unprompted. The user says `register facts`; Claude lists what it would save, waits, applies
 the user's edits, then writes once with a single `add_facts` call (library `facts_batch.add_facts`,
-CLI `knowledge.py add-facts`, MCP tool `add_facts` from #2).
+CLI `know add-facts`, MCP tool `add_facts` from #2).
 
 This protocol covers facts the user stated in conversation. Claims Claude researched, with a source quote, follow the
 [`knowledge-record`](../skills/knowledge-record/SKILL.md) skill instead: they are added without asking, one `add_fact`
@@ -14,7 +14,7 @@ call each, and stay `pending` until the user approves them unless the server fin
 1. The user says `register facts` (or accepts Claude's offer at the end of a long conversation).
 2. Claude scans the conversation and renders a numbered list. Each line has the statement in the
    user's own words (dates exactly as stated), the subject Claude chose, and the resulting
-   visibility with the rule behind it (from `knowledge.py add-facts --dry-run`, or the MCP tool's
+   visibility with the rule behind it (from `know add-facts --dry-run`, or the MCP tool's
    dry-run result).
 3. The user replies in plain language: `yes`, `drop 3`, `make 2 private`, `change 4 to ...`.
    Claude applies the edits and may show the list again; it does not write yet.

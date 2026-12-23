@@ -5,11 +5,11 @@ import json
 import os
 import re
 
-import local_inputs
+from knowledge import local_inputs
 import pytest
 
-from ingest import fact_ingest_rules as rules
-from ingest.fact_ingest_rules import Hints, NO_HINTS, parse_hints
+from knowledge.ingest import fact_ingest_rules as rules
+from knowledge.ingest.fact_ingest_rules import Hints, NO_HINTS, parse_hints
 
 HINTS = parse_hints({
     "fingerprints": [r"FFMI 15\.75", "knee surgery"],
@@ -113,7 +113,7 @@ def test_hints_are_immutable_and_order_independent_for_folders():
 # ------------------------------------------------------------------ the loader and the build
 
 def test_the_loader_returns_no_hints_for_an_absent_file_and_the_parsed_ones_otherwise(tmp_path):
-    from ingest import shared
+    from knowledge.ingest import shared
     assert shared.load_hints(local_inputs, str(tmp_path)) == NO_HINTS
     (tmp_path / "fact_hints.json").write_text(json.dumps({"fingerprints": ["abc"]}))
     assert shared.load_hints(local_inputs, str(tmp_path)).fingerprints == ("abc",)
@@ -121,7 +121,7 @@ def test_the_loader_returns_no_hints_for_an_absent_file_and_the_parsed_ones_othe
 
 @pytest.mark.parametrize("text, message", [("{nope", "not valid JSON"), ('{"fingerprints": 3}', "must be a list")])
 def test_the_loader_fails_loudly_on_a_bad_file(tmp_path, text, message):
-    from ingest import shared
+    from knowledge.ingest import shared
     (tmp_path / "fact_hints.json").write_text(text)
     with pytest.raises(ValueError, match=message) as e:
         shared.load_hints(local_inputs, str(tmp_path))

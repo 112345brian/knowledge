@@ -1,6 +1,6 @@
 """#24: provenance fields on facts (captured_via, session_id, captured_at, source_quote).
 
-Not covered here: `knowledge.py show` printing them (knowledge.py is being refactored elsewhere).
+Not covered here: `know show` printing them (knowledge.py is being refactored elsewhere).
 """
 import json
 import os
@@ -11,7 +11,7 @@ import pytest
 
 from test_add_fact import Env
 from test_fact_ingest import F, ingest  # noqa: F401  (fixture)
-import new_fact
+from knowledge import new_fact
 from appctx import app, fixed_clock, locs
 
 FROZEN = "2026-10-03T08:00:00+00:00"
@@ -25,7 +25,7 @@ def env(tmp_path):
 
 @pytest.fixture
 def af(ingest):  # noqa: F811  (add_fact imported against the throwaway private dir)
-    import add_fact
+    from knowledge import add_fact
     return add_fact
 
 

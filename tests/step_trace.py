@@ -7,6 +7,7 @@ through a `SpyFiles` (the real BuildFiles with one connection that logs its comm
 equivalent by tracing the legacy pipeline here and its own bound step against the same world and comparing
 `StepTrace.lines`, `.commits` and `.writes_after_last_commit`.
 """
+import reload
 import contextlib
 import io
 import os
@@ -106,7 +107,7 @@ class SpyFiles:
     """local_buildfiles, except that the build database connection is a SpyConnection and every step module's
     `run` is wrapped to capture its output and the connection events it caused."""
     def __init__(self, trace: Trace):
-        import local_buildfiles
+        from knowledge import local_buildfiles
         self._real = local_buildfiles
         self._trace = trace
         self._con: Optional[SpyConnection] = None
@@ -130,7 +131,7 @@ class SpyFiles:
         trace, spy = self._trace, self
 
         def run(con, ctx, *args, **kwargs):
-            rel = os.path.relpath(path, REPO).replace(os.sep, "/")
+            rel = os.path.relpath(path, os.path.join(REPO, "src", "knowledge")).replace(os.sep, "/")
             st = StepTrace(rel)
             trace.steps.append(st)
             before = len(spy._con.events) if spy._con is not None else 0
@@ -173,10 +174,10 @@ def trace_build(root, sources=("concerts", "ratings", "scrobbles", "measurements
     os.environ["KNOWLEDGE_FROZEN_NOW"] = env["KNOWLEDGE_FROZEN_NOW"]
     try:
         for name in ("build", "paths", "clock"):
-            sys.modules.pop(name, None)
-        import build
-        import clock
-        import paths
+            reload.unload(name)
+        from knowledge import build
+        from knowledge import clock
+        from knowledge import paths
         trace = Trace()
         target = os.path.join(str(root), "out", "trace.db")
         os.makedirs(os.path.dirname(target), exist_ok=True)

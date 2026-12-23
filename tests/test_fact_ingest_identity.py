@@ -5,11 +5,12 @@ import sqlite3
 
 import pytest
 
-import fact_ingest
-import source_repository_store
-import subject_repository_store
+from knowledge import fact_ingest
+from knowledge import source_repository_store
+from knowledge import subject_repository_store
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CODE = os.path.join(REPO, "src", "knowledge")
 
 
 class Inputs:
@@ -29,7 +30,7 @@ class Inputs:
 def world():
     con = sqlite3.connect(":memory:")
     con.row_factory = sqlite3.Row
-    con.executescript(open(os.path.join(REPO, "schema.sql")).read())
+    con.executescript(open(os.path.join(CODE, "schema.sql")).read())
     inputs = Inputs()
     identity = fact_ingest.BuildIdentity(subject_repository_store.SqliteSubjects(con),
                                          source_repository_store.SqliteSourceRepository(con), inputs)

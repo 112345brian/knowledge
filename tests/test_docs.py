@@ -1,5 +1,5 @@
 """Generated documentation: the regions of README.md and docs/*.md that the code already states are rendered from it
-(`knowledge.py docs build`), and this file fails when a committed region is stale (`knowledge.py docs check`).
+(`know docs build`), and this file fails when a committed region is stale (`know docs check`).
 
 * the pure rules (docs_rules): markers, rendering, determinism, escaping;
 * the use case (docs_service) against an in-memory file set: build then check, drift, damaged markers;
@@ -17,12 +17,12 @@ import typer.main
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from conftest import REPO  # noqa: E402
 
-import cli_docs
-import cli_parity
-import docs_rules as rules
-import docs_service
-import docs_store
-import knowledge
+from knowledge import cli_docs
+from knowledge import cli_parity
+from knowledge import docs_rules as rules
+from knowledge import docs_service
+from knowledge import docs_store
+from knowledge import cli_main as knowledge
 
 TACH = '''
 layers = ["serving", "cli", "pipeline", "composition", "infrastructure", "application", "domain_services", "model"]
@@ -115,7 +115,7 @@ def test_a_region_is_fenced_by_named_markers_and_says_do_not_edit():
     assert text.count("<!-- generated:module-map:start -->") == 1
     assert text.count("<!-- generated:module-map:end -->") == 1
     body = rules.extract_region(text, "module-map")
-    assert "do not edit" in body.lower() and "knowledge.py docs build" in body
+    assert "do not edit" in body.lower() and "know docs build" in body
     assert "| a | b |" in body
     assert "Hand-written intro." in text and text.startswith("# Title")
 
@@ -391,7 +391,7 @@ def _deps_real():
 def test_committed_docs_match_the_generated_ones(commands):
     stale = docs_service.check(_deps_real(), commands)
     assert stale == [], ("generated docs are stale: " + ", ".join(stale)
-                         + "\nrun `uv run python knowledge.py docs build` and commit the result")
+                         + "\nrun `uv run know docs build` and commit the result")
 
 
 def test_docs_check_command_exits_zero_on_the_committed_tree(capsys):
@@ -403,17 +403,14 @@ def test_docs_check_command_exits_non_zero_and_names_the_region_when_stale(tmp_p
     for name in ("README.md", "tach.toml", "pyproject.toml"):
         shutil.copy(os.path.join(REPO, name), tmp_path / name)
     shutil.copytree(os.path.join(REPO, "docs"), tmp_path / "docs")
-    for package in ("ingest", "client"):
-        shutil.copytree(os.path.join(REPO, package), tmp_path / package, ignore=shutil.ignore_patterns("__pycache__"))
-    for f in os.listdir(REPO):
-        if f.endswith(".py"):
-            shutil.copy(os.path.join(REPO, f), tmp_path / f)
+    shutil.copytree(os.path.join(REPO, "src", "knowledge"), tmp_path / "src" / "knowledge",
+                    ignore=shutil.ignore_patterns("__pycache__"))
     readme = (tmp_path / "README.md").read_text()
     (tmp_path / "README.md").write_text(readme.replace("Python 3.11 or later", "Python 9 or later"))
     root = ["--root", str(tmp_path)]
     assert knowledge.main(["docs", "check", *root]) == 1
     err = capsys.readouterr().err
-    assert "README.md: requirements" in err and "knowledge.py docs build" in err
+    assert "README.md: requirements" in err and "know docs build" in err
     assert knowledge.main(["docs", "build", *root]) == 0
     assert knowledge.main(["docs", "check", *root]) == 0
     assert "Python 3.11 or later" in (tmp_path / "README.md").read_text()

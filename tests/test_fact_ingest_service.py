@@ -11,14 +11,15 @@ import os
 
 import pytest
 
-import build_records as r
-import fact_ingest_decisions as decisions
-import fact_ingest_service as svc
+from knowledge import build_records as r
+from knowledge import fact_ingest_decisions as decisions
+from knowledge import fact_ingest_service as svc
 from appctx import synthetic_locations
 from fake_build_repositories import FakeFacts, FakeRevisions, FakeSources, FakeState, FakeUnitOfWork
-from revisions import RevisionError
+from knowledge.revisions import RevisionError
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CODE = os.path.join(REPO, "src", "knowledge")
 DATA = synthetic_locations().private_data_dir
 VAULT = "/vault"
 
@@ -392,8 +393,8 @@ def test_each_entry_writes_its_fact_then_its_revision_then_its_source_link_in_en
 # ------------------------------------------------------------------ one implementation, results read
 
 def _parse(name):
-    with open(os.path.join(REPO, name), encoding="utf-8") as f:
-        return ast.parse(f.read())
+    with open(os.path.join(CODE, name), encoding="utf-8") as f:
+        return codebase.parse(f.read())
 
 
 def test_both_steps_run_the_same_decisions_through_one_function(monkeypatch):
@@ -422,7 +423,7 @@ def test_no_caller_discards_an_ingest_report():
     for m in codebase.modules():
         if m.folder == "":
             continue
-        for node in ast.walk(ast.parse(open(m.path, encoding="utf-8").read())):
+        for node in ast.walk(codebase.parse(open(m.path, encoding="utf-8").read())):
             if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
                 f = node.value.func
                 called = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
@@ -434,8 +435,8 @@ def test_no_caller_discards_an_ingest_report():
 def test_the_lane_declares_no_fact_repository_of_its_own_and_asks_for_nothing_measurement_related():
     """The foundation's FactRepository is the one contract; the ingest declares only the part it calls, and that
     part has no measurement linking (client logic)."""
-    import build_port
-    import fact_ingest_port
+    from knowledge import build_port
+    from knowledge import fact_ingest_port
     assert not hasattr(fact_ingest_port, "FactRepository")
     members = {m for m in vars(fact_ingest_port.FactStore) if not m.startswith("_")}
     assert members <= set(vars(build_port.FactRepository)) and "link_measurements" not in members

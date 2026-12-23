@@ -2,6 +2,7 @@
 
 Fixture databases are built from the real schema.sql in memory; nothing here touches a real database.
 """
+import ast
 import codebase
 import os
 import re
@@ -9,12 +10,13 @@ import sqlite3
 
 import pytest
 
-import audit_rules
-import live_schema_store as live
-import normal_rules
-import privacy_store
+from knowledge import audit_rules
+from knowledge import live_schema_store as live
+from knowledge import normal_rules
+from knowledge import privacy_store
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CODE = os.path.join(REPO, "src", "knowledge")
 LIVE_TABLES = {"audit_log", "audit_context", "access_log", "access_summary", "operation_log"}
 
 
@@ -22,7 +24,7 @@ LIVE_TABLES = {"audit_log", "audit_context", "access_log", "access_summary", "op
 def con():
     c = sqlite3.connect(":memory:")
     c.row_factory = sqlite3.Row
-    with open(os.path.join(REPO, "schema.sql"), encoding="utf-8") as f:
+    with open(os.path.join(CODE, "schema.sql"), encoding="utf-8") as f:
         c.executescript(f.read())
     live.install(c)
     c.execute("INSERT INTO subjects (id, name, domain) VALUES (1, 'alpha', 'general')")
@@ -146,7 +148,7 @@ def test_the_privacy_floors_history_raise_still_works_on_a_live_database(con):
 
 def test_no_live_table_can_reach_the_normal_database():
     assert not LIVE_TABLES & set(normal_rules.TABLES)
-    with open(os.path.join(REPO, "schema.sql"), encoding="utf-8") as f:
+    with open(os.path.join(CODE, "schema.sql"), encoding="utf-8") as f:
         text = f.read()
     assert not [t for t in LIVE_TABLES if t in text]       # the rebuild's schema does not know them
 
@@ -174,8 +176,9 @@ def test_the_audit_modules_callers_are_the_ones_the_docs_name():
         rel, path = m.rel, m.path
         if rel == "live_schema_store.py":
             continue
-        text = open(path, encoding="utf-8").read()
-        if re.search(r"^\s*(import|from)\s+live_schema_store\b", text, re.M):
+        tree = codebase.parse(open(path, encoding="utf-8").read())
+        if any(isinstance(n, ast.Import) and any(a.name == "live_schema_store" for a in n.names)
+               or isinstance(n, ast.ImportFrom) and n.module == "live_schema_store" for n in ast.walk(tree)):
             callers.append(rel)
     assert sorted(callers) == ["curation_store.py", "fact_repository_store.py", "refresh_store.py",
                               "side_by_side_store.py", "snapshot_store.py", "switch_store.py"], f"{callers} use live_schema_store: update docs/db-source-of-truth.md (2a) and this test"

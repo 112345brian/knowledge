@@ -1,5 +1,6 @@
 """Issue #6 (library part): pending facts, review.list_pending / approve / reject.
 Temp dirs and temp git repos only; nothing here touches real knowledge-private data."""
+import reload
 import codebase
 import ast
 import concurrent.futures
@@ -12,7 +13,7 @@ import sys
 import pytest
 
 from test_fact_revisions import world, entry, T1, T2, T3  # noqa: F401  (world is a fixture)
-import new_fact
+from knowledge import new_fact
 from appctx import app, system_clock
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -23,8 +24,8 @@ GIT_ENV = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
 def rw(world, monkeypatch):
     """The world fixture plus the review module, imported after it so both share `revisions`."""
     for _m in ("review", "review_service", "review_store", "review_rules"):
-        sys.modules.pop(_m, None)
-    import review
+        reload.unload(_m)
+    from knowledge import review
     world.review = review
     for k, v in GIT_ENV.items():
         monkeypatch.setenv(k, v)
@@ -378,7 +379,7 @@ def test_no_caller_discards_the_result_of_approve_or_reject():
     for path in [m.path for m in codebase.modules(tests=True)]:
         try:
             with open(path, encoding="utf-8") as f:
-                tree = ast.parse(f.read())
+                tree = codebase.parse(f.read())
         except SyntaxError:
             continue
         for node in ast.walk(tree):

@@ -3,6 +3,8 @@
 Characterization first (issues #19/#20/#24 change these rows), then the new guarantees.
 Fixture JSON only; nothing here reads the real knowledge-private data.
 """
+import reload
+from codebase import CODE_ROOT as CODE
 import importlib.util
 import json
 import os
@@ -23,11 +25,11 @@ def ingest(tmp_path, monkeypatch):
     e = Env(tmp_path)
     monkeypatch.setenv("KNOWLEDGE_CONFIG", e.config)
     for m in ("paths", "shared", "add_fact"):
-        sys.modules.pop(m, None)
+        reload.unload(m)
     monkeypatch.syspath_prepend(REPO)
 
     def load(name):
-        spec = importlib.util.spec_from_file_location("ing_" + name, os.path.join(REPO, "ingest", name))
+        spec = importlib.util.spec_from_file_location("ing_" + name, os.path.join(CODE, "ingest", name))
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         return mod
@@ -47,7 +49,7 @@ def ingest(tmp_path, monkeypatch):
             con = sqlite3.connect(":memory:")
             con.row_factory = sqlite3.Row
             con.execute("PRAGMA foreign_keys = ON;")
-            con.executescript(open(os.path.join(REPO, "schema.sql")).read())
+            con.executescript(open(os.path.join(CODE, "schema.sql")).read())
             return con
 
         @staticmethod
@@ -171,7 +173,7 @@ def test_04_honors_each_entrys_stored_date_added(ingest):
 def test_no_hardcoded_date_constants_left_in_the_ingest_scripts():
     import re
     for name in ("client/measurements.py", "ingest/facts.py", "ingest/seed_general_facts.py"):
-        text = open(os.path.join(REPO, name)).read()
+        text = open(os.path.join(CODE, name)).read()
         assert "TODAY =" not in text and "TODAY=" not in text, name
         assert "LEGACY_DATE_ADDED" not in text, name
         # nor any literal ISO date assigned or used as a default
@@ -180,7 +182,7 @@ def test_no_hardcoded_date_constants_left_in_the_ingest_scripts():
 
 
 def test_a_fact_added_today_keeps_its_date_across_a_rebuild_on_a_later_day(ingest):
-    from new_fact import NewFact
+    from knowledge.new_fact import NewFact
     path = os.path.join(ingest.env.data_dir, "general_facts.json")
     res = app(clock=fixed_clock('2026-10-03T08:00:00+00:00')).add_fact.append_fact(NewFact(statement="Kept.", subject="s", trust_level="low", no_decay=True, recheck_rationale="no decay"), data_path=path,
                       db_path=os.path.join(ingest.env.root, "none.db"))

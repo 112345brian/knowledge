@@ -22,7 +22,7 @@ from appctx import app
 
 GIT_ENV = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
 T1, T2 = "2026-09-01T00:00:00+00:00", "2026-09-02T00:00:00+00:00"
-SCHEMA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "schema.sql")
+SCHEMA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src", "knowledge", "schema.sql")
 
 
 def git(cwd, *args):
@@ -154,7 +154,7 @@ def test_approve_by_id_appends_a_revision_and_makes_one_commit_of_only_the_log(e
     assert r.returncode == 0, r.stderr
     assert r.stdout.splitlines()[0] == "approved 6 (p-a)"
     assert r.stdout.splitlines()[1].startswith("Committed ")
-    assert "knowledge.py build" in r.stderr  # the db is not rebuilt by approve
+    assert "know build" in r.stderr  # the db is not rebuilt by approve
     [rev] = env.log()
     assert (rev["source_key"], rev["status"], rev["change_reason"], rev["changed_via"]) == ("p-a", "active", "checked it", "cli")
     assert env.n_commits() == before + 1 and env.head_files() == ["fact_revisions.jsonl"]
@@ -200,7 +200,7 @@ def test_approve_active_fact_by_id_is_skipped(env):
 
 def test_db_is_not_rebuilt_so_review_pending_still_lists_it_until_build(env):
     ok(env.cli("approve", "6"))
-    assert "#6 " in ok(env.cli("review-pending"))  # documented: run `knowledge.py build` to refresh
+    assert "#6 " in ok(env.cli("review-pending"))  # documented: run `know build` to refresh
 
 
 @pytest.mark.parametrize("ref", ["999", "no-such-key", "1", "0", "' OR 1=1 --", "１"])
@@ -339,7 +339,7 @@ def test_no_caller_discards_the_result_of_review_approve_or_reject():
         if name == "review.py":
             continue
         with open(m.path, encoding="utf-8") as f:
-            tree = ast.parse(f.read())
+            tree = codebase.parse(f.read())
         for node in ast.walk(tree):
             if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
                 fn = node.value.func
@@ -351,6 +351,6 @@ def test_no_caller_discards_the_result_of_review_approve_or_reject():
 
 def test_the_scan_catches_a_discarded_result(tmp_path):
     import ast
-    tree = ast.parse("import review\nreview.approve(['x'])\nres = app().review.reject(['y'], 'r')\n")
+    tree = codebase.parse("from knowledge import review\nreview.approve(['x'])\nres = app().review.reject(['y'], 'r')\n")
     bare = [n for n in ast.walk(tree) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)]
     assert len(bare) == 1 and bare[0].value.func.attr == "approve"

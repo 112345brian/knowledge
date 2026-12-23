@@ -95,7 +95,7 @@ def test_appending_to_an_old_log_works_and_writes_a_full_line(world):
 def test_current_states_reads_an_old_log(world):
     seed_with_kind(world)
     write_log(world, legacy_line("k1", 2, T2, status="retracted"))
-    import revisions_store
+    from knowledge import revisions_store
     state = revisions_store.load_current(world.env.data_dir).states["k1"]
     assert (state["status"], state["revision"], state["kind"], state["applies_to"]) == ("retracted", 2, "decision", "adults")
 
@@ -106,7 +106,7 @@ def test_a_mixed_old_and_new_log_round_trips_as_of(world):
     assert world.append("k1", {"kind": "plan"}, at=T3).ok
     con = world.build()
     assert [r["kind"] for r in con.execute("SELECT kind FROM fact_revisions ORDER BY revision")] == ["decision", "decision", "plan"]
-    import revisions_store
+    from knowledge import revisions_store
     assert revisions_store.get_fact_as_of(con, 1, T2)["kind"] == "decision"
 
 
@@ -142,8 +142,8 @@ def test_every_mutable_field_is_written_back_to_the_facts_table(world):
     """The guard that would have caught this: each field a revision can change has a facts column that the apply
     step sets. The domain says which fields a revision carries onto the fact (STATE_FIELDS) and the SQLite adapter
     writes exactly those columns; a new entry in MUTABLE_FIELDS with no write-back fails here."""
-    import revision_apply_rules
-    import revisions_store
+    from knowledge import revision_apply_rules
+    from knowledge import revisions_store
     columns = {"superseded_by": "superseded_by_fact_id"}
     wanted = {columns.get(f, f) for f in world.rv.MUTABLE_FIELDS}
     assert set(revision_apply_rules.STATE_FIELDS) == wanted

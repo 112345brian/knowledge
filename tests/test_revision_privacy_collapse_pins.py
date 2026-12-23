@@ -13,10 +13,10 @@ import sqlite3
 
 import pytest
 
-import privacy
-import privacy_store
-import revisions
-import revisions_store
+from knowledge import privacy
+from knowledge import privacy_store
+from knowledge import revisions
+from knowledge import revisions_store
 from appctx import locs
 from test_add_fact import REPO
 from test_revision_privacy_link_pins import (T1, T2, T3, add_fact, load_step, new_db, private_dir,  # noqa: F401
@@ -190,7 +190,7 @@ def test_no_caller_discards_what_the_privacy_pass_reports():
     names = {"apply_rules_to_db", "apply_rules", "apply_privacy_floor", "apply_privacy_rules"}
     offenders = []
     for path in _python_sources():
-        tree = ast.parse(open(path, encoding="utf-8").read())
+        tree = codebase.parse(open(path, encoding="utf-8").read())
         for node in ast.walk(tree):
             if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
                 fn = node.value.func

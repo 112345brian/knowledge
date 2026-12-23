@@ -7,10 +7,10 @@ in the same test. The core's fakes know nothing here.
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
-import build_records as r
-from client import claims_port as cp
-from client import measurements_records as mr
-from client import music_records as mu
+from knowledge import build_records as r
+from knowledge.client import claims_port as cp
+from knowledge.client import measurements_records as mr
+from knowledge.client import music_records as mu
 from fake_build_repositories import FakeState, _next
 
 

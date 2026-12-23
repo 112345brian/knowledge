@@ -1,5 +1,6 @@
-"""Issue #32 (library, CLI and protocol text): facts_batch.add_facts, `knowledge.py add-facts`,
+"""Issue #32 (library, CLI and protocol text): facts_batch.add_facts, `know add-facts`,
 docs/register-facts-protocol.md. Temp dirs and temp git repos only; never real knowledge-private data."""
+import reload
 import codebase
 import ast
 import concurrent.futures
@@ -14,13 +15,14 @@ import time
 import pytest
 
 from test_fact_revisions import world  # noqa: F401  (fixture)
-import add_fact_store
-import modes
-import new_fact
-import facts_batch_rules
+from knowledge import add_fact_store
+from knowledge import modes
+from knowledge import new_fact
+from knowledge import facts_batch_rules
 from appctx import app
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CODE = os.path.join(REPO, "src", "knowledge")
 GIT_ENV = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
 RULES = {"version": 1, "subject_tags": {"health": "private", "coffee": "normal", "plans": "normal"}, "keywords": ["alice"]}
 
@@ -28,8 +30,8 @@ RULES = {"version": 1, "subject_tags": {"health": "private", "coffee": "normal",
 @pytest.fixture
 def fb(world, monkeypatch):
     for _m in ("facts_batch", "facts_batch_service", "facts_batch_rules"):
-        sys.modules.pop(_m, None)
-    import facts_batch
+        reload.unload(_m)
+    from knowledge import facts_batch
     world.fb = facts_batch
     for k, v in GIT_ENV.items():
         monkeypatch.setenv(k, v)
@@ -371,7 +373,7 @@ def test_no_caller_discards_the_result_of_add_facts():
     offenders = []
     for path in [m.path for m in codebase.modules(tests=True)]:
         try:
-            tree = ast.parse(open(path, encoding="utf-8").read())
+            tree = codebase.parse(open(path, encoding="utf-8").read())
         except SyntaxError:
             continue
         for node in ast.walk(tree):
@@ -384,20 +386,20 @@ def test_no_caller_discards_the_result_of_add_facts():
 
 
 def test_the_scan_catches_a_discarded_call():
-    tree = ast.parse("app().facts_batch.add_facts(x)\ny = app().facts_batch.add_facts(x)\n")
+    tree = codebase.parse("app().facts_batch.add_facts(x)\ny = app().facts_batch.add_facts(x)\n")
     hits = [n for n in ast.walk(tree) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)]
     assert len(hits) == 1
 
 
 def test_cli_checks_every_outcome_not_just_did_not_raise():
-    src = open(os.path.join(REPO, "cli_facts_batch.py")).read()
+    src = open(os.path.join(CODE, "cli_facts_batch.py")).read()
     assert "result.commit_error" in src and "result.ok" in src
 
 
 # ------------------------------------------------------------------ CLI
 
 def run_cli(w, *args, stdin=None):
-    return subprocess.run([sys.executable, os.path.join(REPO, "knowledge.py"), "add-facts", *args],
+    return subprocess.run([sys.executable, "-m", "knowledge", "add-facts", *args],
                           env=w.env.env, cwd=w.env.root, capture_output=True, text=True, input=stdin)
 
 
@@ -462,9 +464,9 @@ def test_cli_commit_failure_exits_3_with_the_facts_written(fb):
 
 
 def test_cli_is_one_added_line_in_knowledge_py_and_registered_for_parity():
-    import cli_parity
+    from knowledge import cli_parity
     assert cli_parity.ACTIONS["add_facts"] == ("add-facts",)
-    src = open(os.path.join(REPO, "knowledge.py")).read()
+    src = open(os.path.join(CODE, "cli_main.py")).read()
     assert len([l for l in src.splitlines() if "cli_facts_batch" in l]) == 1
 
 

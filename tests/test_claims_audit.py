@@ -4,6 +4,7 @@ Part 1 pins what the claims schema and seed_claims.py did BEFORE this change (th
 old code). Part 2 covers the new behaviour. Superseded/retracted facts are written directly into a
 fixture db built from the real schema.sql, since nothing in the pipeline can set that status yet (#8).
 """
+from codebase import CODE_ROOT as CODE
 import importlib.util
 import os
 import sqlite3
@@ -17,7 +18,7 @@ from appctx import locs
 def new_db():
     con = sqlite3.connect(":memory:")
     con.execute("PRAGMA foreign_keys = ON")
-    con.executescript(open(os.path.join(REPO, "schema.sql")).read())
+    con.executescript(open(os.path.join(CODE, "schema.sql")).read())
     con.execute("INSERT INTO subjects (name) VALUES ('s')")
     return con
 
@@ -41,7 +42,7 @@ def add_claim(con, statement, fact_ids=(), **cols):
 
 
 def load_seed():
-    spec = importlib.util.spec_from_file_location("seed_claims", os.path.join(REPO, "client", "seed_claims.py"))
+    spec = importlib.util.spec_from_file_location("seed_claims", os.path.join(CODE, "client", "seed_claims.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod

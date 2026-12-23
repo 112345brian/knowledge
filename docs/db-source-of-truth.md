@@ -48,7 +48,7 @@ path. Ids become stable, so the revision log can point at `fact_id` as well as `
   state and history cannot diverge. `fact_revisions.jsonl` is retired as an input and appears only in the export.
 - Privacy: `visibility` stays a stored column and the "anything unmarked is private" default stays. The privacy rules
   (keywords, tags, private entities) move to tables; the **privacy floor** runs inside each write transaction for the
-  fact written and as a full sweep on `knowledge.py privacy check`. Private mode / normal mode / off (`modes`,
+  fact written and as a full sweep on `know privacy check`. Private mode / normal mode / off (`modes`,
   `modes_store`) are read-side filters over the same db and do not change. `knowledge-normal.db` stays a *derived*
   file, regenerated (with the leak test) after any write that can change what it contains (a visibility change, an
   approval, a retraction, a rule change); a failure removes it, as now.
@@ -57,7 +57,7 @@ path. Ids become stable, so the revision log can point at `fact_id` as well as `
 ### The files
 Depending on decision (a), the JSON files are either retired, a one-way export, or a mirror. The export is a
 deterministic dump of the curated tables (stable ordering, one file per table, no timestamps of the dump itself) into
-the private data repo, committed by `private_git` after each write or on demand (`knowledge.py export`).
+the private data repo, committed by `private_git` after each write or on demand (`know export`).
 
 ### The rebuild pipeline
 `ingest/` splits by group. Curated steps (`seed_general_facts`, `facts`, `seed_subject_hierarchy`, `link_entities`,
@@ -197,7 +197,7 @@ once the db is the source of truth, and any subset should be exportable. Decided
 
 1. **Characterize.** Tests pinning every current write path (callers of `facts_file_port`, `revisions_port`, ...) and a
    golden export of today's data. No behavior change.
-2a. **Log tables and triggers (built and tested, active from the switch: `live.sql`, `audit_rules`, `live_schema_store`)**: kept out of `schema.sql` so the rebuild and its schema fingerprint are untouched; meant to be applied to the live database only. `knowledge.py db switch` installs them on the database it makes; `db migrate` re-creates the triggers inside each migration; every write transaction (add, revise, curation, refresh) names its writer in `audit_context`. Until the switch has been run, the real database has no audit log and no append-only guard on `fact_revisions`, so no release note should claim it is audited. `db import` does not install the triggers. The access and operation logs have tables but nothing writes them yet (2b). The `sources` table is not audited yet (mostly derived). 2b. **Deterministic export and import round trip (done: `knowledge.py db export|verify|import`, `export_rules`/`export_service`/`import_service`).** One NDJSON file per table plus `manifest.json` (row counts and SHA-256), default directory `export/` in the private data dir; checked on a copy of the live db: export -> import -> export is byte-identical (2.1 MB for 609 facts). Committing the export with `private_git` after each write comes with the write adapter in increment 4. 2c. **Snapshots, `restore` and `restore-tables` (done: `knowledge.py db snapshot|snapshots|restore|restore-tables`).** Snapshots use SQLite's online backup API into `snapshots/` beside the database (verified, never overwritten, newest 10 kept, only `snapshot-*.db` names touched). `restore` copies a snapshot to a NEW file; replacing the live db is done by moving the old one away yourself. `restore-tables` replaces chosen tables inside an existing database from a snapshot file or an export folder in one immediate transaction, after a safety snapshot, with `--dry-run`; it rolls back if it would introduce a foreign-key problem the database did not already have, and refuses the history tables (`fact_revisions`, `audit_log`, `operation_log`). The snapshot directory is derived from `db_dir` for now; the config key that moves it into the synced folder arrives with the flip to a local live db (increment 4). The rest of this item:
+2a. **Log tables and triggers (built and tested, active from the switch: `live.sql`, `audit_rules`, `live_schema_store`)**: kept out of `schema.sql` so the rebuild and its schema fingerprint are untouched; meant to be applied to the live database only. `know db switch` installs them on the database it makes; `db migrate` re-creates the triggers inside each migration; every write transaction (add, revise, curation, refresh) names its writer in `audit_context`. Until the switch has been run, the real database has no audit log and no append-only guard on `fact_revisions`, so no release note should claim it is audited. `db import` does not install the triggers. The access and operation logs have tables but nothing writes them yet (2b). The `sources` table is not audited yet (mostly derived). 2b. **Deterministic export and import round trip (done: `know db export|verify|import`, `export_rules`/`export_service`/`import_service`).** One NDJSON file per table plus `manifest.json` (row counts and SHA-256), default directory `export/` in the private data dir; checked on a copy of the live db: export -> import -> export is byte-identical (2.1 MB for 609 facts). Committing the export with `private_git` after each write comes with the write adapter in increment 4. 2c. **Snapshots, `restore` and `restore-tables` (done: `know db snapshot|snapshots|restore|restore-tables`).** Snapshots use SQLite's online backup API into `snapshots/` beside the database (verified, never overwritten, newest 10 kept, only `snapshot-*.db` names touched). `restore` copies a snapshot to a NEW file; replacing the live db is done by moving the old one away yourself. `restore-tables` replaces chosen tables inside an existing database from a snapshot file or an export folder in one immediate transaction, after a safety snapshot, with `--dry-run`; it rolls back if it would introduce a foreign-key problem the database did not already have, and refuses the history tables (`fact_revisions`, `audit_log`, `operation_log`). The snapshot directory is derived from `db_dir` for now; the config key that moves it into the synced folder arrives with the flip to a local live db (increment 4). The rest of this item:
 2. **Schema + stable ids + append-only triggers + `audit_log`/`access_log`/`operation_log` tables and triggers**, plus the deterministic export and `restore` (round-trip tested
    against the live data: file -> db -> export equals file).
 2b. **Logging use cases**: `AccessLog` and operation-log ports and adapters, the diagnostic log, `knowledge.py log ...`, and the leak-test extension.
@@ -217,14 +217,14 @@ These amend increments 3-5 above; where they differ, this section wins.
   database makes the live-replacing build refuse, with a test. **Built:** `PRAGMA application_id`
   (`build_rules.LIVE_APPLICATION_ID`), read from the file header. `db switch` sets it (below).
 - **Schema migrations.** There is no mechanism today. Numbered steps tracked with `user_version`, a snapshot first, and a
-  test that migrates from the oldest supported version. **Built:** `knowledge.py db migrate`, steps in
+  test that migrates from the oldest supported version. **Built:** `know db migrate`, steps in
   `migration_rules.MIGRATIONS`, oldest supported version 4 (frozen in `tests/golden/schema_v4.sql`). A schema change
   without a step fails `tests/test_migrations.py`.
 
 **Increment 3 (importers)**
 - Not "upsert" everywhere: several imported tables (measurements, training sets, food and meal logs, concerts) have no
   natural key. Choose per table: upsert on a real key, or replace one input's rows in one transaction.
-  **Built:** `knowledge.py db refresh` builds the files into a scratch database with the ordinary importers, then merges
+  **Built:** `know db refresh` builds the files into a scratch database with the ordinary importers, then merges
   only the imported tables into the live one in one transaction after a snapshot (`refresh_rules` holds the policy per
   table; curated tables have none). Sources and vault files are updated and never removed, so a vanished one stays
   without being marked. A source whose rows ALL vanish from an input keeps its old rows, because an input that yields
@@ -252,7 +252,7 @@ These amend increments 3-5 above; where they differ, this section wins.
 - A test runs every importer twice, then with a row removed, and checks that no curated row or link changed.
 
 **Increment 4 (write switch)**
-- **Built, not run:** `knowledge.py db switch [--dry-run]` (`switch_service`, `switch_store`). Under the files writers'
+- **Built, not run:** `know db switch [--dry-run]` (`switch_service`, `switch_store`). Under the files writers'
   lock and the rebuild lock: the data directory must be committed; a FRESH database is built from the files (the
   existing one is never reused); it gets the live tables, triggers and the mark, is checked, and a normal database is
   built from it; the old database is copied to `snapshots/before-switch-*.db`; the new one replaces it; a copy goes to

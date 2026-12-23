@@ -1,7 +1,7 @@
 """The rebuild use case against in-memory fakes: no file, no database, no clock. Order, failure naming,
 publication and the supported optional client-source combinations; the disk-level recovery tests are in
 tests/test_build.py."""
-import client_bootstrap
+from knowledge import client_bootstrap
 import itertools
 import os
 import sys
@@ -10,14 +10,14 @@ import pytest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
-import build_rules  # noqa: E402
-import migration_rules
-import build_rules  # noqa: E402
-import build_service  # noqa: E402
-import building  # noqa: E402
-from build_port import NormalBuild, StepResult  # noqa: E402
-from build_rules import BuildError, NormalBuildError  # noqa: E402
-from locations import Locations  # noqa: E402
+from knowledge import build_rules  # noqa: E402
+from knowledge import migration_rules
+from knowledge import build_rules  # noqa: E402
+from knowledge import build_service  # noqa: E402
+from knowledge import building  # noqa: E402
+from knowledge.build_port import NormalBuild, StepResult  # noqa: E402
+from knowledge.build_rules import BuildError, NormalBuildError  # noqa: E402
+from knowledge.locations import Locations  # noqa: E402
 
 
 class FakeFiles:
@@ -390,7 +390,7 @@ def test_the_registry_orders_steps_like_the_pipeline_unless_given_a_fixed_list()
 
 def test_every_pipeline_step_is_still_run_the_legacy_way_until_a_lane_registers_it():
     """No subsystem has switched yet: the shipped registry has no handlers, so every step keeps its execution path."""
-    import local_buildfiles
+    from knowledge import local_buildfiles
     assert building.compose_registry(local_buildfiles).registered() == ()
 
 
@@ -414,7 +414,7 @@ def test_the_next_backup_number_is_past_the_highest_even_after_the_oldest_was_pr
 # ---- composition: the container owns the registry and the session factory, and wiring verifies the ports ----
 
 def test_the_container_owns_one_registry_and_one_session_factory_for_the_rebuild():
-    import container
+    from knowledge import container
     app = container.Container(Locations(knowledge_db_dir="/db", private_data_dir="/data"))
     assert app.build_steps is app.build_steps and app.build_sessions is app.build_sessions
     use_case = app.build_use_case(FakeOutputs([]))
@@ -422,8 +422,8 @@ def test_the_container_owns_one_registry_and_one_session_factory_for_the_rebuild
 
 
 def test_composition_rejects_an_adapter_that_does_not_have_the_shape_of_its_port():
-    import container
-    import wiring
+    from knowledge import container
+    from knowledge import wiring
 
     class NoOpen:
         pass

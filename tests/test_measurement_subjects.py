@@ -4,15 +4,16 @@ import os
 import sqlite3
 from types import SimpleNamespace
 
-import subject_repository_store
-from client import measurements_service
+from knowledge import subject_repository_store
+from knowledge.client import measurements_service
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CODE = os.path.join(REPO, "src", "knowledge")
 
 
 def test_an_alias_name_uses_the_subject_it_stands_for():
     con = sqlite3.connect(":memory:")
-    con.executescript(open(os.path.join(REPO, "schema.sql")).read())
+    con.executescript(open(os.path.join(CODE, "schema.sql")).read())
     subjects = subject_repository_store.SqliteSubjects(con)
     canonical = subjects.add("body-composition")
     con.execute("INSERT INTO subject_aliases (alias, subject_id) VALUES ('body-comp', ?)", (canonical,))

@@ -5,6 +5,7 @@ answerable question names an existing test, every unanswerable one names an issu
 
 The list is a draft until the user signs it off on issue #49.
 """
+import reload
 import os
 import re
 import sqlite3
@@ -14,7 +15,7 @@ import pytest
 from schema_helper import full_schema
 
 from conftest import REPO
-import fact_queries
+from knowledge import fact_queries
 from appctx import app
 
 DOC = os.path.join(REPO, "docs", "competency-questions.md")
@@ -23,12 +24,9 @@ sys.path.insert(0, os.path.join(REPO, "tests"))
 
 @pytest.fixture(autouse=True)
 def _restore_modules():
-    before = dict(sys.modules)
+    before = reload.snapshot()
     yield
-    for name in set(sys.modules) - set(before):
-        del sys.modules[name]
-    for name, mod in before.items():
-        sys.modules[name] = mod
+    reload.restore(before)
 
 
 def sha(b):
@@ -98,7 +96,7 @@ def world(tmp_path):
 # ------------------------------------------------------------------ provenance and trust
 
 def test_cq_01_facts_citing_a_source(world):
-    import knowledge
+    from knowledge import cli_main as knowledge
     rows = world.execute("SELECT f.id, fs.locator, fs.quote FROM fact_sources fs JOIN facts f ON f.id = fs.fact_id "
                          "JOIN sources s ON s.id = fs.source_id WHERE s.citekey = 'smith2020'").fetchall()
     assert [tuple(r) for r in rows] == [(1, "p. 12", "the 1.6 figure")]
@@ -106,19 +104,19 @@ def test_cq_01_facts_citing_a_source(world):
 
 
 def test_cq_02_trust_and_its_reason(world):
-    import knowledge
+    from knowledge import cli_main as knowledge
     f = fact_queries.get_fact(world, 1)
     assert (f["trust_level"], f["trust_rationale"]) == ("high", "meta-analysis of 49 trials")
 
 
 def test_cq_03_capture_provenance(world):
-    import knowledge
+    from knowledge import cli_main as knowledge
     f = fact_queries.get_fact(world, 2)
     assert (f["captured_via"], f["session_id"], f["captured_at"], f["source_quote"]) == ("mcp", "sess-1", "2026-10-01T10:00:00+00:00", "creatine is creatine")
 
 
 def test_cq_04_source_file_changed_since_extraction(world):
-    import fixity_store
+    from knowledge import fixity_store
     assert fixity_store.audit_sources(world) == []
     world.note.write_bytes(b"edited later")
     (row,) = fixity_store.audit_sources(world)
@@ -126,7 +124,7 @@ def test_cq_04_source_file_changed_since_extraction(world):
 
 
 def test_cq_05_facts_on_retracted_or_replaced_sources(world):
-    import source_status_store
+    from knowledge import source_status_store
     rows = {r["fact_id"]: r for r in source_status_store.audit_source_status(world)}
     assert rows[3]["reason"] == "retracted" and rows[3]["status_date"] == "2022-05"
     assert rows[7]["reason"] == "superseded" and [x["citekey"] for x in rows[7]["replacement"]] == ["text2e"]
@@ -134,7 +132,7 @@ def test_cq_05_facts_on_retracted_or_replaced_sources(world):
 
 
 def test_cq_06_source_identifiers_and_duplicates(world):
-    import knowledge
+    from knowledge import cli_main as knowledge
     info = fact_queries.source_ids(world, "smith2020")
     assert info["identifiers"] == [{"scheme": "doi", "value": "10.1210/jc.2007-1692"}, {"scheme": "pmid", "value": "19135656"}]
     assert fact_queries.source_ids(world, "text2e")["conflicts"] == [{"scheme": "isbn", "value": "9780306406157", "owner": "text1e"}]
@@ -162,15 +160,15 @@ def test_cq_09_facts_that_never_decay(world):
 
 
 def test_cq_10_facts_true_on_a_date(world):
-    import knowledge
+    from knowledge import cli_main as knowledge
     inside = {r["id"] for r in fact_queries.list_facts(world, valid_at="2020-06-01")}
     outside = {r["id"] for r in fact_queries.list_facts(world, valid_at="2023-01-01")}
     assert 1 in inside and 1 not in outside and 2 in outside                      # a fact with no interval is always in range
 
 
 def test_cq_11_belief_as_of_a_date(world):
-    import revisions_store
-    import revisions
+    from knowledge import revisions_store
+    from knowledge import revisions
     early = revisions_store.get_fact_as_of(world, 1, "2026-03-01")
     late = revisions_store.get_fact_as_of(world, 1, "2026-07-01")
     assert early["statement"].startswith("Protein at 1.4") and late["statement"].startswith("Protein at 1.6")
@@ -178,8 +176,8 @@ def test_cq_11_belief_as_of_a_date(world):
 
 
 def test_cq_12_history_of_a_fact(world):
-    import revisions_store
-    import revisions
+    from knowledge import revisions_store
+    from knowledge import revisions
     hist = revisions_store.get_history(world, 1)
     assert [h["revision"] for h in hist] == [1, 2] and hist[1]["change_reason"] == "new meta-analysis" and hist[1]["changed_via"] == "cli"
 
@@ -187,14 +185,14 @@ def test_cq_12_history_of_a_fact(world):
 # ------------------------------------------------------------------ premise audit
 
 def test_cq_13_claims_with_stale_premises(world):
-    import claims_store
+    from knowledge import claims_store
     world.execute("UPDATE facts SET status = 'superseded' WHERE id = 3")
     rows = claims_store.audit_claims(world, "2026-10-08")
     assert [(r["claim_id"], r["fact_id"], r["reason"], r["severity"]) for r in rows if r["role"] == "grounds"] == [(1, 3, "superseded", "weakens")]
 
 
 def test_cq_14_roles_in_a_claims_argument(world):
-    import claims_store
+    from knowledge import claims_store
     roles = {r[0]: r[1] for r in world.execute("SELECT fact_id, role FROM claim_facts WHERE claim_id = 1")}
     assert roles == {3: "grounds", 2: "backing", 6: "rebuttal"}
     world.execute("UPDATE facts SET status = 'superseded' WHERE id = 3")
@@ -205,15 +203,15 @@ def test_cq_14_roles_in_a_claims_argument(world):
 # ------------------------------------------------------------------ privacy
 
 def test_cq_15_why_a_fact_is_private(world):
-    import privacy
+    from knowledge import privacy
     rules = privacy.Rules(entities=(("Zed Name", ("zed name", "zeddy")),))
     res = privacy.resolve_visibility("nutrition", "Lunch with Zed Name on Friday.", "normal", rules)
     assert res.visibility == "private" and [r.kind for r in res.raised_by] == ["entity"] and "Zed Name" in res.explain()
 
 
 def test_cq_16_what_normal_mode_shows(world):
-    import modes
-    import modes_store
+    from knowledge import modes
+    from knowledge import modes_store
     normal = modes.Session(mode=modes.Mode.normal)
     private = modes.Session(mode=modes.Mode.private)
     shown = {r["id"] for r in modes_store.list_facts(normal, world, limit=100)}
@@ -224,7 +222,7 @@ def test_cq_16_what_normal_mode_shows(world):
 # ------------------------------------------------------------------ capture history
 
 def test_cq_17_pending_and_per_session_captures(world):
-    import knowledge
+    from knowledge import cli_main as knowledge
     assert [r["id"] for r in fact_queries.list_facts(world, status="pending")] == [4]
     assert [r[0] for r in world.execute("SELECT id FROM facts WHERE session_id = 'sess-1' ORDER BY id")] == [2, 4]
 
@@ -237,26 +235,26 @@ def test_cq_18_capture_routes(world):
 # ------------------------------------------------------------------ entities, subjects, applicability, kinds
 
 def test_cq_19_facts_about_an_entity(world):
-    import knowledge
+    from knowledge import cli_main as knowledge
     assert [r["id"] for r in fact_queries.list_facts(world, entity="Acme Labs")] == [1]
     assert [r["id"] for r in fact_queries.list_facts(world, entity="zeddy", status="active")] == [5]            # by alias
 
 
 def test_cq_20_subject_hierarchy_and_meaning(world):
-    import cli_subjects
+    from knowledge import cli_subjects
     rows = {r["name"]: r for r in cli_subjects._rows(app(), world)}
     assert (rows["protein"]["parent"], rows["protein"]["relation"], rows["protein"]["description"]) == ("nutrition", "part-of", "Dietary protein")
     assert rows["protein"]["aliases"] == ["prot"] and rows["family"]["deprecated"] is True and rows["nutrition"]["n_facts"] >= 1
 
 
 def test_cq_21_facts_for_a_population(world):
-    import knowledge
+    from knowledge import cli_main as knowledge
     assert [r["id"] for r in fact_queries.search_facts(world, "example population", status="retracted")] == [6]
     assert fact_queries.get_fact(world, 1)["applies_to"] == "adult men"
 
 
 def test_cq_22_facts_of_a_kind(world):
-    import knowledge
+    from knowledge import cli_main as knowledge
     assert [r["id"] for r in fact_queries.list_facts(world, kind="decision")] == [1]
     assert [r["id"] for r in fact_queries.list_facts(world, kind="plan", status="pending")] == [4]
 
@@ -264,7 +262,7 @@ def test_cq_22_facts_of_a_kind(world):
 # ------------------------------------------------------------------ build and data
 
 def test_cq_23_which_inputs_produced_this_db(world):
-    import build_info_store
+    from knowledge import build_info_store
     got = build_info_store.latest(world)
     assert got["build"]["schema_version"] == 2 and got["build"]["code_commit"] == "a" * 40
     assert [i["input_key"] for i in got["inputs"]] == ["input:concerts-csv"]

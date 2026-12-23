@@ -3,14 +3,14 @@
 Runtime name/signature conformance is tests/test_build_contracts.py; these assignments add mypy's structural
 type check of parameter and return types.
 """
-from entity_files_port import EntityRepository
-from build_port import FactRepository
-from privacy_rules_port import PrivacyRepository
-from fact_repository_port import RevisionRepository
-from sources_port import SourceRepository
-from subject_files_port import SubjectRepository
-from build_steps_port import UnitOfWork
-from build_steps_port import Diagnostics
+from knowledge.entity_files_port import EntityRepository
+from knowledge.build_port import FactRepository
+from knowledge.privacy_rules_port import PrivacyRepository
+from knowledge.fact_repository_port import RevisionRepository
+from knowledge.sources_port import SourceRepository
+from knowledge.subject_files_port import SubjectRepository
+from knowledge.build_steps_port import UnitOfWork
+from knowledge.build_steps_port import Diagnostics
 from fake_build_repositories import (CollectingDiagnostics, FakeEntities, FakeFacts, FakePrivacy, FakeRevisions,
                                      FakeSources, FakeState, FakeSubjects, FakeUnitOfWork)
 

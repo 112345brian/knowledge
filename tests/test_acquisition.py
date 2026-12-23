@@ -4,6 +4,8 @@ Data first; the macOS file attributes only fill gaps and are marked; every failu
 no-op. Most tests simulate the attributes through the injectable runner so they pass on any platform; a few
 write real attributes onto temp files with the `xattr` command and are skipped where it is missing.
 """
+import reload
+from codebase import CODE_ROOT as CODE
 import json
 import os
 import plistlib
@@ -15,11 +17,11 @@ import tempfile
 
 import pytest
 
-import acquisition_store as aq
+from knowledge import acquisition_store as aq
 from test_add_fact import REPO
 from test_fact_ingest import F, ingest  # noqa: F401  (fixture)
 from appctx import locs
-import local_buildfiles
+from knowledge import local_buildfiles
 
 DARWIN = aq.available()
 needs_xattr = pytest.mark.skipif(not DARWIN, reason="needs macOS and the xattr command")
@@ -27,12 +29,9 @@ needs_xattr = pytest.mark.skipif(not DARWIN, reason="needs macOS and the xattr c
 
 @pytest.fixture(autouse=True)
 def _restore_modules():
-    before = dict(sys.modules)
+    before = reload.snapshot()
     yield
-    for name in set(sys.modules) - set(before):
-        del sys.modules[name]
-    for name, mod in before.items():
-        sys.modules[name] = mod
+    reload.restore(before)
 
 
 def plist_hex(urls):
@@ -144,7 +143,7 @@ def test_it_only_ever_runs_read_only_xattr_argv_shapes(tmp_path):
     aq.read_attributes(str(tmp_path / "f"), run=fake_run({aq.WHERE_FROMS: plist_hex(["https://a.example"]), aq.QUARANTINE: QUARANTINE_5F3E1C2A}, calls), platform_ok=True)
     f = str(tmp_path / "f")
     assert calls == [["xattr", f], ["xattr", "-px", aq.WHERE_FROMS, f], ["xattr", "-p", aq.QUARANTINE, f]]
-    source = open(os.path.join(REPO, "acquisition_store.py")).read()
+    source = open(os.path.join(CODE, "acquisition_store.py")).read()
     assert not re.search(r'"-(w|wx|d|c|r|s)"', source)                            # no write / delete / clear flag anywhere
     assert source.count("subprocess.run") == 1 and "shell=True" not in source
 
@@ -231,9 +230,9 @@ def run02(ingest, tmp_path, monkeypatch, notes, attrs=None):
     d.mkdir(parents=True)
     for name, extra in notes.items():
         (d / f"{name}.md").write_text(note_text(extra))
-    import acquisition_store
+    from knowledge import acquisition_store
     monkeypatch.setattr(acquisition_store, "read_attributes", lambda path, run=None, platform_ok=None: dict(attrs.get(os.path.basename(path), {})) if attrs else {})
-    spec = __import__("importlib.util").util.spec_from_file_location("m02", os.path.join(REPO, "ingest", "literature_sources.py"))
+    spec = __import__("importlib.util").util.spec_from_file_location("m02", os.path.join(CODE, "ingest", "literature_sources.py"))
     mod = __import__("importlib.util").util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     con = ingest.db()
@@ -266,12 +265,12 @@ def test_02_a_bad_value_in_frontmatter_fails_the_build_naming_the_note(ingest, t
 
 
 def test_01_manual_sources_take_data_first(ingest, monkeypatch):
-    import acquisition_store
+    from knowledge import acquisition_store
     monkeypatch.setattr(acquisition_store, "read_attributes", lambda path, run=None, platform_ok=None: {"where_from": "https://attrs.example", "acquired_at": WHEN} if path else {})
     with open(os.path.join(ingest.env.data_dir, "manual_sources.json"), "w") as f:
         json.dump([{"citekey": "m1", "name": "M", "source_type": "primary", "origin_path": "/x/m1.pdf", "where_from": "https://data.example", "acquired_via": "export"},
                    {"citekey": "m2", "name": "M2", "source_type": "primary"}], f)
-    spec = __import__("importlib.util").util.spec_from_file_location("m01", os.path.join(REPO, "ingest", "seed_sources.py"))
+    spec = __import__("importlib.util").util.spec_from_file_location("m01", os.path.join(CODE, "ingest", "seed_sources.py"))
     mod = __import__("importlib.util").util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     con = ingest.db()
@@ -283,7 +282,7 @@ def test_01_manual_sources_take_data_first(ingest, monkeypatch):
 
 
 def test_vault_files_get_attributes_only_and_counts_are_unchanged(ingest, tmp_path, monkeypatch):
-    import acquisition_store
+    from knowledge import acquisition_store
     seen = []
     monkeypatch.setattr(acquisition_store, "read_attributes", lambda path, run=None, platform_ok=None: seen.append(path) or {"where_from": "https://example.org/v", "acquired_at": WHEN})
     note = tmp_path / "n.md"
@@ -298,7 +297,7 @@ def test_vault_files_get_attributes_only_and_counts_are_unchanged(ingest, tmp_pa
 
 def test_schema_check_on_acquired_via():
     con = sqlite3.connect(":memory:")
-    con.executescript(open(os.path.join(REPO, "schema.sql")).read())
+    con.executescript(open(os.path.join(CODE, "schema.sql")).read())
     con.execute("INSERT INTO sources (id, name, source_type) VALUES (1, 'A', 'primary')")
     con.execute("INSERT INTO vault_files (id, path) VALUES (1, 'p')")
     for via in (None, *aq.VIA_VALUES):
@@ -312,9 +311,9 @@ def test_schema_check_on_acquired_via():
 # ------------------------------------------------------------------ normal-only DB
 
 def test_the_normal_db_has_none_of_the_custodial_columns_and_the_leak_test_has_a_marker():
-    import leak_test
-    import normal_db
-    import privacy
+    from knowledge import leak_test
+    from knowledge import normal_db
+    from knowledge import privacy
     with tempfile.TemporaryDirectory() as d:
         full = leak_test.build_fixture(local_buildfiles, d)
         path, _ = normal_db.build_normal_atomic(local_buildfiles, full, d, privacy.Rules())

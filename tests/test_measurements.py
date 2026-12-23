@@ -3,6 +3,8 @@
 fake `vault_reader_port.VaultReader`, then the SQLite adapters (`vault_reader_store`, `measurements_store`)
 against throwaway databases. The step-level behavior on a fixture vault is tests/test_measurements_dates.py,
 tests/test_measurements_pins.py and the pipeline golden."""
+import codebase
+from codebase import CODE_ROOT as CODE
 import ast
 import dataclasses
 import inspect
@@ -11,11 +13,11 @@ import sqlite3
 
 import pytest
 
-import build_records as r  # noqa: E402
-from client.measurements_port import MeasurementRepository  # noqa: E402
-from client import measurements_records as mr  # noqa: E402
-from client import measurement_rules, measurements_service as svc, measurements_store, vault_reader_port, vault_reader_store  # noqa: E402
-from client.vault_reader_port import ColumnTable, FoodLog, JefitSet, MealLog, WorkoutSet  # noqa: E402
+from knowledge import build_records as r  # noqa: E402
+from knowledge.client.measurements_port import MeasurementRepository  # noqa: E402
+from knowledge.client import measurements_records as mr  # noqa: E402
+from knowledge.client import measurement_rules, measurements_service as svc, measurements_store, vault_reader_port, vault_reader_store  # noqa: E402
+from knowledge.client.vault_reader_port import ColumnTable, FoodLog, JefitSet, MealLog, WorkoutSet  # noqa: E402
 from fake_build_repositories import FakeSources, FakeSubjects, FakeUnitOfWork  # noqa: E402
 from fake_client_repositories import FakeClientState as FakeState, FakeFactLinks, FakeMeasurements  # noqa: E402
 from schema_helper import REPO, full_schema  # noqa: E402
@@ -308,7 +310,7 @@ def test_the_in_memory_fact_links_answer_the_link_step():
 # ---------------------------------------------------------------- guards
 
 def test_the_service_holds_no_module_state_and_imports_no_adapter():
-    tree = ast.parse(open(os.path.join(REPO, "client", "measurements_service.py"), encoding="utf-8").read())
+    tree = codebase.parse(open(os.path.join(CODE, "client", "measurements_service.py"), encoding="utf-8").read())
     imported = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)} | \
                {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
     assert not imported & {"sqlite3", "os", "client.measurements_store", "client.vault_reader_store"}, imported
@@ -320,7 +322,7 @@ def test_the_service_holds_no_module_state_and_imports_no_adapter():
 def test_every_driver_of_the_load_uses_the_summary_it_returns():
     """`load_measurements` returns what was written; a caller that drops it would print nothing and hide an empty load."""
     for name in ("measurements.py", "link_fact_measurements.py"):
-        tree = ast.parse(open(os.path.join(REPO, "client", name), encoding="utf-8").read())
+        tree = codebase.parse(open(os.path.join(CODE, "client", name), encoding="utf-8").read())
         for n in ast.walk(tree):
             if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call) and isinstance(n.value.func, ast.Attribute):
                 assert n.value.func.attr not in ("load_measurements", "link_fact_measurements"), f"{name}:{n.lineno} discards the result"
@@ -329,9 +331,9 @@ def test_every_driver_of_the_load_uses_the_summary_it_returns():
 def test_no_module_defines_a_second_measurement_repository():
     """One contract for the measurement tables, in the client's own port; the fact link is the service's `FactLinks`."""
     owners = []
-    for name in sorted(os.listdir(os.path.join(REPO, "client"))):
+    for name in sorted(os.listdir(os.path.join(CODE, "client"))):
         if name.endswith(".py"):
-            text = open(os.path.join(REPO, "client", name), encoding="utf-8").read()
+            text = open(os.path.join(CODE, "client", name), encoding="utf-8").read()
             assert "class FactMeasurementLinks" not in text and "class MeasurementRecordRepository" not in text, name
             if "class MeasurementRepository" in text:
                 owners.append(name)

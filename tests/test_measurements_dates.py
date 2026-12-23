@@ -1,5 +1,7 @@
 """measurements.py: the dates it stamps (issue #35). Runs on a tiny fixture vault db
 built here; nothing reads the real vault or knowledge-private data."""
+import reload
+from codebase import CODE_ROOT as CODE
 import importlib.util
 import json
 import os
@@ -11,7 +13,7 @@ from schema_helper import full_schema
 
 from test_add_fact import Env, REPO
 from appctx import locs
-import local_datafiles
+from knowledge import local_datafiles
 
 SNAPSHOT = "2026-09-11"
 
@@ -62,9 +64,9 @@ def m03(tmp_path, monkeypatch):
     e = Env(tmp_path)
     monkeypatch.setenv("KNOWLEDGE_CONFIG", e.config)
     for m in ("paths", "shared", "add_fact", "add_fact_store", "new_fact", "snapshot_date", "revisions", "revisions_store", "backfill_source_keys"):
-        sys.modules.pop(m, None)
+        reload.unload(m)
     monkeypatch.syspath_prepend(REPO)
-    spec = importlib.util.spec_from_file_location("ing_03", os.path.join(REPO, "client", "measurements.py"))
+    spec = importlib.util.spec_from_file_location("ing_03", os.path.join(CODE, "client", "measurements.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     vault = str(tmp_path / "bodybuilding.db")
@@ -164,7 +166,7 @@ def test_a_missing_or_bad_snapshot_file_fails_the_build_and_names_the_file(m03, 
 
 
 def test_the_snapshot_backfill_output_is_what_the_measurements_step_reads(m03, tmp_path):
-    from client import backfill_snapshot_date
+    from knowledge.client import backfill_snapshot_date
     backfill_snapshot_date.write_snapshot(local_datafiles, m03.env.data_dir, apply=True)
     con = m03.build()
     assert {r[0] for r in con.execute("SELECT date_added FROM measurements")} == {SNAPSHOT}

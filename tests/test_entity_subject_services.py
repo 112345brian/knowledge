@@ -12,12 +12,12 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import entities_service  # noqa: E402
-import entity_rules  # noqa: E402
-import subject_rules  # noqa: E402
-import subjects_service  # noqa: E402
-from locations import Locations  # noqa: E402
-from private_edit_store import EditResult  # noqa: E402
+from knowledge import entities_service  # noqa: E402
+from knowledge import entity_rules  # noqa: E402
+from knowledge import subject_rules  # noqa: E402
+from knowledge import subjects_service  # noqa: E402
+from knowledge.locations import Locations  # noqa: E402
+from knowledge.private_edit_store import EditResult  # noqa: E402
 
 LOC = Locations(knowledge_db_dir="/db", private_data_dir="/data", notes_vault="/vault", health_dir="/health")
 
@@ -100,8 +100,8 @@ def _subjects(content=None):
 # ------------------------------------------------------------------ entities
 
 def test_the_ports_expose_only_io():
-    import entity_files_port
-    import subject_files_port
+    from knowledge import entity_files_port
+    from knowledge import subject_files_port
     members = lambda cls: {n for n in vars(cls) if not n.startswith("_")}  # noqa: E731
     assert members(entity_files_port.EntityFiles) == {"save", "edit_file"}
     assert members(entity_files_port.EntityFileReader) == {"read_file"}

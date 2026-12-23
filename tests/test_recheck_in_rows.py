@@ -5,9 +5,9 @@ carries None (not a missing key), and the mode rules still hide private facts.
 """
 import json
 
-import fact_queries
-import modes
-import modes_store
+from knowledge import fact_queries
+from knowledge import modes
+from knowledge import modes_store
 from test_applies_to import _con
 
 

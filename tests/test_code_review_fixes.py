@@ -8,6 +8,7 @@
    citation text are stored, searchable and (some of them) copied into the remotely served tier.
 Synthetic names only.
 """
+import reload
 import json
 import os
 import sqlite3
@@ -17,9 +18,9 @@ import types
 import pytest
 
 from test_fact_revisions import world, T1, T2  # noqa: F401  (fixture import)
-import new_fact
+from knowledge import new_fact
 from appctx import app
-import local_buildfiles
+from knowledge import local_buildfiles
 
 NAME = "Quenbyx"  # synthetic; the keyword the rules list
 
@@ -49,13 +50,15 @@ def write_rules(world, tags=None, keywords=(NAME.lower(),)):
 @pytest.fixture
 def mods(world):
     names = ("privacy", "privacy_store", "review", "review_service", "review_store", "review_rules", "lifecycle", "lifecycle_service", "lifecycle_rules", "normal_db")
-    saved = {m: sys.modules.pop(m) for m in names if m in sys.modules}
-    import privacy, privacy_store, review, lifecycle, normal_db
+    saved = {m: reload.unload(m) for m in names if "knowledge." + m in sys.modules}
+    from knowledge import privacy, privacy_store, review, lifecycle, normal_db
     yield types.SimpleNamespace(privacy=privacy, privacy_store=privacy_store, review=review, lifecycle=lifecycle, normal_db=normal_db)
     # put the originals back: other tests in this worker hold them (e.g. PrivacyRulesError identity)
     for m in names:
-        sys.modules.pop(m, None)
-    sys.modules.update(saved)
+        reload.unload(m)
+    for m, module in saved.items():
+        sys.modules["knowledge." + m] = module
+        setattr(sys.modules["knowledge"], m, module)
 
 
 def full_db_file(world, tmp_path):
@@ -162,7 +165,7 @@ def test_rebuild_checks_citation_text_too(world):
     con.execute("INSERT INTO sources (id, name, source_type) VALUES (1, 'A paper', 'primary')")
     con.execute("INSERT INTO fact_sources (fact_id, source_id, locator, quote) VALUES (1, 1, 'p. 3', ?)",
                 (f"{NAME} wrote this",))
-    import privacy_store
+    from knowledge import privacy_store
     applied = privacy_store.apply_rules_to_db(con, privacy_store.load_rules(os.path.join(world.env.data_dir, "privacy_rules.json")))
     assert [fid for fid, _ in applied["raised"]] == [1]
     assert con.execute("SELECT visibility FROM facts").fetchone()[0] == "private"

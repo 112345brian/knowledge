@@ -1,9 +1,11 @@
 """Config-free onion rules for modules a client adds under client/."""
+import codebase
 import ast
 import re
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
+CODE = REPO / "src" / "knowledge"
 SYSTEM_INFRASTRUCTURE = {"sqlite3", "os", "pathlib", "subprocess", "shutil", "tempfile", "glob"}
 ROLE_RANK = {
     "model": 5, "domain service": 4, "pipeline rules": 4,
@@ -70,7 +72,7 @@ def ring_problems(sources, base_roles=None):
     for name, source in sources.items():
         role = roles[name]
         source_rank = ROLE_RANK[role]
-        tree = ast.parse(source)
+        tree = codebase.parse(source)
         for node in ast.walk(tree):
             imported = imported_modules(node)
             roots = {path.split(".", 1)[0] for path in imported}
@@ -92,7 +94,7 @@ def _sources(directory):
 
 
 def test_new_client_modules_are_checked_by_name_convention_only():
-    sources = _sources(REPO / "client")
+    sources = _sources(CODE / "client")
     assert ring_problems(sources) == []
 
 
@@ -100,7 +102,7 @@ def test_new_service_cannot_import_database_os_or_a_store_without_registration()
     for source in ("import sqlite3\n", "import os\n", "import foo_store\n", "from . import foo_store\n"):
         sources = {"foo_service": source, "foo_store": ""}
         assert ring_problems(sources), source
-    assert ring_problems({"foo_service": "import fact_reads_store\n"})
+    assert ring_problems({"foo_service": "from knowledge import fact_reads_store\n"})
 
 
 def test_unregistered_plain_client_module_needs_no_config():

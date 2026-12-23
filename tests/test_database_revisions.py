@@ -9,9 +9,9 @@ import sqlite3
 
 import pytest
 
-import database_facts
-import local_buildfiles
-import paths
+from knowledge import database_facts
+from knowledge import local_buildfiles
+from knowledge import paths
 from appctx import fixed_clock
 from test_fact_repository import database_repository
 from test_fact_revisions import world, entry, REPO, T1, T2  # noqa: F401  (world is a fixture)
@@ -80,7 +80,7 @@ def test_a_normal_database_that_cannot_be_rebuilt_is_removed(published, monkeypa
 
     def fail(*a, **k):
         raise OSError("disk full")
-    monkeypatch.setattr("normal_db_service.build_normal_atomic", fail)
+    monkeypatch.setattr("knowledge.normal_db_service.build_normal_atomic", fail)
     change = repo.begin().change
     result = change.append_revision("a", {"visibility": "private"}, "because", "cli", clock=fixed_clock(T2))
     published = change.publish("m")
@@ -96,7 +96,7 @@ def test_only_the_composition_root_constructs_the_bare_database_adapter():
     built = []
     for m in codebase.modules():
         path = pathlib.Path(m.path)
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        for node in ast.walk(codebase.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Call) and ast.unparse(node.func).endswith("fact_repository_store.SqliteFactRepository"):
                 built.append(path.name)
             if isinstance(node, ast.ImportFrom) and node.module == "fact_repository_store":
@@ -105,7 +105,7 @@ def test_only_the_composition_root_constructs_the_bare_database_adapter():
 
 
 def _count_builds(monkeypatch, error=None):
-    import normal_db_service
+    from knowledge import normal_db_service
     built, real = [], normal_db_service.build_normal_atomic
 
     def build(*args, **kwargs):
@@ -113,7 +113,7 @@ def _count_builds(monkeypatch, error=None):
         if error:
             raise OSError(error)
         return real(*args, **kwargs)
-    monkeypatch.setattr("normal_db_service.build_normal_atomic", build)
+    monkeypatch.setattr("knowledge.normal_db_service.build_normal_atomic", build)
     return built
 
 
@@ -148,7 +148,7 @@ def test_every_caller_that_adds_facts_also_publishes_them():
     missing = []
     for path in [m.path for m in codebase.modules() if m.folder == ""]:
         with open(path, encoding="utf-8") as f:
-            tree = ast.parse(f.read())
+            tree = codebase.parse(f.read())
         for fn in [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]:
             if fn.name in ("append_records", "_append_records"):   # the port's implementations, not callers
                 continue

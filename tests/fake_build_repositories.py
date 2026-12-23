@@ -19,9 +19,9 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterator, List, Mapping, Optional, Sequence, Tuple
 
-import build_records as r
-from subject_files_port import AliasRejected
-from build_port import RepositorySet as BuildSession
+from knowledge import build_records as r
+from knowledge.subject_files_port import AliasRejected
+from knowledge.build_port import RepositorySet as BuildSession
 
 
 @dataclass

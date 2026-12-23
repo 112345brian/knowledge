@@ -1,5 +1,7 @@
 """#38: file fixity (fingerprint), ingest of the fixity columns, add_fact's baseline, the backfill
 tool and the changed-since-extraction audit. Temp dirs and in-memory dbs only."""
+import reload
+from codebase import CODE_ROOT as CODE
 import hashlib
 import importlib.util
 import json
@@ -9,24 +11,21 @@ import sys
 
 import pytest
 
-import fixity_store
+from knowledge import fixity_store
 from test_add_fact import REPO
 from test_fact_ingest import F, ingest  # noqa: F401  (fixture)
-import new_fact
+from knowledge import new_fact
 from appctx import app, locs
-import local_datafiles
-import local_inputs
+from knowledge import local_datafiles
+from knowledge import local_inputs
 
 @pytest.fixture(autouse=True)
 def _restore_modules():
     """These tests import add_fact / backfill_* lazily; leave sys.modules as found so other tests'
     module-identity assumptions (isinstance on privacy classes) are not disturbed."""
-    before = dict(sys.modules)
+    before = reload.snapshot()
     yield
-    for name in set(sys.modules) - set(before):
-        del sys.modules[name]
-    for name, mod in before.items():
-        sys.modules[name] = mod
+    reload.restore(before)
 
 
 EMPTY_SHA = hashlib.sha256(b"").hexdigest()
@@ -47,7 +46,7 @@ def make_db():
     con = sqlite3.connect(":memory:")
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys = ON")
-    con.executescript(open(os.path.join(REPO, "schema.sql")).read())
+    con.executescript(open(os.path.join(CODE, "schema.sql")).read())
     con.execute("INSERT INTO subjects (id, name, domain) VALUES (1, 's', 'general')")
     return con
 
@@ -235,7 +234,7 @@ def test_11_links_an_origin_path(ingest, tmp_path):
 
 
 def test_02_fills_the_source_fixity_columns(ingest, tmp_path, monkeypatch):
-    spec = importlib.util.spec_from_file_location("ing_02", os.path.join(REPO, "ingest", "literature_sources.py"))
+    spec = importlib.util.spec_from_file_location("ing_02", os.path.join(CODE, "ingest", "literature_sources.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     d = tmp_path / "sources"
@@ -252,7 +251,7 @@ def test_02_fills_the_source_fixity_columns(ingest, tmp_path, monkeypatch):
 # ------------------------------------------------------------------ add_fact
 
 def test_add_fact_records_the_baseline_when_the_origin_file_is_readable(tmp_path):
-    import add_fact
+    from knowledge import add_fact
     p = write(tmp_path / "o.md", b"origin")
     entry = app().add_fact.build_entry(new_fact.NewFact(statement="s", subject="x", trust_level="low", no_decay=True,
                                                   recheck_rationale="r", origin_path=p))
@@ -260,7 +259,7 @@ def test_add_fact_records_the_baseline_when_the_origin_file_is_readable(tmp_path
 
 
 def test_add_fact_unreadable_or_absent_origin_records_no_hash(tmp_path):
-    import add_fact
+    from knowledge import add_fact
     kw = dict(statement="s", subject="x", trust_level="low", no_decay=True, recheck_rationale="r")
     entry = app().add_fact.build_entry(new_fact.NewFact(origin_path=str(tmp_path / "nope.md"), **kw))
     assert "extracted_from_sha256" not in entry and entry["origin_path"].endswith("nope.md")
@@ -273,7 +272,7 @@ def test_add_fact_unreadable_or_absent_origin_records_no_hash(tmp_path):
 # ------------------------------------------------------------------ backfill tool
 
 def test_backfill_dry_run_apply_idempotent_and_byte_preserving(tmp_path):
-    from ingest import backfill_extracted_hashes as bf
+    from knowledge.ingest import backfill_extracted_hashes as bf
     data = tmp_path / "data"
     note = write(tmp_path / "vault" / "n.md", b"note body")
     items = [{"subject": "a", "statement": "One.", "trust_level": "low", "origin_path": note},
@@ -302,7 +301,7 @@ def test_backfill_dry_run_apply_idempotent_and_byte_preserving(tmp_path):
 def test_backfill_default_resolver_is_the_facts_step_rule():
     """The tool used to look the resolver up on a step module and crashed when the rule moved: the default
     must be the rule the facts step applies."""
-    from ingest import backfill_extracted_hashes as bf, fact_ingest_rules
+    from knowledge.ingest import backfill_extracted_hashes as bf, fact_ingest_rules
     loc = locs().locations
     resolve = bf._resolver(local_inputs, loc.private_data_dir, loc.notes_vault)
     assert resolve(None) is None
@@ -378,12 +377,12 @@ def test_the_moved_file_search_does_not_reread_files_it_already_hashed(tmp_path,
 
 
 def test_a_vault_file_cited_by_many_facts_is_hashed_and_read_for_attributes_once(tmp_path, monkeypatch):
-    import acquisition_store
-    import source_ingest_service
-    from source_repository_store import SqliteSourceRepository
+    from knowledge import acquisition_store
+    from knowledge import source_ingest_service
+    from knowledge.source_repository_store import SqliteSourceRepository
     note = write(tmp_path / "n.md", b"note body")
     con = sqlite3.connect(":memory:")
-    con.executescript(open(os.path.join(REPO, "schema.sql")).read())
+    con.executescript(open(os.path.join(CODE, "schema.sql")).read())
     cur = con.cursor()
     fingerprints, attr_reads = [], []
     real_fp, real_resolve = fixity_store.fingerprint, acquisition_store.resolve
@@ -397,11 +396,11 @@ def test_a_vault_file_cited_by_many_facts_is_hashed_and_read_for_attributes_once
 
 
 def test_a_vault_file_row_created_without_a_fingerprint_is_still_filled_in(tmp_path):
-    import source_ingest_service
-    from source_repository_store import SqliteSourceRepository
+    from knowledge import source_ingest_service
+    from knowledge.source_repository_store import SqliteSourceRepository
     note = write(tmp_path / "n.md", b"body")
     con = sqlite3.connect(":memory:")
-    con.executescript(open(os.path.join(REPO, "schema.sql")).read())
+    con.executescript(open(os.path.join(CODE, "schema.sql")).read())
     cur = con.cursor()
     cur.execute("INSERT INTO vault_files (path) VALUES (?)", (note,))
     source_ingest_service.vault_file_id(SqliteSourceRepository(con), locs().inputs, note)

@@ -1,5 +1,6 @@
 """Issue #35: backfill_dates.py writes `date_added` into the legacy entries without changing any
 stored date. Temp dirs only; nothing here touches the real knowledge-private data."""
+import reload
 import json
 import os
 import re
@@ -10,9 +11,9 @@ import pytest
 
 from test_add_fact import Env, REPO
 from test_fact_ingest import ingest  # noqa: F401  (fixture)
-import new_fact
+from knowledge import new_fact
 from appctx import app, locs
-import local_datafiles
+from knowledge import local_datafiles
 
 SNAP = "measurements_snapshot.json"
 
@@ -23,13 +24,13 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setenv("KNOWLEDGE_CONFIG", e.config)
     for m in ("paths", "shared", "add_fact", "add_fact_store", "new_fact", "revisions", "revisions_store", "backfill_source_keys",
               "backfill_dates"):
-        sys.modules.pop(m, None)
+        reload.unload(m)
     monkeypatch.syspath_prepend(REPO)
     return e
 
 
 def run(world, data_dir, *flags):
-    return subprocess.run([sys.executable, "-m", "ingest.backfill_dates", "--data-dir", data_dir, *flags],
+    return subprocess.run([sys.executable, "-m", "knowledge.ingest.backfill_dates", "--data-dir", data_dir, *flags],
                           env=world.env, capture_output=True, text=True, cwd=REPO)
 
 
@@ -185,7 +186,7 @@ def test_missing_files_and_an_empty_dir_are_fine(world, tmp_path):
 
 
 def test_it_does_not_touch_the_source_key_machinery_unless_asked(world, tmp_path):
-    from ingest import backfill_dates
+    from knowledge.ingest import backfill_dates
     d = str(tmp_path / "copy")
     fixture_files(d)
     backfill_dates.backfill_dates(local_datafiles, d, apply=True)
@@ -193,7 +194,7 @@ def test_it_does_not_touch_the_source_key_machinery_unless_asked(world, tmp_path
 
 
 def test_source_keys_then_dates_equals_dates_then_source_keys(world, tmp_path):
-    from ingest import backfill_source_keys
+    from knowledge.ingest import backfill_source_keys
     a, b = str(tmp_path / "a"), str(tmp_path / "b")
     fixture_files(a)
     fixture_files(b)
@@ -210,12 +211,12 @@ def test_a_concurrent_add_fact_append_is_not_lost(world, tmp_path):
     d = str(tmp_path / "copy")
     legacy = [{"subject": "g", "statement": f"Legacy {i}.", "trust_level": "low", "freshness": "no-decay", "recheck_rationale": "no decay"} for i in range(3)]
     put(d, "general_facts.json", json.dumps(legacy, indent=2) + "\n")
-    script = ("import sys, container, new_fact; "
+    script = ("import sys; from knowledge import container, new_fact; "
               "r = container.Container().add_fact.append_fact(new_fact.NewFact(sys.argv[2], 'g', 'low', no_decay=True, recheck_rationale='r'), data_path=sys.argv[1] + '/general_facts.json'); "
               "sys.exit(0 if r.ok else 1)")
     procs = [subprocess.Popen([sys.executable, "-c", script, d, f"New {i}."], env=world.env, cwd=REPO,
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE) for i in range(4)]
-    procs.append(subprocess.Popen([sys.executable, "-m", "ingest.backfill_dates", "--data-dir", d, "--apply"],
+    procs.append(subprocess.Popen([sys.executable, "-m", "knowledge.ingest.backfill_dates", "--data-dir", d, "--apply"],
                                   env=world.env, cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.PIPE))
     assert all(p.wait() == 0 for p in procs)
     run(world, d, "--apply")

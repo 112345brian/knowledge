@@ -1,5 +1,6 @@
 """The `measurements` client source's one-time snapshot backfill: writes measurements_snapshot.json once, never
 regenerates it, and refuses to touch a malformed one. (The core date backfill no longer knows about it.)"""
+import reload
 import json
 import os
 import subprocess
@@ -18,13 +19,13 @@ def world(tmp_path, monkeypatch):
     e = Env(tmp_path)
     monkeypatch.setenv("KNOWLEDGE_CONFIG", e.config)
     for m in ("paths", "revisions", "revisions_store", "snapshot_date", "backfill_snapshot_date"):
-        sys.modules.pop(m, None)
+        reload.unload(m)
     monkeypatch.syspath_prepend(REPO)
     return e
 
 
 def run(world, data_dir, *flags):
-    return subprocess.run([sys.executable, "-m", "client.backfill_snapshot_date", "--data-dir", data_dir, *flags],
+    return subprocess.run([sys.executable, "-m", "knowledge.client.backfill_snapshot_date", "--data-dir", data_dir, *flags],
                           env=world.env, capture_output=True, text=True, cwd=REPO)
 
 

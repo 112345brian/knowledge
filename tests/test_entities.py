@@ -4,6 +4,8 @@ Covers the shared matcher (textmatch), the file rules, deterministic linking, th
 ('entity', raise-only), the build step and its invariant, the CLI with its git flow and the keyword
 migration, the --entity filters in both query layers, and the normal-only DB. Temp dirs only.
 """
+import reload
+from codebase import CODE_ROOT as CODE
 import contextlib
 import importlib.util
 import json
@@ -15,24 +17,21 @@ import unicodedata
 
 import pytest
 
-import entities_store
-import textmatch
+from knowledge import entities_store
+from knowledge import textmatch
 from test_add_fact import REPO
 from test_fact_ingest import F, ingest  # noqa: F401  (fixture)
-import new_fact
-import fact_queries
+from knowledge import new_fact
+from knowledge import fact_queries
 from appctx import app, locs
-import local_buildfiles
+from knowledge import local_buildfiles
 
 
 @pytest.fixture(autouse=True)
 def _restore_modules():
-    before = dict(sys.modules)
+    before = reload.snapshot()
     yield
-    for name in set(sys.modules) - set(before):
-        del sys.modules[name]
-    for name, mod in before.items():
-        sys.modules[name] = mod
+    reload.restore(before)
 
 
 def ent(id, name, type="person", aliases=(), private=False, **kw):
@@ -53,7 +52,7 @@ def new_db():
     con = sqlite3.connect(":memory:")
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys = ON")
-    con.executescript(open(os.path.join(REPO, "schema.sql")).read())
+    con.executescript(open(os.path.join(CODE, "schema.sql")).read())
     return con
 
 
@@ -85,7 +84,7 @@ def test_normalize_term_rejects_unmatchable_terms(bad):
 
 
 def test_keywords_and_entity_aliases_agree_on_a_corpus():
-    import privacy
+    from knowledge import privacy
     corpus = ["my brother", "brotherhood", "Brother's", "BROTHER!", "a_brother", "bro ther", "the Zoë story", "ZOE", "c++ code",
               "mary  jane", "maryjane", "x-mary jane-y", "", "brother" * 3]
     for term in ("brother", "zoë", "c++", "mary jane"):
@@ -211,8 +210,8 @@ def write_entities(data_dir, *es):
 
 
 def test_load_rules_reads_only_private_entities_and_fails_closed(tmp_path):
-    import privacy
-    import privacy_store
+    from knowledge import privacy
+    from knowledge import privacy_store
     d = str(tmp_path / "data")
     rules_file = os.path.join(d, "privacy_rules.json")
     assert privacy_store.load_rules(rules_file).entities == ()                          # nothing at all
@@ -231,8 +230,8 @@ def test_load_rules_reads_only_private_entities_and_fails_closed(tmp_path):
 
 
 def test_save_rules_never_writes_entities(tmp_path):
-    import privacy
-    import privacy_store
+    from knowledge import privacy
+    from knowledge import privacy_store
     d = str(tmp_path / "data")
     write_entities(d, ent("zed", "Zed Name", private=True))
     rf = os.path.join(d, "privacy_rules.json")
@@ -242,7 +241,7 @@ def test_save_rules_never_writes_entities(tmp_path):
 
 
 def test_resolver_entity_rule_is_raise_only_and_names_the_entity():
-    import privacy
+    from knowledge import privacy
     rules = privacy.Rules(entities=(("Zed Name", ("zed name", "zeddy")),))
     r = privacy.resolve_visibility("s", "Went hiking with Zeddy.", "normal", rules)
     assert r.visibility == "private" and [x.kind for x in r.raised_by] == ["entity"]
@@ -257,8 +256,8 @@ def test_resolver_entity_rule_is_raise_only_and_names_the_entity():
 
 
 def test_apply_rules_to_db_raises_facts_that_mention_a_private_entity():
-    import privacy
-    import privacy_store
+    from knowledge import privacy
+    from knowledge import privacy_store
     con = new_db()
     con.execute("INSERT INTO subjects (id, name) VALUES (1, 's')")
     for i, (stmt, notes) in enumerate([("Went with Zeddy.", None), ("Plain.", "note about Zed Name"), ("Plain too.", None)], start=1):
@@ -271,7 +270,7 @@ def test_apply_rules_to_db_raises_facts_that_mention_a_private_entity():
 
 
 def test_add_fact_stores_private_when_it_mentions_a_private_entity(tmp_path):
-    import add_fact
+    from knowledge import add_fact
     d = tmp_path / "data"
     write_entities(str(d), ent("zed", "Zed Name", aliases=["Zeddy"], private=True))
     fact = new_fact.NewFact(statement="Lunch with zeddy.", subject="x", trust_level="low", no_decay=True, recheck_rationale="r", visibility="normal")
@@ -282,7 +281,7 @@ def test_add_fact_stores_private_when_it_mentions_a_private_entity(tmp_path):
 # ------------------------------------------------------------------ build step 13
 
 def load13():
-    spec = importlib.util.spec_from_file_location("link13", os.path.join(REPO, "ingest", "link_entities.py"))
+    spec = importlib.util.spec_from_file_location("link13", os.path.join(CODE, "ingest", "link_entities.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -376,7 +375,7 @@ def _linked_db():
 
 
 def test_knowledge_entity_filter_by_name_alias_and_id():
-    import knowledge
+    from knowledge import cli_main as knowledge
     con = _linked_db()
     for ref in ("Acme Labs", "acme", "ACME", "  acme   labs ", "acme"):
         assert [r["id"] for r in fact_queries.list_facts(con, entity=ref)] == [1, 4], ref
@@ -391,8 +390,8 @@ def test_knowledge_entity_filter_by_name_alias_and_id():
 
 
 def test_modes_entity_filter_respects_mode():
-    import modes
-    import modes_store
+    from knowledge import modes
+    from knowledge import modes_store
     con = _linked_db()
     normal, private = modes.Session(mode=modes.Mode.normal), modes.Session(mode=modes.Mode.private)
     assert [r["id"] for r in modes_store.list_facts(normal, con, entity="acme")] == [1]               # fact 4 is private
@@ -565,8 +564,8 @@ def test_migrate_dry_run_writes_nothing_and_no_keywords_is_no_change(tmp_path):
 # ------------------------------------------------------------------ normal-only DB
 
 def build_normal(full, d, rules=None):
-    import normal_db
-    import privacy
+    from knowledge import normal_db
+    from knowledge import privacy
     path, _ = normal_db.build_normal_atomic(local_buildfiles, full, d, rules or privacy.Rules())
     con = sqlite3.connect(path)
     _OPEN.append(con)
@@ -588,7 +587,7 @@ def scratch_dir():
 
 
 def test_normal_db_excludes_private_entities_and_includes_public_ones():
-    import leak_test
+    from knowledge import leak_test
     with scratch_dir() as d:
         full = leak_test.build_fixture(local_buildfiles, d)
         con, path = build_normal(full, d)
@@ -604,7 +603,7 @@ def test_normal_db_excludes_private_entities_and_includes_public_ones():
 
 
 def test_leak_test_flags_an_injected_private_entity_marker():
-    import leak_test
+    from knowledge import leak_test
     with scratch_dir() as d:
         full = leak_test.build_fixture(local_buildfiles, d)
         con, path = build_normal(full, d)
@@ -615,8 +614,8 @@ def test_leak_test_flags_an_injected_private_entity_marker():
 
 
 def test_normal_db_drops_entity_text_that_trips_a_keyword_and_skips_a_named_entity():
-    import leak_test
-    import privacy
+    from knowledge import leak_test
+    from knowledge import privacy
     with scratch_dir() as d:
         full = leak_test.build_fixture(local_buildfiles, d)
         c = sqlite3.connect(full)
@@ -635,7 +634,7 @@ def test_normal_db_drops_entity_text_that_trips_a_keyword_and_skips_a_named_enti
 
 
 def test_normal_db_never_copies_a_private_entity_even_if_linked_to_an_included_fact():
-    import leak_test
+    from knowledge import leak_test
     with scratch_dir() as d:
         full = leak_test.build_fixture(local_buildfiles, d)
         c = sqlite3.connect(full)

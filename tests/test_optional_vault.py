@@ -4,7 +4,7 @@ A checkout with only a database directory and a private data directory must load
 vault is `notes_vault`; a step that needs a missing path says which
 setting to define instead of formatting `None` into a path."""
 import codebase
-import client_bootstrap
+from knowledge import client_bootstrap
 import os
 import re
 import sys
@@ -17,7 +17,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def _load(tmp_path, monkeypatch, **settings):
-    import paths
+    from knowledge import paths
     monkeypatch.setenv("KNOWLEDGE_CONFIG", write_config(str(tmp_path / "config.toml"), "/db", "/data", **settings))
     return paths.load()
 
@@ -32,7 +32,7 @@ def test_notes_vault_is_read_from_the_config(tmp_path, monkeypatch):
 
 
 def test_need_names_the_setting_to_define():
-    from locations import Locations
+    from knowledge.locations import Locations
     loc = Locations(knowledge_db_dir="/db", private_data_dir="/data")
     with pytest.raises(ValueError, match="notes_vault"):
         loc.need("notes_vault", "NOTES_VAULT", "the measurements source")
@@ -41,14 +41,14 @@ def test_need_names_the_setting_to_define():
 
 
 def test_origin_path_resolution_without_a_vault_finds_nothing_instead_of_crashing():
-    from ingest import fact_ingest_rules as r
+    from knowledge.ingest import fact_ingest_rules as r
     assert r.resolve_origin_path("Some Title, with a comma.md", None) is None
     assert r.resolve_origin_path("note.md", None) is None
     assert r.resolve_origin_path("note.md", "/v") == "/v/note.md"
 
 
 def test_a_placeholder_with_no_setting_names_the_setting_to_define():
-    from ingest import source_ingest_rules as r
+    from knowledge.ingest import source_ingest_rules as r
     with pytest.raises(ValueError, match="notes_vault"):
         r.format_origin_path("{VAULT}/a.md", None, "/h")
     with pytest.raises(ValueError, match="health_dir"):
@@ -58,8 +58,8 @@ def test_a_placeholder_with_no_setting_names_the_setting_to_define():
 
 
 def test_the_vault_db_input_is_listed_only_when_it_is_configured():
-    import build_info_store
-    from locations import Locations
+    from knowledge import build_info_store
+    from knowledge.locations import Locations
     without = build_info_store.input_paths(Locations(knowledge_db_dir="/db", private_data_dir="/data"), client_bootstrap.registry())
     assert not [k for k, _ in without if k.endswith("vault-db")]
     notes_only = build_info_store.input_paths(Locations(knowledge_db_dir="/db", private_data_dir="/data", notes_vault="/v"), client_bootstrap.registry())
@@ -71,11 +71,11 @@ def test_the_vault_db_input_is_listed_only_when_it_is_configured():
 
 
 def test_no_vault_means_no_citation_notes():
-    import local_inputs
-    import local_stores
-    from ingest import source_readers
-    from locations import Locations
-    from pipeline_context import StepContext
+    from knowledge import local_inputs
+    from knowledge import local_stores
+    from knowledge.ingest import source_readers
+    from knowledge.locations import Locations
+    from knowledge.pipeline_context import StepContext
     ctx = StepContext(Locations(knowledge_db_dir="/db", private_data_dir="/data"), local_inputs, local_stores)
     assert source_readers.VaultNotes(ctx.inputs, ctx.locations).records() == []
 
@@ -96,7 +96,7 @@ def test_the_vault_and_health_dir_keep_their_as_written_form_beside_the_expanded
 
 
 def test_a_hand_built_locations_stores_its_paths_as_given():
-    from locations import Locations
+    from knowledge.locations import Locations
     loc = Locations(knowledge_db_dir="/db", private_data_dir="/data", notes_vault="/v", health_dir="/h")
     assert (loc.notes_vault_stored, loc.health_dir_stored) == ("/v", "/h")
     assert Locations(knowledge_db_dir="/db", private_data_dir="/data").notes_vault_stored is None

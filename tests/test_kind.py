@@ -5,6 +5,8 @@ The vocabulary is CHECK-enforced; the choice among kinds is self-reported guidan
 `show --as-of`), the query layers (`--kind` filter, row shape in knowledge and modes), the normal-only DB,
 and the batch tool. Temp dirs and fixture dbs only.
 """
+import reload
+from codebase import CODE_ROOT as CODE
 import contextlib
 import json
 import os
@@ -13,16 +15,16 @@ import sys
 
 import pytest
 
-import add_fact
-import revisions
+from knowledge import add_fact
+from knowledge import revisions
 from test_add_fact import REPO
 from test_fact_ingest import F, ingest  # noqa: F401  (fixture)
-import fact_rules
-import facts_batch_rules
-import new_fact
-import fact_queries
+from knowledge import fact_rules
+from knowledge import facts_batch_rules
+from knowledge import new_fact
+from knowledge import fact_queries
 from appctx import app
-import local_buildfiles
+from knowledge import local_buildfiles
 
 VOCAB = ("observation", "measurement", "decision", "preference", "plan", "definition",
          "inference", "rule", "lesson", "unclassified")
@@ -30,12 +32,9 @@ VOCAB = ("observation", "measurement", "decision", "preference", "plan", "defini
 
 @pytest.fixture(autouse=True)
 def _restore_modules():
-    before = dict(sys.modules)
+    before = reload.snapshot()
     yield
-    for name in set(sys.modules) - set(before):
-        del sys.modules[name]
-    for name, mod in before.items():
-        sys.modules[name] = mod
+    reload.restore(before)
 
 
 def nf(**kw):
@@ -73,7 +72,7 @@ def test_cli_kind_flag_round_trips_and_rejects_unknown(tmp_path):
 
 def test_schema_check_rejects_an_unknown_kind_on_facts_and_revisions():
     con = sqlite3.connect(":memory:")
-    con.executescript(open(os.path.join(REPO, "schema.sql")).read())
+    con.executescript(open(os.path.join(CODE, "schema.sql")).read())
     con.execute("INSERT INTO subjects (id, name, domain) VALUES (1, 's', 'g')")
     ins = ("INSERT INTO facts (subject_id, statement, trust_level, freshness, kind) "
            "VALUES (1, 'a', 'low', 'unreviewed', ?)")
@@ -124,7 +123,7 @@ def test_a_revision_can_reclassify_and_history_shows_it(ingest):
 def _db(rows):
     con = sqlite3.connect(":memory:")
     con.row_factory = sqlite3.Row
-    con.executescript(open(os.path.join(REPO, "schema.sql")).read())
+    con.executescript(open(os.path.join(CODE, "schema.sql")).read())
     con.execute("INSERT INTO subjects (id, name, domain) VALUES (1, 's', 'g')")
     for i, (kind, vis) in enumerate(rows, start=1):
         con.execute("INSERT INTO facts (id, subject_id, statement, trust_level, freshness, kind, visibility, source_key) "
@@ -133,7 +132,7 @@ def _db(rows):
 
 
 def test_knowledge_filters_and_row_shape_carry_kind():
-    import knowledge
+    from knowledge import cli_main as knowledge
     con = _db([("decision", "normal"), ("plan", "normal"), ("decision", "private")])
     assert [r["id"] for r in fact_queries.list_facts(con, kind="decision")] == [1, 3]
     assert [r["id"] for r in fact_queries.search_facts(con, "banana", kind="plan")] == [2]
@@ -144,8 +143,8 @@ def test_knowledge_filters_and_row_shape_carry_kind():
 
 
 def test_modes_filter_and_row_shape_carry_kind_and_keep_the_gate():
-    import modes
-    import modes_store
+    from knowledge import modes
+    from knowledge import modes_store
     con = _db([("decision", "normal"), ("plan", "normal"), ("decision", "private")])
     normal, private = modes.Session(mode=modes.Mode.normal), modes.Session(mode=modes.Mode.private)
     assert [r["id"] for r in modes_store.list_facts(normal, con, kind="decision")] == [1]   # fact 3 is private: still hidden
@@ -178,8 +177,8 @@ def test_show_as_of_prints_the_kind_from_the_revision(tmp_path):
 
 
 def test_normal_db_includes_kind_on_facts_and_revisions():
-    import leak_test
-    import normal_db
+    from knowledge import leak_test
+    from knowledge import normal_db
     import tempfile
     with tempfile.TemporaryDirectory() as d, contextlib.ExitStack() as conns:
         full = leak_test.build_fixture(local_buildfiles, d)
@@ -198,10 +197,10 @@ def test_normal_db_includes_kind_on_facts_and_revisions():
 
 
 def privacy_rules():
-    import privacy
+    from knowledge import privacy
     return privacy.Rules()
 
 
 def test_batch_items_take_kind(tmp_path):
-    import facts_batch
+    from knowledge import facts_batch
     assert "kind" in facts_batch_rules.ITEM_KEYS

@@ -6,10 +6,10 @@ import sqlite3
 
 import pytest
 
-import migration_rules
-import fact_repository_store as store
-from fact_repository_port import Fetched, History
-import privacy_store
+from knowledge import migration_rules
+from knowledge import fact_repository_store as store
+from knowledge.fact_repository_port import Fetched, History
+from knowledge import privacy_store
 from appctx import fixed_clock
 from test_fact_revisions import world, entry, T1, T2  # noqa: F401  (world is a fixture)
 

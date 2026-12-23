@@ -20,7 +20,7 @@ compiles it, so whoever made the change writes the entry while they still rememb
 
 ## Cutting a release
 
-Documentation first: the README and `docs/` must describe the release before it is versioned (`knowledge.py docs check`
+Documentation first: the README and `docs/` must describe the release before it is versioned (`know docs check`
 and the tests in `tests/test_docs_links.py` and `tests/test_version.py` catch some of this, not all of it).
 
 ```bash

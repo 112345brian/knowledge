@@ -4,6 +4,8 @@ NULL means unknown and is distinct from an explicit "general"; blank/whitespace 
 it is a mutable revision field, part of the facts FTS, shown by show/search, privacy-scanned like the other
 free-text fields, and included in the normal-only DB and the modes row shapes.
 """
+import reload
+from codebase import CODE_ROOT as CODE
 import contextlib
 import json
 import os
@@ -15,25 +17,22 @@ import pytest
 
 from test_add_fact import REPO
 from test_fact_ingest import F, ingest  # noqa: F401  (fixture)
-import facts_batch_rules
-import new_fact
-import fact_queries
+from knowledge import facts_batch_rules
+from knowledge import new_fact
+from knowledge import fact_queries
 from appctx import app, system_clock
-import local_buildfiles
+from knowledge import local_buildfiles
 
 
 @pytest.fixture(autouse=True)
 def _restore_modules():
-    before = dict(sys.modules)
+    before = reload.snapshot()
     yield
-    for name in set(sys.modules) - set(before):
-        del sys.modules[name]
-    for name, mod in before.items():
-        sys.modules[name] = mod
+    reload.restore(before)
 
 
 def nf(**kw):
-    import add_fact
+    from knowledge import add_fact
     base = dict(statement="S.", subject="x", trust_level="low", no_decay=True, recheck_rationale="r")
     base.update(kw)
     return new_fact.NewFact(**base)
@@ -42,7 +41,7 @@ def nf(**kw):
 def _con():
     con = sqlite3.connect(":memory:")
     con.row_factory = sqlite3.Row
-    con.executescript(open(os.path.join(REPO, "schema.sql")).read())
+    con.executescript(open(os.path.join(CODE, "schema.sql")).read())
     con.execute("INSERT INTO subjects (id, name, domain) VALUES (1, 's', 'g')")
     return con
 
@@ -50,7 +49,7 @@ def _con():
 # ------------------------------------------------------------------ writers
 
 def test_add_fact_stores_stripped_text_and_omits_blank_and_none():
-    import add_fact
+    from knowledge import add_fact
     assert app().add_fact.build_entry(nf(applies_to="  adult men, 18-35  "))["applies_to"] == "adult men, 18-35"
     for blank in (None, "", "   ", "\n\t "):
         assert "applies_to" not in app().add_fact.build_entry(nf(applies_to=blank)), repr(blank)
@@ -60,7 +59,7 @@ def test_add_fact_stores_stripped_text_and_omits_blank_and_none():
 
 
 def test_explicit_general_is_kept_and_distinct_from_absent():
-    import add_fact
+    from knowledge import add_fact
     assert app().add_fact.build_entry(nf(applies_to="general"))["applies_to"] == "general"
     assert "applies_to" not in app().add_fact.build_entry(nf())
 
@@ -75,7 +74,7 @@ def test_cli_flag_round_trips(tmp_path):
 
 
 def test_batch_items_take_applies_to():
-    import facts_batch
+    from knowledge import facts_batch
     assert "applies_to" in facts_batch_rules.ITEM_KEYS
 
 
@@ -111,7 +110,7 @@ def test_ingest_fails_loudly_on_non_text(ingest):
 # ------------------------------------------------------------------ revisions
 
 def test_clean_applies_to():
-    import revisions
+    from knowledge import revisions
     assert revisions.clean_applies_to(None) is None
     assert revisions.clean_applies_to("  x ") == "x"
     assert revisions.clean_applies_to(" \n ") is None
@@ -120,7 +119,7 @@ def test_clean_applies_to():
 
 
 def test_revision_record_shape_for_applies_to():
-    import revisions
+    from knowledge import revisions
     snap = revisions.entry_snapshot({"statement": "x", "trust_level": "low", "freshness": "no-decay",
                                      "recheck_rationale": "r", "applies_to": " men "})
     assert snap["applies_to"] == "men"
@@ -146,9 +145,9 @@ def test_append_revision_normalizes_blank_to_null_and_round_trips_through_as_of(
 
 
 def test_append_revision_library_cleans_the_value(tmp_path, monkeypatch):
-    import revisions_store
+    from knowledge import revisions_store
     # the real append path: a log file in a throwaway data dir with one entry
-    import revisions
+    from knowledge import revisions
     d = tmp_path / "data"
     d.mkdir()
     (d / "general_facts.json").write_text(json.dumps([{
@@ -175,7 +174,7 @@ def _facts_db():
 
 
 def test_fts_indexes_applies_to_and_follows_updates():
-    import knowledge
+    from knowledge import cli_main as knowledge
     con = _facts_db()
     assert [r["id"] for r in fact_queries.search_facts(con, "example population")] == [1]
     assert [r["id"] for r in fact_queries.search_facts(con, "creatine")] == [1, 2] or {r["id"] for r in fact_queries.search_facts(con, "creatine")} == {1, 2}
@@ -187,9 +186,9 @@ def test_fts_indexes_applies_to_and_follows_updates():
 
 
 def test_rows_carry_applies_to_in_both_layers():
-    import knowledge
-    import modes
-    import modes_store
+    from knowledge import cli_main as knowledge
+    from knowledge import modes
+    from knowledge import modes_store
     con = _facts_db()
     rows = {r["id"]: r for r in fact_queries.list_facts(con)}
     assert rows[1]["applies_to"] == "example population" and rows[2]["applies_to"] is None
@@ -214,8 +213,8 @@ def test_cli_search_and_facts_show_applies_to(tmp_path):
 # ------------------------------------------------------------------ privacy + normal-only DB
 
 def test_a_rule_keyword_inside_applies_to_makes_the_fact_private():
-    import privacy
-    import privacy_store
+    from knowledge import privacy
+    from knowledge import privacy_store
     rules = privacy.Rules(keywords=("zorbak",))
     res = privacy.resolve_visibility("s", "Innocent statement.", "normal", rules, extra_text=(None, "applies to Zorbak relatives"))
     assert res.visibility == "private"
@@ -228,7 +227,7 @@ def test_a_rule_keyword_inside_applies_to_makes_the_fact_private():
 
 
 def test_add_fact_resolution_scans_applies_to(tmp_path):
-    import add_fact
+    from knowledge import add_fact
     data = tmp_path / "data"
     data.mkdir()
     (data / "privacy_rules.json").write_text(json.dumps({"keywords": ["zorbak"]}))
@@ -242,9 +241,9 @@ def test_add_fact_resolution_scans_applies_to(tmp_path):
 
 
 def test_normal_db_includes_applies_to_scans_it_and_indexes_it():
-    import leak_test
-    import normal_db
-    import privacy
+    from knowledge import leak_test
+    from knowledge import normal_db
+    from knowledge import privacy
     with tempfile.TemporaryDirectory() as d, contextlib.ExitStack() as conns:
         full = leak_test.build_fixture(local_buildfiles, d)
         c = sqlite3.connect(full)

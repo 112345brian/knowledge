@@ -1,8 +1,8 @@
 """Static check (``uv run mypy``) that the in-memory fakes satisfy the CLIENT sources' record-shaped ports
 structurally (the core's are in build_port_types)."""
-from client.claims_port import ClaimRepository
-from client.measurements_port import MeasurementRepository
-from client.music_port import MusicRepository
+from knowledge.client.claims_port import ClaimRepository
+from knowledge.client.measurements_port import MeasurementRepository
+from knowledge.client.music_port import MusicRepository
 from fake_client_repositories import (FakeClaims, FakeClientState, FakeMeasurements, FakeMusic)
 
 _s = FakeClientState()

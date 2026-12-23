@@ -4,6 +4,7 @@
 The audit's new outcomes (a rebuttal row with a distinct reason and severity "info") are the kind a caller can
 silently ignore, so a scan test fails when a module that calls audit_claims never looks at `severity`.
 """
+from codebase import CODE_ROOT as CODE
 import codebase
 import contextlib
 import importlib.util
@@ -16,11 +17,11 @@ from datetime import date
 
 import pytest
 
-import claims_audit as ca
-import claims_store
+from knowledge import claims_audit as ca
+from knowledge import claims_store
 from conftest import REPO
 from appctx import locs
-import local_buildfiles
+from knowledge import local_buildfiles
 
 TODAY = date(2026, 10, 4)
 
@@ -29,7 +30,7 @@ def new_db():
     con = sqlite3.connect(":memory:")
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys = ON")
-    con.executescript(open(os.path.join(REPO, "schema.sql")).read())
+    con.executescript(open(os.path.join(CODE, "schema.sql")).read())
     con.execute("INSERT INTO subjects (name) VALUES ('s')")
     return con
 
@@ -217,7 +218,7 @@ def test_cli_json_carries_the_role_on_default_rows(tmp_path):
 # ------------------------------------------------------------------ seed_claims
 
 def load_seed():
-    spec = importlib.util.spec_from_file_location("seed_claims", os.path.join(REPO, "client", "seed_claims.py"))
+    spec = importlib.util.spec_from_file_location("seed_claims", os.path.join(CODE, "client", "seed_claims.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -278,9 +279,9 @@ def test_seed_rejects_bad_input_loudly(claim, msg):
 # ------------------------------------------------------------------ normal-only DB
 
 def test_claims_stay_out_of_the_normal_db_entirely():
-    import leak_test
-    import normal_db
-    import privacy
+    from knowledge import leak_test
+    from knowledge import normal_db
+    from knowledge import privacy
     with tempfile.TemporaryDirectory() as d:
         full = leak_test.build_fixture(local_buildfiles, d)
         path, _ = normal_db.build_normal_atomic(local_buildfiles, full, d, privacy.Rules())

@@ -11,10 +11,10 @@ import pytest
 
 from test_add_fact import Env, REPO
 from test_backfill_dates import fixture_files, put, read
-import local_datafiles
+from knowledge import local_datafiles
 
-TOOLS = {"dates": "ingest.backfill_dates", "keys": "ingest.backfill_source_keys",
-         "snapshot": "client.backfill_snapshot_date"}
+TOOLS = {"dates": "knowledge.ingest.backfill_dates", "keys": "knowledge.ingest.backfill_source_keys",
+         "snapshot": "knowledge.client.backfill_snapshot_date"}
 
 
 @pytest.fixture
@@ -34,14 +34,14 @@ def script(world, module, data_dir, *flags):
 def direct(which, data_dir, apply):
     out, err = io.StringIO(), io.StringIO()
     if which == "dates":
-        from ingest import backfill_dates
+        from knowledge.ingest import backfill_dates
         code = backfill_dates.run(local_datafiles, data_dir, apply=apply, stdout=out, stderr=err)
     elif which == "keys":
-        from ingest import backfill_source_keys
+        from knowledge.ingest import backfill_source_keys
         code = backfill_source_keys.run(local_datafiles, data_dir, apply=apply, stdout=out, stderr=err)
     else:
-        import local_inputs
-        from client import backfill_snapshot_date
+        from knowledge import local_inputs
+        from knowledge.client import backfill_snapshot_date
         code = backfill_snapshot_date.run(local_datafiles, local_inputs, data_dir, apply=apply, stdout=out, stderr=err)
     return code, out.getvalue(), err.getvalue()
 
@@ -92,7 +92,7 @@ def test_snapshot_backfill_reports_a_malformed_file_with_exit_1(world, tmp_path)
 
 
 def test_extracted_hashes_run_directly_with_an_in_memory_world(tmp_path):
-    from ingest import backfill_extracted_hashes as bf
+    from knowledge.ingest import backfill_extracted_hashes as bf
     d = str(tmp_path)
     put(d, "pilot_facts.json", json.dumps([{"subject": "a", "statement": "S.", "trust_level": "low",
                                               "origin_path": "/vault/a.md"},
@@ -119,7 +119,7 @@ def test_extracted_hashes_run_directly_with_an_in_memory_world(tmp_path):
 
 
 def test_clean_concerts_runs_directly_and_is_idempotent(tmp_path):
-    from client import clean_concerts_csv, music_ingest_rules
+    from knowledge.client import clean_concerts_csv, music_ingest_rules
     path = str(tmp_path / "concerts.csv")
     cols = music_ingest_rules.CONCERT_COLUMNS
     row = {c: "" for c in cols}

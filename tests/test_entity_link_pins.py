@@ -7,9 +7,9 @@ import sqlite3
 
 import pytest
 
-import entity_link_service
-import entity_repository_store
-import entity_rules
+from knowledge import entity_link_service
+from knowledge import entity_repository_store
+from knowledge import entity_rules
 from appctx import locs
 from test_revision_privacy_link_pins import add_fact, entity, load_step, new_db, private_dir  # noqa: F401
 

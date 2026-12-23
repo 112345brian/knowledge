@@ -9,6 +9,16 @@ dependencies = [
     "typer>=0.12",
 ]
 
+[project.scripts]
+know = "knowledge.cli_main:run"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/knowledge"]
+
 [dependency-groups]
 dev = [
     "arborescent",
@@ -21,15 +31,12 @@ dev = [
     "towncrier>=26.9.0",
 ]
 
-[tool.uv]
-package = false
-
 [tool.uv.sources]
 arborescent = { git = "https://github.com/112345brian/arborescent", rev = "938114f484a7dba6e60c1b69c91eafbb07e49578" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = ["src"]
 # Run in parallel by default (about 40 s instead of about 4 min for the whole suite; many tests are
 # subprocess- or temp-git-repo-heavy). Nothing is skipped or marked slow: the architecture tests
 # run every time. Serial run if you need it: `uv run pytest -n 0`.
@@ -37,134 +44,135 @@ addopts = "-n auto"
 
 [tool.mypy]
 python_version = "3.11"
-mypy_path = "tests"
+mypy_path = "src:tests"
+explicit_package_bases = true
 files = [
-    "add_fact.py",
-    "add_fact_port.py",
-    "add_fact_service.py",
-    "audit_rules.py",
-    "build_files_port.py",
-    "build_port.py",
-    "build_records.py",
-    "build_service.py",
-    "build_steps_port.py",
-    "building.py",
-    "normal_outputs.py",
-    "cli_docs.py",
-    "cli_export.py",
-    "cli_snapshot.py",
-    "client/artist_identity_service.py",
-    "client/claims_port.py",
-    "client/measurements_port.py",
-    "client/measurements_records.py",
-    "client/measurements_service.py",
-    "client/music_export_port.py",
-    "client/music_port.py",
-    "client/music_records.py",
-    "client/music_service.py",
-    "client/music_store.py",
-    "client/vault_reader_port.py",
-    "client_bootstrap.py",
-    "clock_port.py",
-    "container.py",
-    "datafiles_port.py",
-    "db_export.py",
-    "db_snapshot.py", "db_switch.py", "db_switch_back.py", "db_side_by_side.py",
-    "refresh.py",
-    "database_facts.py",
-    "live_storage.py",
-    "database_curation.py",
-    "docs.py",
-    "autobuild.py",
-    "docs_files_port.py",
-    "autobuild_port.py",
-    "docs_rules.py",
-    "migration_rules.py",
-    "refresh_rules.py",
-    "autobuild_rules.py",
-    "docs_service.py",
-    "migration_service.py",
-    "refresh_service.py",
-    "database_revision_service.py",
-    "database_curation_service.py",
-    "autobuild_service.py",
-    "docs_store.py",
-    "autobuild_store.py",
-    "entities.py",
-    "entities_service.py",
-    "entity_files_port.py",
-    "entity_link_service.py",
-    "entity_migration_port.py",
-    "entity_queries_port.py",
-    "export_port.py",
-    "export_rules.py",
-    "export_service.py",
-    "export_store.py",
-    "fact_ingest.py",
-    "fact_ingest_port.py",
-    "fact_ingest_service.py",
-    "fact_reads_port.py",
-    "facts_batch.py",
-    "facts_batch_service.py",
-    "facts_file_port.py",
-    "identity_rules.py",
-    "identity_service.py",
-    "subject_identity_service.py",
-    "ids_port.py",
-    "import_service.py",
-    "inputs_port.py",
-    "lifecycle.py",
-    "lifecycle_service.py",
-    "live_schema_store.py",
-    "mcp.py",
-    "mcp_moded_store.py",
-    "mcp_port.py",
-    "mcp_rules.py",
-    "mcp_server.py",
-    "mcp_service.py",
-    "quote_check_rules.py",
-    "source_page_store.py",
-    "memory_files_port.py",
-    "migrate_memory.py",
-    "migrate_memory_service.py",
-    "normal_db_port.py",
-    "normal_db_service.py",
-    "privacy_floor_service.py",
-    "privacy_rules_port.py",
-    "private_git_port.py",
-    "queries.py",
-    "queries_service.py",
-    "restore_tables_service.py",
-    "review.py",
-    "review_reads_port.py",
-    "review_service.py",
-    "revision_apply_service.py",
-    "fact_repository_port.py",
-    "curation_port.py",
-    "rules_edit.py",
-    "rules_edit_service.py",
-    "script_runner_port.py",
-    "codepaths.py",
-    "scripts.py",
-    "scripts_service.py",
-    "snapshot_port.py", "switch_port.py", "switch_back_port.py", "side_by_side_port.py",
-    "refresh_port.py",
-    "snapshot_rules.py",
-    "snapshot_service.py", "switch_service.py", "switch_back_service.py", "side_by_side_service.py",
-    "snapshot_store.py", "switch_store.py", "switch_back_store.py", "side_by_side_store.py", "compare_store.py",
-    "refresh_store.py",
-    "source_ingest_service.py",
-    "sources_port.py",
-    "sql_runner_port.py",
-    "step_stores_port.py",
-    "subject_files_port.py",
-    "subject_hierarchy_service.py",
-    "subjects.py",
-    "subjects_service.py",
+    "src/knowledge/add_fact.py",
+    "src/knowledge/add_fact_port.py",
+    "src/knowledge/add_fact_service.py",
+    "src/knowledge/audit_rules.py",
+    "src/knowledge/build_files_port.py",
+    "src/knowledge/build_port.py",
+    "src/knowledge/build_records.py",
+    "src/knowledge/build_service.py",
+    "src/knowledge/build_steps_port.py",
+    "src/knowledge/building.py",
+    "src/knowledge/normal_outputs.py",
+    "src/knowledge/cli_docs.py",
+    "src/knowledge/cli_export.py",
+    "src/knowledge/cli_snapshot.py",
+    "src/knowledge/client/artist_identity_service.py",
+    "src/knowledge/client/claims_port.py",
+    "src/knowledge/client/measurements_port.py",
+    "src/knowledge/client/measurements_records.py",
+    "src/knowledge/client/measurements_service.py",
+    "src/knowledge/client/music_export_port.py",
+    "src/knowledge/client/music_port.py",
+    "src/knowledge/client/music_records.py",
+    "src/knowledge/client/music_service.py",
+    "src/knowledge/client/music_store.py",
+    "src/knowledge/client/vault_reader_port.py",
+    "src/knowledge/client_bootstrap.py",
+    "src/knowledge/clock_port.py",
+    "src/knowledge/container.py",
+    "src/knowledge/datafiles_port.py",
+    "src/knowledge/db_export.py",
+    "src/knowledge/db_snapshot.py", "src/knowledge/db_switch.py", "src/knowledge/db_switch_back.py", "src/knowledge/db_side_by_side.py",
+    "src/knowledge/refresh.py",
+    "src/knowledge/database_facts.py",
+    "src/knowledge/live_storage.py",
+    "src/knowledge/database_curation.py",
+    "src/knowledge/docs.py",
+    "src/knowledge/autobuild.py",
+    "src/knowledge/docs_files_port.py",
+    "src/knowledge/autobuild_port.py",
+    "src/knowledge/docs_rules.py",
+    "src/knowledge/migration_rules.py",
+    "src/knowledge/refresh_rules.py",
+    "src/knowledge/autobuild_rules.py",
+    "src/knowledge/docs_service.py",
+    "src/knowledge/migration_service.py",
+    "src/knowledge/refresh_service.py",
+    "src/knowledge/database_revision_service.py",
+    "src/knowledge/database_curation_service.py",
+    "src/knowledge/autobuild_service.py",
+    "src/knowledge/docs_store.py",
+    "src/knowledge/autobuild_store.py",
+    "src/knowledge/entities.py",
+    "src/knowledge/entities_service.py",
+    "src/knowledge/entity_files_port.py",
+    "src/knowledge/entity_link_service.py",
+    "src/knowledge/entity_migration_port.py",
+    "src/knowledge/entity_queries_port.py",
+    "src/knowledge/export_port.py",
+    "src/knowledge/export_rules.py",
+    "src/knowledge/export_service.py",
+    "src/knowledge/export_store.py",
+    "src/knowledge/fact_ingest.py",
+    "src/knowledge/fact_ingest_port.py",
+    "src/knowledge/fact_ingest_service.py",
+    "src/knowledge/fact_reads_port.py",
+    "src/knowledge/facts_batch.py",
+    "src/knowledge/facts_batch_service.py",
+    "src/knowledge/facts_file_port.py",
+    "src/knowledge/identity_rules.py",
+    "src/knowledge/identity_service.py",
+    "src/knowledge/subject_identity_service.py",
+    "src/knowledge/ids_port.py",
+    "src/knowledge/import_service.py",
+    "src/knowledge/inputs_port.py",
+    "src/knowledge/lifecycle.py",
+    "src/knowledge/lifecycle_service.py",
+    "src/knowledge/live_schema_store.py",
+    "src/knowledge/mcp.py",
+    "src/knowledge/mcp_moded_store.py",
+    "src/knowledge/mcp_port.py",
+    "src/knowledge/mcp_rules.py",
+    "src/knowledge/mcp_server.py",
+    "src/knowledge/mcp_service.py",
+    "src/knowledge/quote_check_rules.py",
+    "src/knowledge/source_page_store.py",
+    "src/knowledge/memory_files_port.py",
+    "src/knowledge/migrate_memory.py",
+    "src/knowledge/migrate_memory_service.py",
+    "src/knowledge/normal_db_port.py",
+    "src/knowledge/normal_db_service.py",
+    "src/knowledge/privacy_floor_service.py",
+    "src/knowledge/privacy_rules_port.py",
+    "src/knowledge/private_git_port.py",
+    "src/knowledge/queries.py",
+    "src/knowledge/queries_service.py",
+    "src/knowledge/restore_tables_service.py",
+    "src/knowledge/review.py",
+    "src/knowledge/review_reads_port.py",
+    "src/knowledge/review_service.py",
+    "src/knowledge/revision_apply_service.py",
+    "src/knowledge/fact_repository_port.py",
+    "src/knowledge/curation_port.py",
+    "src/knowledge/rules_edit.py",
+    "src/knowledge/rules_edit_service.py",
+    "src/knowledge/script_runner_port.py",
+    "src/knowledge/codepaths.py",
+    "src/knowledge/scripts.py",
+    "src/knowledge/scripts_service.py",
+    "src/knowledge/snapshot_port.py", "src/knowledge/switch_port.py", "src/knowledge/switch_back_port.py", "src/knowledge/side_by_side_port.py",
+    "src/knowledge/refresh_port.py",
+    "src/knowledge/snapshot_rules.py",
+    "src/knowledge/snapshot_service.py", "src/knowledge/switch_service.py", "src/knowledge/switch_back_service.py", "src/knowledge/side_by_side_service.py",
+    "src/knowledge/snapshot_store.py", "src/knowledge/switch_store.py", "src/knowledge/switch_back_store.py", "src/knowledge/side_by_side_store.py", "src/knowledge/compare_store.py",
+    "src/knowledge/refresh_store.py",
+    "src/knowledge/source_ingest_service.py",
+    "src/knowledge/sources_port.py",
+    "src/knowledge/sql_runner_port.py",
+    "src/knowledge/step_stores_port.py",
+    "src/knowledge/subject_files_port.py",
+    "src/knowledge/subject_hierarchy_service.py",
+    "src/knowledge/subjects.py",
+    "src/knowledge/subjects_service.py",
     "tests/build_port_types.py",
     "tests/client_port_types.py",
     "tests/port_types.py",
-    "wiring.py",
+    "src/knowledge/wiring.py",
 ]
 check_untyped_defs = true
 warn_unused_ignores = true
@@ -439,7 +447,7 @@ forbidden_modules = [
     "kn.cli_export",
     "kn.cli_snapshot",
     "kn.cli_parity",
-    "kn.knowledge",
+    "kn.cli_main",
     # serving
     "kn.inbox",
     "kn.mcp_server",
@@ -711,7 +719,7 @@ source_modules = [
     "kn.cli_lifecycle",
     "kn.cli_migrate",
     "kn.cli_parity",
-    "kn.knowledge",
+    "kn.cli_main",
     "kn.cli_entities",
     "kn.cli_add_fact",
     "kn.cli_common",
@@ -796,7 +804,7 @@ forbidden_modules = [
     "kn.claims_store",
     "kn.facts_batch",
     "kn.fact_ingest",
-    "kn.knowledge",
+    "kn.cli_main",
     "kn.leak_test",
     "kn.leak_scan_store",
     "kn.migrate_memory",
@@ -969,7 +977,7 @@ forbidden_modules = [
     "kn.ids",
     "kn.ids_port",
     "kn.inbox",
-    "kn.knowledge",
+    "kn.cli_main",
     "kn.leak_rules",
     "kn.audit_rules",
     "kn.export_rules",
@@ -1415,7 +1423,7 @@ source_modules = [
     "kn.cli_lifecycle",
     "kn.cli_migrate",
     "kn.inbox",
-    "kn.knowledge",
+    "kn.cli_main",
     "kn.cli_entities",
     "kn.cli_add_fact",
     "kn.cli_common",
@@ -1489,9 +1497,9 @@ forbidden_modules = ["kn"]
 [tool.arborescent]
 python = "3.11"
 preset = "standard"
-sources = ["."]
-source_roots = ["."]
-exclude = ["tests", ".venv", "client", "docs", "scripts", "src"]
+sources = ["src"]
+source_roots = ["src"]
+exclude = ["tests", ".venv", "client", "docs", "scripts", "knowledge_mcp", "mcp_server.py"]
 classify_from = "tach.toml"
 
 rings = ["model", "domain_services", "application", "infrastructure", "composition", "pipeline", "cli", "serving"]
@@ -1499,7 +1507,7 @@ disabled_tools = ["import-linter", "tach", "ruff", "ty"]
 require_arbor_annotations = true
 
 [tool.arborescent.classify]
-"ingest" = "pipeline"          # the package __init__: tach lists only ingest.<module> (arborescent#107)
+"knowledge.ingest" = "pipeline"          # the package __init__: tach lists only ingest.<module> (arborescent#107)
 
 [tool.arborescent.ring.model]
 
@@ -1554,7 +1562,7 @@ search = "\nversion = \"{current_version}\""
 replace = "\nversion = \"{new_version}\""
 
 [[tool.bumpversion.files]]
-filename = "mcp_rules.py"
+filename = "src/knowledge/mcp_rules.py"
 search = "\nSERVER_VERSION = \"{current_version}\""
 replace = "\nSERVER_VERSION = \"{new_version}\""
 

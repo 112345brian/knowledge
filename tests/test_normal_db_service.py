@@ -8,10 +8,10 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import leak_rules  # noqa: E402
-import normal_db_service as svc  # noqa: E402
-import privacy  # noqa: E402
-from normal_rules import FullDbRows, Integrity, NormalDbError, TABLES  # noqa: E402
+from knowledge import leak_rules  # noqa: E402
+from knowledge import normal_db_service as svc  # noqa: E402
+from knowledge import privacy  # noqa: E402
+from knowledge.normal_rules import FullDbRows, Integrity, NormalDbError, TABLES  # noqa: E402
 
 DIR = "/out"
 FINAL = posixpath.join(DIR, "knowledge-normal.db")      # the fakes are POSIX on every host

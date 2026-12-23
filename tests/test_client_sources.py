@@ -1,19 +1,20 @@
 """Optional client sources: the pipeline plan, the schema fragments and the core schema standing alone.
 `concerts`, `ratings`, `scrobbles`, `measurements` and `claims` are data a given client may not have; the core knows
 nothing about them."""
-import client_bootstrap
+from codebase import CODE_ROOT as CODE
+from knowledge import client_bootstrap
 import os
 import sqlite3
 
 import pytest
 
-import build_rules
+from knowledge import build_rules
 from schema_helper import REPO, full_schema
 
 
 def core_con():
     con = sqlite3.connect(":memory:")
-    con.executescript(open(os.path.join(REPO, "schema.sql")).read())
+    con.executescript(open(os.path.join(CODE, "schema.sql")).read())
     return con
 
 
@@ -24,7 +25,7 @@ def tables(con):
 def test_the_known_sources_and_their_fragments_are_pinned():
     assert client_bootstrap.registry().names == ("concerts", "ratings", "scrobbles", "measurements", "claims")
     for path in client_bootstrap.registry().schema_fragments():
-        assert os.path.isfile(os.path.join(REPO, path)), path
+        assert os.path.isfile(os.path.join(CODE, path)), path
     needing = {i.setting for n in client_bootstrap.registry().names for i in client_bootstrap.registry().source(n).inputs if i.required}
     assert needing == {"CONCERTS_CSV", "RYM_EXPORT_CSV", "SCROBBLES_JSON", "VAULT_DB"}
 
@@ -52,7 +53,7 @@ def test_every_pipeline_step_exists_and_is_listed_once():
     paths = client_bootstrap.registry().all_steps()
     assert len(paths) == len(set(paths))
     for p in paths:
-        assert os.path.isfile(os.path.join(REPO, p)), p
+        assert os.path.isfile(os.path.join(CODE, p)), p
 
 
 def test_unknown_and_repeated_sources_are_refused_naming_them():
@@ -82,12 +83,12 @@ def test_the_core_schema_stands_alone_without_any_client_table():
 def test_each_fragment_applies_on_the_core_alone_and_together_they_are_the_old_schema():
     for path in client_bootstrap.registry().schema_fragments():
         con = core_con()
-        con.executescript(open(os.path.join(REPO, path)).read())
+        con.executescript(open(os.path.join(CODE, path)).read())
         assert tables(con) > tables(core_con()), path
     added = set()
     for path in client_bootstrap.registry().schema_fragments():
         con = core_con()
-        con.executescript(open(os.path.join(REPO, path)).read())
+        con.executescript(open(os.path.join(CODE, path)).read())
         added |= tables(con) - tables(core_con())
     everything = sqlite3.connect(":memory:")
     everything.executescript(full_schema())
@@ -179,6 +180,6 @@ def test_an_enabled_source_without_its_input_path_is_named():
 
 
 def test_the_build_names_the_sources_it_includes():
-    import build
+    from knowledge import build
     assert "none (core only" in client_bootstrap.registry().note(())
     assert client_bootstrap.registry().note(("concerts", "claims")) == "[build] client sources: concerts, claims"

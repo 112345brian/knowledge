@@ -38,7 +38,7 @@ Set `mcp_mode = "private"` if you want the assistant to see your private facts. 
 ## What the server decides, not Claude
 
 - A fact added here is always `captured_via: mcp`, and `private` unless asked otherwise (a privacy rule may still raise it).
-- It is `pending` until a person approves it (`knowledge.py approve` or the inbox), with one exception, below.
+- It is `pending` until a person approves it (`know approve` or the inbox), with one exception, below.
 - **Automatic approval.** The server opens `source_url` itself and looks for `source_quote` word for word (only line breaks and spacing may differ). If it is there, and the fact is stored `normal`, is not personal, is not an original claim and does not claim trust `verified`, it is stored `active`. Its notes then say `Auto-approved: quote found word for word at <link>`. In every other case it stays pending and the reply says why.
 - The check proves the words are in the source, not that the statement reads them correctly, and it does not look for facts that conflict.
 - Only `https` pages on public addresses are read. PubMed and PMC links go through NCBI's interface for programs (the abstract, or the full text when PMC allows it). PDFs and sites that refuse programs cannot be checked.
@@ -46,7 +46,7 @@ Set `mcp_mode = "private"` if you want the assistant to see your private facts. 
 - Freshness is required: `recheck_by`, or `no_decay` with a `recheck_rationale`.
 - Arguments the schema does not list are refused, not ignored. A dirty private repo refuses the write; a fact written but not committed comes back as an error naming the file.
 - A fact with the same subject and statement as a recorded one (ignoring case and spacing) is refused, with the recorded fact's key, even when search cannot show that fact because it is pending or private. A reworded claim is not caught.
-- Search reads the last built database. With the background rebuild installed (`knowledge.py autobuild --install`), a new fact shows up about two minutes after the last change; otherwise after `knowledge.py build`.
+- Search reads the last built database. With the background rebuild installed (`know autobuild --install`), a new fact shows up about two minutes after the last change; otherwise after `know build`.
 
 ## Layers
 

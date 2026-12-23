@@ -1,5 +1,6 @@
 """Issue #8: lifecycle.supersede / retract and the `supersede` / `retract` commands.
 Temp dirs and temp git repos only; nothing here touches real knowledge-private data or the live db."""
+import reload
 import codebase
 import ast
 import concurrent.futures
@@ -10,21 +11,22 @@ import sys
 
 import pytest
 
-import claims_store
+from knowledge import claims_store
 from test_fact_revisions import world, entry, T1, T2, T3  # noqa: F401  (world is a fixture)
 from test_review import rw, make_repo, git, file_hashes, GIT_ENV  # noqa: F401  (rw is a fixture)
 from appctx import app, fixed_clock, system_clock
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-KNOWLEDGE = os.path.join(REPO, "knowledge.py")
+CODE = os.path.join(REPO, "src", "knowledge")
+KNOWLEDGE = os.path.join(REPO, "src", "knowledge", "cli_main.py")
 
 
 @pytest.fixture
 def lw(rw):
     """The review world plus lifecycle (imported after it so every module shares one `revisions`)."""
     for _m in ("lifecycle", "lifecycle_service", "lifecycle_rules"):
-        sys.modules.pop(_m, None)
-    import lifecycle
+        reload.unload(_m)
+    from knowledge import lifecycle
     rw.lc = lifecycle
     return rw
 
@@ -340,7 +342,7 @@ def _py_files():
     for m in codebase.modules(tests=True):
         try:
             with open(m.path, encoding="utf-8") as f:
-                yield m.path, ast.parse(f.read())
+                yield m.path, codebase.parse(f.read())
         except SyntaxError:
             continue
 
@@ -368,7 +370,7 @@ def test_no_caller_discards_a_lifecycle_result_and_every_append_revision_result_
                                for n in ast.walk(fn)):
                         offenders.append(f"{rel}:{c.lineno} never checks {var}.ok")
     for rel in ("lifecycle_service.py", "review_service.py"):   # "saved but not published" is only in publish's answer
-        tree = ast.parse(open(os.path.join(REPO, rel), encoding="utf-8").read())
+        tree = codebase.parse(open(os.path.join(CODE, rel), encoding="utf-8").read())
         for fn in [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]:
             calls = [n for n in ast.walk(fn) if isinstance(n, ast.Call) and getattr(n.func, "attr", None) == "publish"]
             kept = [n.targets[0].id for n in ast.walk(fn) if isinstance(n, ast.Assign) and n.value in calls]
@@ -376,7 +378,7 @@ def test_no_caller_discards_a_lifecycle_result_and_every_append_revision_result_
                     if isinstance(n, ast.Attribute) and n.attr == "problem" and isinstance(n.value, ast.Name)}
             if len(kept) != len(calls) or not set(kept) <= read:
                 offenders.append(f"{rel}:{fn.lineno} {fn.name} drops what publish said")
-    with open(os.path.join(REPO, "cli_lifecycle.py")) as f:
+    with open(os.path.join(CODE, "cli_lifecycle.py")) as f:
         src = f.read()
     assert "res.ok" in src and "commit_error" in src  # the CLI's one reporting path reads both
     assert offenders == [], offenders
@@ -396,7 +398,7 @@ class Cli:
         out.close()
 
     def run(self, *args):
-        return subprocess.run([sys.executable, KNOWLEDGE, *args], env={**self.w.env.env, **GIT_ENV},
+        return subprocess.run([sys.executable, "-m", "knowledge", *args], env={**self.w.env.env, **GIT_ENV},
                               cwd=self.w.env.root, capture_output=True, text=True)
 
 

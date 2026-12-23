@@ -14,7 +14,7 @@ def test_the_scan_reaches_the_base_the_steps_and_the_client():
 
 def test_the_import_contracts_see_the_same_modules_as_the_scan():
     """The import-linter shadow is built from its own listing; a module missing there is under no contract."""
-    mine = {m.name for m in codebase.modules() if m.name != "__init__"}
+    mine = {m.name for m in codebase.modules() if not m.name.startswith("__")}
     assert set(arch_check.top_level_stems(codebase.CODE_ROOT)) == mine
 
 
@@ -23,3 +23,11 @@ def test_a_scan_of_the_wrong_folder_fails_loudly(monkeypatch, root):
     monkeypatch.setattr(codebase, "CODE_ROOT", f"{codebase.REPO}/{root}")
     with pytest.raises(AssertionError, match="wrong place"):
         codebase.modules()
+
+
+def test_a_scan_sees_through_the_package_name():
+    tree = codebase.parse("from knowledge import privacy, ids as i\nfrom knowledge.ingest import facts\n"
+                          "import knowledge.client.music_store\n")
+    first, second, third = tree.body
+    assert [(a.name, a.asname) for a in first.names] == [("privacy", None), ("ids", "i")]
+    assert (second.module, third.names[0].name) == ("ingest", "client.music_store")

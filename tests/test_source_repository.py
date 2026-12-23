@@ -9,16 +9,17 @@ from types import SimpleNamespace
 
 import pytest
 
-import build_records as records
-import source_ingest_service as svc
+from knowledge import build_records as records
+from knowledge import source_ingest_service as svc
 from fake_build_repositories import FakeSources, FakeState
-from ingest import source_readers
-from locations import Locations
-from source_record import SourceRecord
-from source_repository_store import SqliteSourceRepository
-from source_status import Relation, SourceState, SourceStatusError
+from knowledge.ingest import source_readers
+from knowledge.locations import Locations
+from knowledge.source_record import SourceRecord
+from knowledge.source_repository_store import SqliteSourceRepository
+from knowledge.source_status import Relation, SourceState, SourceStatusError
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CODE = os.path.join(REPO, "src", "knowledge")
 
 
 def rec(citekey, **kw):
@@ -112,7 +113,7 @@ def test_only_identity_service_decides_which_identifier_a_source_owns():
     for path in [m.path for m in codebase.modules()]:
         if os.path.basename(path) in allowed:
             continue
-        for node in ast.walk(ast.parse(open(path, encoding="utf-8").read())):
+        for node in ast.walk(codebase.parse(open(path, encoding="utf-8").read())):
             if isinstance(node, ast.Call) and getattr(node.func, "attr", "") in ("add_identifier", "record_identifier_conflict"):
                 offenders.append(path)
     assert offenders == []
@@ -125,7 +126,7 @@ def con():
     c = sqlite3.connect(":memory:")
     c.row_factory = sqlite3.Row
     c.execute("PRAGMA foreign_keys = ON")
-    c.executescript(open(os.path.join(REPO, "schema.sql"), encoding="utf-8").read())
+    c.executescript(open(os.path.join(CODE, "schema.sql"), encoding="utf-8").read())
     return c
 
 

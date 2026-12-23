@@ -9,7 +9,8 @@ Three things are pinned here so they cannot drift back:
 * A path recorded by the provenance reader (`build_inputs`) is a key, never a path, and the vault the reader
   looks in is the expanded one while what the source-notes manifest hashes is independent of the stored form.
 """
-import client_bootstrap
+import codebase
+from knowledge import client_bootstrap
 import ast
 import hashlib
 import inspect
@@ -19,15 +20,16 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
+CODE = os.path.join(REPO, "src", "knowledge")
 sys.path[:0] = [REPO, HERE]
 
-import build_files_port  # noqa: E402
-import build_info_store as bi  # noqa: E402
-import local_buildfiles  # noqa: E402
-import local_stores  # noqa: E402
-import private_git  # noqa: E402
-import step_stores_port  # noqa: E402
-from locations import Locations  # noqa: E402
+from knowledge import build_files_port  # noqa: E402
+from knowledge import build_info_store as bi  # noqa: E402
+from knowledge import local_buildfiles  # noqa: E402
+from knowledge import local_stores  # noqa: E402
+from knowledge import private_git  # noqa: E402
+from knowledge import step_stores_port  # noqa: E402
+from knowledge.locations import Locations  # noqa: E402
 from test_build_info import new_db  # noqa: E402
 
 # method -> the production files that call it. A file is named only when it really reads `.<method>`.
@@ -49,11 +51,11 @@ STEP_STORES_USERS = {
 
 
 def _protocol_methods(proto):
-    return [n.name for n in ast.parse(inspect.getsource(proto)).body[0].body if isinstance(n, ast.FunctionDef)]
+    return [n.name for n in codebase.parse(inspect.getsource(proto)).body[0].body if isinstance(n, ast.FunctionDef)]
 
 
 def _source(rel):
-    with open(os.path.join(REPO, *rel.split("/")), encoding="utf-8") as f:
+    with open(os.path.join(CODE, *rel.split("/")), encoding="utf-8") as f:
         return f.read()
 
 
@@ -63,7 +65,7 @@ def test_every_step_stores_method_has_a_named_user_and_the_user_still_calls_it()
         "StepStores changed: every method needs an entry (who calls it) in STEP_STORES_USERS, and no entry may be left over"
     for method, users in sorted(STEP_STORES_USERS.items()):
         for rel in users:
-            attr_calls = [n for n in ast.walk(ast.parse(_source(rel)))
+            attr_calls = [n for n in ast.walk(codebase.parse(_source(rel)))
                           if isinstance(n, ast.Attribute) and n.attr == method]
             assert attr_calls, f"{rel} no longer calls .{method}: drop it from STEP_STORES_USERS (and the method when none is left)"
 
@@ -71,7 +73,7 @@ def test_every_step_stores_method_has_a_named_user_and_the_user_still_calls_it()
 def test_the_adapter_has_exactly_the_methods_of_the_port():
     port = set(_protocol_methods(step_stores_port.StepStores))
     own = {name for name, fn in vars(local_stores).items()
-           if inspect.isfunction(fn) and fn.__module__ == "local_stores" and not name.startswith("_")}
+           if inspect.isfunction(fn) and fn.__module__ == "knowledge.local_stores" and not name.startswith("_")}
     assert own == port
 
 
@@ -80,8 +82,8 @@ def _defined_names(tree_body):
 
 
 def test_build_files_defines_each_operation_once():
-    proto = ast.parse(inspect.getsource(build_files_port.BuildFiles)).body[0].body
-    adapter = ast.parse(inspect.getsource(local_buildfiles)).body
+    proto = codebase.parse(inspect.getsource(build_files_port.BuildFiles)).body[0].body
+    adapter = codebase.parse(inspect.getsource(local_buildfiles)).body
     for label, names in (("BuildFiles", _defined_names(proto)), ("local_buildfiles", _defined_names(adapter))):
         assert len(names) == len(set(names)), f"{label} defines twice: " + ", ".join(sorted({n for n in names if names.count(n) > 1}))
     assert set(_defined_names(proto)) == set(_defined_names(adapter))

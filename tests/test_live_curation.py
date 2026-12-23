@@ -1,5 +1,6 @@
 """Entities and subjects as a user changes them (real processes), over the files and over a database that is the source
 of truth. A throwaway config, database and private git repo: never the real ones."""
+from codebase import CODE_ROOT as CODE
 import importlib.util
 import json
 import os
@@ -9,8 +10,8 @@ from types import SimpleNamespace
 import pytest
 
 from test_fact_revisions import world, entry, locs  # noqa: F401  (world is a fixture)
-import local_stores
-from locations import Locations
+from knowledge import local_stores
+from knowledge.locations import Locations
 from test_private_git import git
 from test_live_wiring import REPO, Env, env, ok, untouched  # noqa: F401  (env is a fixture)
 
@@ -204,9 +205,9 @@ def rebuild(env):
     built, file = sqlite3.connect(":memory:"), sqlite3.connect(env.db)
     built.row_factory = sqlite3.Row
     built.execute("PRAGMA foreign_keys = ON")
-    with open(os.path.join(REPO, "schema.sql")) as f:
+    with open(os.path.join(CODE, "schema.sql")) as f:
         built.executescript(f.read())
-    spec = importlib.util.spec_from_file_location("hierarchy", os.path.join(REPO, "ingest", "seed_subject_hierarchy.py"))
+    spec = importlib.util.spec_from_file_location("hierarchy", os.path.join(CODE, "ingest", "seed_subject_hierarchy.py"))
     hierarchy = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(hierarchy)
     hierarchy.DATA_DIR = env.data_dir

@@ -3,6 +3,7 @@
 `SqliteFactRepository` is `build_port.FactRepository` less `link_measurements` (client logic): one test per method, plus a round trip of a whole
 `NewFact` and the check that each adapter has the shape of the protocol it is wired to.
 """
+from codebase import CODE_ROOT as CODE
 import dataclasses
 import os
 import re
@@ -10,9 +11,9 @@ import sqlite3
 
 import pytest
 
-import build_records as r
-import fact_ingest_store as store
-import wiring
+from knowledge import build_records as r
+from knowledge import fact_ingest_store as store
+from knowledge import wiring
 from test_add_fact import REPO
 
 
@@ -21,7 +22,7 @@ def con():
     c = sqlite3.connect(":memory:")
     c.row_factory = sqlite3.Row
     c.execute("PRAGMA foreign_keys = ON;")
-    with open(os.path.join(REPO, "schema.sql"), encoding="utf-8") as f:
+    with open(os.path.join(CODE, "schema.sql"), encoding="utf-8") as f:
         c.executescript(f.read())
     return c
 
@@ -83,7 +84,7 @@ def test_ids_are_allocated_in_call_order_and_a_repeated_key_raises(con):
 
 
 def test_a_revision_row_is_written_for_the_fact(con):
-    import revisions
+    from knowledge import revisions
     subject = subject_id(con, "coffee")
     fact_id = store.SqliteFactRepository(con).add(fact(subject))
     entry = {"statement": "S.", "trust_level": "low", "freshness": "recheck", "recheck_by": "2027-01-01", "date_added": "2026-01-02"}
@@ -116,7 +117,7 @@ def test_facts_are_tallied_by_the_allowed_columns_only_in_value_order(con):
 def test_commit_makes_the_rows_durable(tmp_path):
     path = str(tmp_path / "k.db")
     c = sqlite3.connect(path)
-    with open(os.path.join(REPO, "schema.sql"), encoding="utf-8") as f:
+    with open(os.path.join(CODE, "schema.sql"), encoding="utf-8") as f:
         c.executescript(f.read())
     subject_id(c, "coffee")
     store.SqliteUnitOfWork(c).commit()

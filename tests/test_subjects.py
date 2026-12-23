@@ -4,6 +4,8 @@ Pins the pre-#43 hierarchy first (the built-in table and the exported file must 
 rows), then covers the library rules, step 06, alias resolution in the writers and queries, the
 `subject` CLI group with its git flow, the exporter and the normal-only DB. Temp dirs only.
 """
+import reload
+from codebase import CODE_ROOT as CODE
 import contextlib
 import importlib.util
 import json
@@ -14,27 +16,24 @@ import sys
 
 import pytest
 
-import subjects_store
+from knowledge import subjects_store
 from test_add_fact import REPO
 from test_fact_ingest import F, ingest  # noqa: F401  (fixture)
-import new_fact
-import fact_queries
+from knowledge import new_fact
+from knowledge import fact_queries
 from appctx import app, locs
-import local_buildfiles
+from knowledge import local_buildfiles
 
 
 @pytest.fixture(autouse=True)
 def _restore_modules():
-    before = dict(sys.modules)
+    before = reload.snapshot()
     yield
-    for name in set(sys.modules) - set(before):
-        del sys.modules[name]
-    for name, mod in before.items():
-        sys.modules[name] = mod
+    reload.restore(before)
 
 
 def load06():
-    spec = importlib.util.spec_from_file_location("seed06", os.path.join(REPO, "ingest", "seed_subject_hierarchy.py"))
+    spec = importlib.util.spec_from_file_location("seed06", os.path.join(CODE, "ingest", "seed_subject_hierarchy.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -44,7 +43,7 @@ def new_db():
     con = sqlite3.connect(":memory:")
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys = ON")
-    con.executescript(open(os.path.join(REPO, "schema.sql")).read())
+    con.executescript(open(os.path.join(CODE, "schema.sql")).read())
     return con
 
 
@@ -275,7 +274,7 @@ def test_11_files_an_entry_under_its_aliass_canonical_subject(ingest):
 # ------------------------------------------------------------------ writers
 
 def nf(**kw):
-    import add_fact
+    from knowledge import add_fact
     base = dict(statement="S.", subject="x", trust_level="low", no_decay=True, recheck_rationale="r")
     base.update(kw)
     return new_fact.NewFact(**base)
@@ -294,7 +293,7 @@ SUBJ = {"subjects": [entry("steroids", aliases=["aas"]), entry("old", deprecated
 
 
 def test_append_fact_resolves_an_alias_and_reports_it(tmp_path):
-    import add_fact
+    from knowledge import add_fact
     path = data_with(tmp_path, SUBJ)
     r = app().add_fact.append_fact(nf(subject="aas"), data_path=path, db_path=str(tmp_path / "none.db"))
     assert r.ok, r.errors
@@ -303,7 +302,7 @@ def test_append_fact_resolves_an_alias_and_reports_it(tmp_path):
 
 
 def test_append_fact_refuses_a_deprecated_subject_naming_the_replacement(tmp_path):
-    import add_fact
+    from knowledge import add_fact
     path = data_with(tmp_path, SUBJ)
     r = app().add_fact.append_fact(nf(subject="old"), data_path=path, db_path=str(tmp_path / "none.db"))
     assert not r.ok and "deprecated" in r.errors[0] and "'steroids'" in r.errors[0] and not os.path.exists(path)
@@ -312,7 +311,7 @@ def test_append_fact_refuses_a_deprecated_subject_naming_the_replacement(tmp_pat
 
 
 def test_append_fact_without_a_file_or_with_unknown_subjects_is_unchanged(tmp_path):
-    import add_fact
+    from knowledge import add_fact
     for data in (None, {"subjects": []}):
         path = data_with(tmp_path, data)
         r = app().add_fact.append_fact(nf(subject="whatever"), data_path=path, db_path=str(tmp_path / "none.db"))
@@ -321,14 +320,14 @@ def test_append_fact_without_a_file_or_with_unknown_subjects_is_unchanged(tmp_pa
 
 
 def test_append_fact_with_a_corrupt_file_is_a_clear_error(tmp_path):
-    import add_fact
+    from knowledge import add_fact
     path = data_with(tmp_path, "{broken")
     r = app().add_fact.append_fact(nf(), data_path=path, db_path=str(tmp_path / "none.db"))
     assert not r.ok and "not valid JSON" in r.errors[0]
 
 
 def test_add_facts_batch_resolves_aliases_and_refuses_deprecated(tmp_path):
-    import facts_batch
+    from knowledge import facts_batch
     path = data_with(tmp_path, SUBJ)
     kw = dict(data_dir=os.path.dirname(path), db_path=str(tmp_path / "none.db"), commit=False, dry_run=True)
     res = app().facts_batch.add_facts([{"statement": "One.", "subject": "aas", "no_decay": True, "recheck_rationale": "r"}], **kw)
@@ -352,9 +351,9 @@ def _query_db():
 
 
 def test_subject_filter_accepts_an_alias_in_both_layers():
-    import knowledge
-    import modes
-    import modes_store
+    from knowledge import cli_main as knowledge
+    from knowledge import modes
+    from knowledge import modes_store
     con = _query_db()
     assert [r["id"] for r in fact_queries.list_facts(con, subject="aas")] == [1, 3]
     assert [r["id"] for r in fact_queries.list_facts(con, subject="steroids")] == [1, 3]
@@ -459,9 +458,9 @@ def test_cli_edits_commit_only_subjects_json_and_refuse_a_dirty_tree(tmp_path):
 # ------------------------------------------------------------------ normal-only DB
 
 def test_normal_db_carries_subject_metadata_for_included_subjects_only():
-    import leak_test
-    import normal_db
-    import privacy
+    from knowledge import leak_test
+    from knowledge import normal_db
+    from knowledge import privacy
     import tempfile
     with tempfile.TemporaryDirectory() as d, contextlib.ExitStack() as conns:
         full = leak_test.build_fixture(local_buildfiles, d)
@@ -476,9 +475,9 @@ def test_normal_db_carries_subject_metadata_for_included_subjects_only():
 
 
 def test_normal_db_drops_a_description_or_alias_that_contains_a_rule_keyword():
-    import leak_test
-    import normal_db
-    import privacy
+    from knowledge import leak_test
+    from knowledge import normal_db
+    from knowledge import privacy
     import tempfile
     with tempfile.TemporaryDirectory() as d, contextlib.ExitStack() as conns:
         full = leak_test.build_fixture(local_buildfiles, d)
@@ -495,9 +494,9 @@ def test_normal_db_drops_a_description_or_alias_that_contains_a_rule_keyword():
 
 
 def test_normal_db_keeps_deprecation_and_drops_a_replacement_that_is_not_included():
-    import leak_test
-    import normal_db
-    import privacy
+    from knowledge import leak_test
+    from knowledge import normal_db
+    from knowledge import privacy
     import tempfile
     with tempfile.TemporaryDirectory() as d, contextlib.ExitStack() as conns:
         full = leak_test.build_fixture(local_buildfiles, d)

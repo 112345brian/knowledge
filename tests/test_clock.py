@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-import clock
+from knowledge import clock
 
 ISO_UTC = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00$")
 
@@ -56,8 +56,8 @@ def test_a_bad_environment_value_is_an_error_not_a_silent_real_clock():
 
 
 def test_the_container_uses_the_clock_it_is_given():
-    from locations import Locations
-    import container
+    from knowledge.locations import Locations
+    from knowledge import container
     loc = Locations(knowledge_db_dir="/x/db", private_data_dir="/x/data", notes_vault="/x/v", health_dir="/x/h")
     fixed = clock.FixedClock("2026-10-03T08:00:00+00:00")
     app = container.Container(loc, fixed)
@@ -66,8 +66,8 @@ def test_the_container_uses_the_clock_it_is_given():
 
 
 def test_two_containers_keep_locations_and_clocks_independent():
-    from locations import Locations
-    import container
+    from knowledge.locations import Locations
+    from knowledge import container
     first_locations = Locations(knowledge_db_dir="/one/db", private_data_dir="/one/data",
                                 notes_vault="/one/vault", health_dir="/one/health")
     second_locations = Locations(knowledge_db_dir="/two/db", private_data_dir="/two/data",

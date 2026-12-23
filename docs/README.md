@@ -5,7 +5,7 @@
 | [architecture.md](architecture.md) | see how the code is layered, which boundaries are enforced, and what each module is |
 | [register-facts-protocol.md](register-facts-protocol.md) | follow the review flow for saving facts from a chat |
 | [competency-questions.md](competency-questions.md) | see the questions the database must answer, each tied to a test (draft) |
-| [cli.md](cli.md) | look up every `knowledge.py` command and option (generated from the code) |
+| [cli.md](cli.md) | look up every `know` command and option (generated from the code) |
 | [mcp.md](mcp.md) | register the MCP server, choose its mode, and see what it decides for Claude |
 | [skills.md](skills.md) | install the Claude skills that use the knowledge base |
 | [db-source-of-truth.md](db-source-of-truth.md) | follow the design for making the database the source of truth, what is built (export, snapshots, restore, log tables) and what is not |

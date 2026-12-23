@@ -1,7 +1,7 @@
 {
  "criteria": 1,
  "files": {
-  "acquisition_rules.py": {
+  "src/knowledge/acquisition_rules.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:47Z",
    "commit": "0426110",
@@ -11,7 +11,7 @@
    "purpose": "Defines the vocabulary of a source's acquisition record and validates the data-supplied fields.",
    "role": "business-rule"
   },
-  "acquisition_store.py": {
+  "src/knowledge/acquisition_store.py": {
    "also": [
     {
      "move_to": "acquisition_rules.py",
@@ -46,7 +46,7 @@
    "purpose": "Reads macOS download attributes of a file and combines them with data-supplied acquisition fields.",
    "role": "adapter"
   },
-  "add_fact.py": {
+  "src/knowledge/add_fact.py": {
    "also": [
     {
      "move_to": "the CLI presentation helpers",
@@ -63,7 +63,7 @@
    "purpose": "Binds add_fact_service to the real facts store, privacy rules, git, clock and ids.",
    "role": "composition-root"
   },
-  "add_fact_port.py": {
+  "src/knowledge/add_fact_port.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:47Z",
    "commit": "0426110",
@@ -73,7 +73,7 @@
    "purpose": "Protocol of the single-fact operations that other flows call.",
    "role": "port"
   },
-  "add_fact_service.py": {
+  "src/knowledge/add_fact_service.py": {
    "also": [
     {
      "move_to": "entities",
@@ -90,7 +90,7 @@
    "purpose": "Validates one ad hoc fact, settles its privacy, appends it to the facts file and commits it.",
    "role": "use-case"
   },
-  "add_fact_store.py": {
+  "src/knowledge/add_fact_store.py": {
    "also": [
     {
      "move_to": "a facts-db read adapter",
@@ -125,7 +125,7 @@
    "purpose": "Stores facts in a locked, atomically written JSON file and looks up sources and subjects in the database.",
    "role": "adapter"
   },
-  "audit_rules.py": {
+  "src/knowledge/audit_rules.py": {
    "also": [
     {
      "move_to": "live_schema_store.py or a SQL utility",
@@ -148,7 +148,7 @@
    "purpose": "States which tables are audited and what the fact history may change.",
    "role": "business-rule"
   },
-  "autobuild.py": {
+  "src/knowledge/autobuild.py": {
    "also": [
     {
      "move_to": "autobuild_store.py",
@@ -171,7 +171,7 @@
    "purpose": "Wires the background rebuild to its adapters and installs the launch agent.",
    "role": "composition-root"
   },
-  "autobuild_port.py": {
+  "src/knowledge/autobuild_port.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:47Z",
    "commit": "0426110",
@@ -181,7 +181,7 @@
    "purpose": "Declares what the background rebuild needs from the outside: change times, clock, sleep, waiting slot and a builder.",
    "role": "port"
   },
-  "autobuild_rules.py": {
+  "src/knowledge/autobuild_rules.py": {
    "also": [
     {
      "move_to": "autobuild_store.py",
@@ -198,7 +198,7 @@
    "purpose": "Decides when a background rebuild is due.",
    "role": "business-rule"
   },
-  "autobuild_service.py": {
+  "src/knowledge/autobuild_service.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:48Z",
    "commit": "0426110",
@@ -208,7 +208,7 @@
    "purpose": "Waits for quiet data, rebuilds once and repeats while the data keeps changing.",
    "role": "use-case"
   },
-  "autobuild_store.py": {
+  "src/knowledge/autobuild_store.py": {
    "also": [
     {
      "move_to": "a launchd adapter module",
@@ -225,7 +225,7 @@
    "purpose": "Implements the autobuild world over the file system, clock and lock, and installs a launchd job.",
    "role": "adapter"
   },
-  "build.py": {
+  "src/knowledge/build.py": {
    "also": [
     {
      "move_to": "frameworks",
@@ -248,7 +248,7 @@
    "purpose": "Command-line entry point that rebuilds or checks the database and reports failures through exit codes.",
    "role": "delivery"
   },
-  "build_files_port.py": {
+  "src/knowledge/build_files_port.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:48Z",
    "commit": "0426110",
@@ -258,7 +258,7 @@
    "purpose": "Interface for the file-system operations of building and swapping database files.",
    "role": "port"
   },
-  "build_info_store.py": {
+  "src/knowledge/build_info_store.py": {
    "also": [
     {
      "move_to": "a build inputs collector module",
@@ -293,7 +293,7 @@
    "purpose": "Records and reads which inputs and code produced a database.",
    "role": "adapter"
   },
-  "build_port.py": {
+  "src/knowledge/build_port.py": {
    "also": [
     {
      "move_to": "a build records module",
@@ -310,7 +310,7 @@
    "purpose": "Declares the session, step registry, provenance and output interfaces of a rebuild.",
    "role": "port"
   },
-  "build_records.py": {
+  "src/knowledge/build_records.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:48Z",
    "commit": "0426110",
@@ -320,7 +320,7 @@
    "purpose": "Frozen records and id types exchanged between build steps and repositories.",
    "role": "domain-model"
   },
-  "build_rules.py": {
+  "src/knowledge/build_rules.py": {
    "also": [
     {
      "move_to": "frameworks",
@@ -349,7 +349,7 @@
    "purpose": "Defines build step order, backup naming and pruning, report tables and build failure types.",
    "role": "business-rule"
   },
-  "build_service.py": {
+  "src/knowledge/build_service.py": {
    "also": [
     {
      "move_to": "entities",
@@ -372,7 +372,7 @@
    "purpose": "Builds the database into a temp file, backs up, atomically publishes and builds the normal database.",
    "role": "use-case"
   },
-  "build_steps_port.py": {
+  "src/knowledge/build_steps_port.py": {
    "also": [
     {
      "move_to": "",
@@ -389,7 +389,7 @@
    "purpose": "Defines what a build step reports and how it emits diagnostics.",
    "role": "port"
   },
-  "building.py": {
+  "src/knowledge/building.py": {
    "also": [
     {
      "move_to": "a build session adapter module",
@@ -412,7 +412,7 @@
    "purpose": "Wires the build use case to its adapters and provides the session factory and step registry.",
    "role": "composition-root"
   },
-  "claims_audit.py": {
+  "src/knowledge/claims_audit.py": {
    "also": [
     {
      "move_to": "validtime.py",
@@ -429,7 +429,7 @@
    "purpose": "Decides whether a claim's premise is stale and how severe the finding is.",
    "role": "business-rule"
   },
-  "claims_rules.py": {
+  "src/knowledge/claims_rules.py": {
    "also": [
     {
      "move_to": "claims_store.py",
@@ -452,7 +452,7 @@
    "purpose": "Normalizes raw claims into validated values and sets the premise matching policy.",
    "role": "business-rule"
   },
-  "claims_store.py": {
+  "src/knowledge/claims_store.py": {
    "also": [
     {
      "move_to": "the caller",
@@ -475,7 +475,7 @@
    "purpose": "Reads claims and premises from the database for the audit and writes claim rows.",
    "role": "adapter"
   },
-  "cli_add_fact.py": {
+  "src/knowledge/cli_add_fact.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:48Z",
    "commit": "0426110",
@@ -485,7 +485,7 @@
    "purpose": "Typer command that adds one fact and prints the outcome.",
    "role": "delivery"
   },
-  "cli_audits.py": {
+  "src/knowledge/cli_audits.py": {
    "also": [
     {
      "move_to": "claims_audit.py",
@@ -508,7 +508,7 @@
    "purpose": "Typer commands for the claim, build-info and source audits.",
    "role": "delivery"
   },
-  "cli_build.py": {
+  "src/knowledge/cli_build.py": {
    "also": [
     {
      "move_to": "knowledge.py",
@@ -525,7 +525,7 @@
    "purpose": "Typer commands to build, autobuild and run client tools.",
    "role": "delivery"
   },
-  "cli_common.py": {
+  "src/knowledge/cli_common.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:48Z",
    "commit": "0426110",
@@ -535,7 +535,7 @@
    "purpose": "Shared CLI printing, error exit and option definitions.",
    "role": "delivery"
   },
-  "cli_docs.py": {
+  "src/knowledge/cli_docs.py": {
    "also": [
     {
      "move_to": "a click-introspection adapter module",
@@ -552,7 +552,7 @@
    "purpose": "Typer commands that rebuild or check the generated documentation.",
    "role": "delivery"
   },
-  "cli_entities.py": {
+  "src/knowledge/cli_entities.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:48Z",
    "commit": "0426110",
@@ -562,7 +562,7 @@
    "purpose": "Typer commands to list, show and edit entities.",
    "role": "delivery"
   },
-  "cli_export.py": {
+  "src/knowledge/cli_export.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:48Z",
    "commit": "0426110",
@@ -572,7 +572,7 @@
    "purpose": "Typer commands to export, verify and import the database.",
    "role": "delivery"
   },
-  "cli_facts.py": {
+  "src/knowledge/cli_facts.py": {
    "also": [
     {
      "move_to": "a fact query use case",
@@ -595,7 +595,7 @@
    "purpose": "Typer read commands to search, show, list history and subjects of facts.",
    "role": "delivery"
   },
-  "cli_facts_batch.py": {
+  "src/knowledge/cli_facts_batch.py": {
    "also": [
     {
      "move_to": "an input parsing adapter",
@@ -618,7 +618,7 @@
    "purpose": "Typer command that adds a batch of facts from JSON and prints the results.",
    "role": "delivery"
   },
-  "cli_inbox.py": {
+  "src/knowledge/cli_inbox.py": {
    "also": [
     {
      "move_to": "cli_lifecycle.py",
@@ -635,7 +635,7 @@
    "purpose": "Typer commands to start the review inbox server and to edit a fact.",
    "role": "delivery"
   },
-  "cli_lifecycle.py": {
+  "src/knowledge/cli_lifecycle.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:48Z",
    "commit": "0426110",
@@ -645,7 +645,7 @@
    "purpose": "Typer commands to supersede, retract and change visibility of facts.",
    "role": "delivery"
   },
-  "cli_migrate.py": {
+  "src/knowledge/cli_migrate.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:48Z",
    "commit": "0426110",
@@ -655,7 +655,7 @@
    "purpose": "Typer command that imports Claude memory files and prints the report.",
    "role": "delivery"
   },
-  "cli_parity.py": {
+  "src/knowledge/cli_parity.py": {
    "also": [
     {
      "move_to": "",
@@ -672,7 +672,7 @@
    "purpose": "Registers which CLI command backs each user-facing action and checks that declared actions resolve.",
    "role": "delivery"
   },
-  "cli_privacy.py": {
+  "src/knowledge/cli_privacy.py": {
    "also": [
     {
      "move_to": "a to_json on the result, as other commands do",
@@ -695,7 +695,7 @@
    "purpose": "Typer commands to check and edit the privacy rules.",
    "role": "delivery"
   },
-  "cli_review.py": {
+  "src/knowledge/cli_review.py": {
    "also": [
     {
      "move_to": "a review presenter module",
@@ -718,7 +718,7 @@
    "purpose": "Typer commands that list, approve and reject pending facts and print the results.",
    "role": "delivery"
   },
-  "cli_snapshot.py": {
+  "src/knowledge/cli_snapshot.py": {
    "also": [],
    "classified_at": "2026-12-22T23:34:04Z",
    "commit": "9db4c4a",
@@ -728,7 +728,7 @@
    "purpose": "Typer commands for database migrate, refresh, snapshot, restore and table restore.",
    "role": "delivery"
   },
-  "cli_sources.py": {
+  "src/knowledge/cli_sources.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:48Z",
    "commit": "0426110",
@@ -738,7 +738,7 @@
    "purpose": "Typer command that shows a source's persistent identifiers.",
    "role": "delivery"
   },
-  "cli_subjects.py": {
+  "src/knowledge/cli_subjects.py": {
    "also": [
     {
      "move_to": "subject presenter module",
@@ -767,7 +767,7 @@
    "purpose": "Typer commands to list, show, alias, describe and deprecate subjects.",
    "role": "delivery"
   },
-  "client/__init__.py": {
+  "src/knowledge/client/__init__.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:48Z",
    "commit": "0426110",
@@ -777,7 +777,7 @@
    "purpose": "Package marker whose docstring indexes the optional client sources.",
    "role": "infrastructure"
   },
-  "client/artist_directory.py": {
+  "src/knowledge/client/artist_directory.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:48Z",
    "commit": "0426110",
@@ -787,7 +787,7 @@
    "purpose": "Resolves source artist names to artist ids for one import run, adding new artists through the repository.",
    "role": "use-case"
   },
-  "client/artist_identity_service.py": {
+  "src/knowledge/client/artist_identity_service.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:48Z",
    "commit": "0426110",
@@ -797,7 +797,7 @@
    "purpose": "Extends the artist directory to record configured group memberships.",
    "role": "use-case"
   },
-  "client/artist_rules.py": {
+  "src/knowledge/client/artist_rules.py": {
    "also": [
     {
      "move_to": "a rules-file reader adapter beside the Inputs-based loader",
@@ -814,7 +814,7 @@
    "purpose": "Canonicalizes and keys artist names and builds ArtistRules from parsed data.",
    "role": "business-rule"
   },
-  "client/backfill_snapshot_date.py": {
+  "src/knowledge/client/backfill_snapshot_date.py": {
    "also": [
     {
      "move_to": "measurement rules",
@@ -843,7 +843,7 @@
    "purpose": "One-off command that writes measurements_snapshot.json if it is absent.",
    "role": "delivery"
   },
-  "client/bootstrap.py": {
+  "src/knowledge/client/bootstrap.py": {
    "also": [
     {
      "move_to": "entities",
@@ -866,7 +866,7 @@
    "purpose": "Registers the client's sources, steps, inputs, tables and merge specs with the build registry.",
    "role": "composition-root"
   },
-  "client/claims_port.py": {
+  "src/knowledge/client/claims_port.py": {
    "also": [
     {
      "move_to": "delete the unused module, or a claim records module",
@@ -883,7 +883,7 @@
    "purpose": "Defines a claim repository protocol that no adapter in the repo implements.",
    "role": "port"
   },
-  "client/clean_concerts_csv.py": {
+  "src/knowledge/client/clean_concerts_csv.py": {
    "also": [
     {
      "move_to": "a concerts CSV file adapter",
@@ -906,7 +906,7 @@
    "purpose": "Command that de-duplicates the concerts CSV in place.",
    "role": "delivery"
   },
-  "client/concerts.py": {
+  "src/knowledge/client/concerts.py": {
    "also": [
     {
      "move_to": "inject the composed service from the build runner",
@@ -923,7 +923,7 @@
    "purpose": "Build step that runs the concert import and prints its report lines.",
    "role": "delivery"
   },
-  "client/export_music_taste.py": {
+  "src/knowledge/client/export_music_taste.py": {
    "also": [
     {
      "move_to": "the composition root",
@@ -946,7 +946,7 @@
    "purpose": "Command that exports ratings and concert data from the database as one JSON document.",
    "role": "delivery"
   },
-  "client/link_fact_measurements.py": {
+  "src/knowledge/client/link_fact_measurements.py": {
    "also": [
     {
      "move_to": "a fact-entry reader port supplied by the composition root",
@@ -969,7 +969,7 @@
    "purpose": "Build step that links facts to the measurements of the metric they cite.",
    "role": "delivery"
   },
-  "client/measurement_rules.py": {
+  "src/knowledge/client/measurement_rules.py": {
    "also": [
     {
      "move_to": "client/snapshot_date.py",
@@ -1004,7 +1004,7 @@
    "purpose": "Maps vault readings into measurements with metric labels, trust levels and recheck rules.",
    "role": "business-rule"
   },
-  "client/measurements.py": {
+  "src/knowledge/client/measurements.py": {
    "also": [
     {
      "move_to": "a measurements composition module, like music_ingest",
@@ -1021,7 +1021,7 @@
    "purpose": "Build step that wires the vault and database adapters, runs the measurements load and prints its summary.",
    "role": "delivery"
   },
-  "client/measurements_port.py": {
+  "src/knowledge/client/measurements_port.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:48Z",
    "commit": "0426110",
@@ -1031,7 +1031,7 @@
    "purpose": "Defines what the measurements load writes to the knowledge database.",
    "role": "port"
   },
-  "client/measurements_records.py": {
+  "src/knowledge/client/measurements_records.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:48Z",
    "commit": "0426110",
@@ -1041,7 +1041,7 @@
    "purpose": "Frozen records exchanged with the measurement repository.",
    "role": "domain-model"
   },
-  "client/measurements_service.py": {
+  "src/knowledge/client/measurements_service.py": {
    "also": [
     {
      "move_to": "entities",
@@ -1064,7 +1064,7 @@
    "purpose": "Loads vault measurement, training and nutrition readings into the database and links facts to them.",
    "role": "use-case"
   },
-  "client/measurements_store.py": {
+  "src/knowledge/client/measurements_store.py": {
    "also": [
     {
      "move_to": "use-cases",
@@ -1081,7 +1081,7 @@
    "purpose": "Writes measurements, logs and fact-measurement links to the build SQLite database.",
    "role": "adapter"
   },
-  "client/music_export_port.py": {
+  "src/knowledge/client/music_export_port.py": {
    "also": [
     {
      "move_to": "a music export records module",
@@ -1098,7 +1098,7 @@
    "purpose": "Defines the reads the music export needs.",
    "role": "port"
   },
-  "client/music_export_store.py": {
+  "src/knowledge/client/music_export_store.py": {
    "also": [
     {
      "move_to": "keep in a named view or the export use case",
@@ -1121,7 +1121,7 @@
    "purpose": "SQLite implementation of the music export reads.",
    "role": "adapter"
   },
-  "client/music_ingest.py": {
+  "src/knowledge/client/music_ingest.py": {
    "also": [
     {
      "move_to": "client/music_port.py",
@@ -1138,7 +1138,7 @@
    "purpose": "Binds the music services to the SQLite repository for a build connection.",
    "role": "composition-root"
   },
-  "client/music_ingest_rules.py": {
+  "src/knowledge/client/music_ingest_rules.py": {
    "also": [
     {
      "move_to": "source-format parser adapters (concerts CSV, RYM, Last.fm)",
@@ -1155,7 +1155,7 @@
    "purpose": "Parses concert, album and scrobble rows and de-duplicates concerts.",
    "role": "business-rule"
   },
-  "client/music_port.py": {
+  "src/knowledge/client/music_port.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -1165,7 +1165,7 @@
    "purpose": "Defines the repository the music imports write through.",
    "role": "port"
   },
-  "client/music_ratings.py": {
+  "src/knowledge/client/music_ratings.py": {
    "also": [
     {
      "move_to": "inject the composed service from the build runner",
@@ -1182,7 +1182,7 @@
    "purpose": "Build step that runs the ratings import and prints its report lines.",
    "role": "delivery"
   },
-  "client/music_records.py": {
+  "src/knowledge/client/music_records.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -1192,7 +1192,7 @@
    "purpose": "Frozen records and id types for the music source.",
    "role": "domain-model"
   },
-  "client/music_service.py": {
+  "src/knowledge/client/music_service.py": {
    "also": [
     {
      "move_to": "an artist rules reader adapter behind a port",
@@ -1221,7 +1221,7 @@
    "purpose": "Imports concerts, ratings, scrobbles and group memberships through the music repository.",
    "role": "use-case"
   },
-  "client/music_store.py": {
+  "src/knowledge/client/music_store.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -1231,7 +1231,7 @@
    "purpose": "SQLite implementation of the music repository.",
    "role": "adapter"
   },
-  "client/scrobbles.py": {
+  "src/knowledge/client/scrobbles.py": {
    "also": [
     {
      "move_to": "inject the composed service from the build runner",
@@ -1248,7 +1248,7 @@
    "purpose": "Build step that runs the scrobble import and prints its report lines.",
    "role": "delivery"
   },
-  "client/seed_artist_members.py": {
+  "src/knowledge/client/seed_artist_members.py": {
    "also": [
     {
      "move_to": "inject the composed service from the build runner",
@@ -1265,7 +1265,7 @@
    "purpose": "Build step that runs the artist membership seeding and prints its report line.",
    "role": "delivery"
   },
-  "client/seed_claims.py": {
+  "src/knowledge/client/seed_claims.py": {
    "also": [
     {
      "move_to": "a claims file reader adapter",
@@ -1288,7 +1288,7 @@
    "purpose": "Build step that loads claims.json and inserts the claims and their fact links.",
    "role": "delivery"
   },
-  "client/snapshot_date.py": {
+  "src/knowledge/client/snapshot_date.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -1298,7 +1298,7 @@
    "purpose": "Reads the measurements snapshot date and configuration files.",
    "role": "adapter"
   },
-  "client/vault_reader_port.py": {
+  "src/knowledge/client/vault_reader_port.py": {
    "also": [
     {
      "move_to": "a vault records module",
@@ -1315,7 +1315,7 @@
    "purpose": "Defines typed reads of the vault database.",
    "role": "port"
   },
-  "client/vault_reader_store.py": {
+  "src/knowledge/client/vault_reader_store.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -1325,7 +1325,7 @@
    "purpose": "SQLite implementation of the vault reader.",
    "role": "adapter"
   },
-  "client_bootstrap.py": {
+  "src/knowledge/client_bootstrap.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -1335,7 +1335,7 @@
    "purpose": "Loads client/bootstrap.py if present and builds the client registry.",
    "role": "composition-root"
   },
-  "client_registry.py": {
+  "src/knowledge/client_registry.py": {
    "also": [
     {
      "move_to": "adapters",
@@ -1364,7 +1364,7 @@
    "purpose": "Models optional client sources and answers the steps, schema, inputs and tables a build includes.",
    "role": "domain-model"
   },
-  "clock.py": {
+  "src/knowledge/clock.py": {
    "also": [
     {
      "move_to": "the composition root",
@@ -1387,7 +1387,7 @@
    "purpose": "Implements the clock with a system and a fixed variant.",
    "role": "infrastructure"
   },
-  "clock_port.py": {
+  "src/knowledge/clock_port.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -1397,7 +1397,7 @@
    "purpose": "Defines the application's clock interface.",
    "role": "port"
   },
-  "container.py": {
+  "src/knowledge/container.py": {
    "also": [],
    "classified_at": "2026-12-22T23:34:04Z",
    "commit": "9db4c4a",
@@ -1407,7 +1407,7 @@
    "purpose": "Builds every use case of the application for one set of locations and one clock.",
    "role": "composition-root"
   },
-  "database_facts.py": {
+  "src/knowledge/database_facts.py": {
    "also": [],
    "classified_at": "2026-12-22T23:34:03Z",
    "commit": "9db4c4a",
@@ -1417,7 +1417,7 @@
    "purpose": "Wires the live-database fact repository to its SQLite adapters, normal-database outputs and rebuild lock.",
    "role": "composition-root"
   },
-  "database_revision_service.py": {
+  "src/knowledge/database_revision_service.py": {
    "also": [],
    "classified_at": "2026-12-22T23:34:03Z",
    "commit": "9db4c4a",
@@ -1427,7 +1427,7 @@
    "purpose": "Saves a fact revision, then re-links its entities and rebuilds the normal database, discarding it on failure.",
    "role": "use-case"
   },
-  "datafiles_port.py": {
+  "src/knowledge/datafiles_port.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -1437,7 +1437,7 @@
    "purpose": "Defines the locked, atomic data-file access that maintenance tools need from outside.",
    "role": "port"
   },
-  "db_export.py": {
+  "src/knowledge/db_export.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -1447,7 +1447,7 @@
    "purpose": "Binds the export and import use cases to the SQLite and directory adapters.",
    "role": "composition-root"
   },
-  "db_snapshot.py": {
+  "src/knowledge/db_snapshot.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -1457,7 +1457,7 @@
    "purpose": "Binds the snapshot, migration and table-restore use cases to their SQLite adapters.",
    "role": "composition-root"
   },
-  "docs.py": {
+  "src/knowledge/docs.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -1467,7 +1467,7 @@
    "purpose": "Binds the documentation build/check service to the repository file adapter.",
    "role": "composition-root"
   },
-  "docs_files_port.py": {
+  "src/knowledge/docs_files_port.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -1477,7 +1477,7 @@
    "purpose": "Defines the file reads and writes the documentation generator needs.",
    "role": "port"
   },
-  "docs_rules.py": {
+  "src/knowledge/docs_rules.py": {
    "also": [
     {
      "move_to": "an architecture-classification rules module",
@@ -1500,7 +1500,7 @@
    "purpose": "Renders the generated documentation regions from config text, module sources and command descriptions.",
    "role": "technical-utility"
   },
-  "docs_service.py": {
+  "src/knowledge/docs_service.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -1510,7 +1510,7 @@
    "purpose": "Checks or rewrites the generated documentation regions through the DocsFiles port.",
    "role": "use-case"
   },
-  "docs_store.py": {
+  "src/knowledge/docs_store.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -1520,7 +1520,7 @@
    "purpose": "Implements DocsFiles by reading and writing repository files on disk.",
    "role": "adapter"
   },
-  "entities.py": {
+  "src/knowledge/entities.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -1530,7 +1530,7 @@
    "purpose": "Binds the entity command use cases to the git, file, migration and query adapters.",
    "role": "composition-root"
   },
-  "entities_service.py": {
+  "src/knowledge/entities_service.py": {
    "also": [
     {
      "move_to": "a commit-message helper beside the rules",
@@ -1547,7 +1547,7 @@
    "purpose": "Runs the entity commands (list, find, add, alias, tag, migrate) through ports.",
    "role": "use-case"
   },
-  "entities_store.py": {
+  "src/knowledge/entities_store.py": {
    "also": [
     {
      "move_to": "delete; callers import entity_rules",
@@ -1570,7 +1570,7 @@
    "purpose": "Reads and atomically writes entities.json and commits edits to it.",
    "role": "adapter"
   },
-  "entity_files_port.py": {
+  "src/knowledge/entity_files_port.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -1580,7 +1580,7 @@
    "purpose": "Defines reading and editing of the persisted entity file.",
    "role": "port"
   },
-  "entity_link_rules.py": {
+  "src/knowledge/entity_link_rules.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -1590,7 +1590,7 @@
    "purpose": "Decides which entities a fact mentions and whether a private mention is left unprotected.",
    "role": "business-rule"
   },
-  "entity_link_service.py": {
+  "src/knowledge/entity_link_service.py": {
    "also": [
     {
      "move_to": "the caller that serialises the result",
@@ -1607,7 +1607,7 @@
    "purpose": "Links facts to mentioned entities and refuses a build with unprotected private mentions.",
    "role": "use-case"
   },
-  "entity_migration_port.py": {
+  "src/knowledge/entity_migration_port.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -1617,7 +1617,7 @@
    "purpose": "Defines the keyword-to-entity migration operation the core asks of the outside.",
    "role": "port"
   },
-  "entity_migration_rules.py": {
+  "src/knowledge/entity_migration_rules.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -1627,7 +1627,7 @@
    "purpose": "Plans conversion of privacy keywords into private entities without lowering privacy.",
    "role": "business-rule"
   },
-  "entity_migration_store.py": {
+  "src/knowledge/entity_migration_store.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -1637,7 +1637,7 @@
    "purpose": "Reads and writes the rules and entities files to apply the migration and commit both.",
    "role": "adapter"
   },
-  "entity_queries_port.py": {
+  "src/knowledge/entity_queries_port.py": {
    "also": [
     {
      "move_to": "a subject queries port",
@@ -1654,7 +1654,7 @@
    "purpose": "Defines read queries for entity link counts and subject listings.",
    "role": "port"
   },
-  "entity_queries_store.py": {
+  "src/knowledge/entity_queries_store.py": {
    "also": [
     {
      "move_to": "a subject queries store",
@@ -1677,7 +1677,7 @@
    "purpose": "Runs read-only SQLite queries for entity link counts and subjects.",
    "role": "adapter"
   },
-  "entity_repository_store.py": {
+  "src/knowledge/entity_repository_store.py": {
    "also": [],
    "classified_at": "2026-12-22T23:34:04Z",
    "commit": "9db4c4a",
@@ -1687,7 +1687,7 @@
    "purpose": "Stores entities, aliases and fact-entity links in SQLite and reads the entities file as values.",
    "role": "adapter"
   },
-  "entity_rules.py": {
+  "src/knowledge/entity_rules.py": {
    "also": [
     {
      "move_to": "fact_queries or an entity SQL adapter module",
@@ -1710,7 +1710,7 @@
    "purpose": "Defines entities, their validation, whole-word matching and pure edits.",
    "role": "domain-model"
   },
-  "export_port.py": {
+  "src/knowledge/export_port.py": {
    "also": [
     {
      "move_to": "an import port module",
@@ -1727,7 +1727,7 @@
    "purpose": "Defines what export and import need from the database, export folder, client registry and notes.",
    "role": "port"
   },
-  "export_rules.py": {
+  "src/knowledge/export_rules.py": {
    "also": [
     {
      "move_to": "export_service",
@@ -1756,7 +1756,7 @@
    "purpose": "Defines the deterministic text format, file layout and manifests of a database export.",
    "role": "technical-utility"
   },
-  "export_service.py": {
+  "src/knowledge/export_service.py": {
    "also": [
     {
      "move_to": "the directory export adapter",
@@ -1773,7 +1773,7 @@
    "purpose": "Exports selected tables and notes to files and verifies them against the database.",
    "role": "use-case"
   },
-  "export_store.py": {
+  "src/knowledge/export_store.py": {
    "also": [
     {
      "move_to": "an import store module",
@@ -1802,7 +1802,7 @@
    "purpose": "Implements the export and import ports over SQLite files and directories.",
    "role": "adapter"
   },
-  "fact_entry.py": {
+  "src/knowledge/fact_entry.py": {
    "also": [
     {
      "move_to": "revisions_store or a log codec",
@@ -1831,7 +1831,7 @@
    "purpose": "Models a fact entry and revision with their validity and legacy rules.",
    "role": "domain-model"
   },
-  "fact_ingest.py": {
+  "src/knowledge/fact_ingest.py": {
    "also": [
     {
      "move_to": "a build identity adapter module",
@@ -1854,7 +1854,7 @@
    "purpose": "Binds the fact ingest use case to the build step's repositories and inputs.",
    "role": "composition-root"
   },
-  "fact_ingest_decisions.py": {
+  "src/knowledge/fact_ingest_decisions.py": {
    "also": [
     {
      "move_to": "the build step or a presenter",
@@ -1877,7 +1877,7 @@
    "purpose": "Decides which data-file entries load and what fact row and revision each becomes.",
    "role": "business-rule"
   },
-  "fact_ingest_port.py": {
+  "src/knowledge/fact_ingest_port.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -1887,7 +1887,7 @@
    "purpose": "Defines the fact store, revision writer, identity and privacy floor the ingest needs.",
    "role": "port"
   },
-  "fact_ingest_service.py": {
+  "src/knowledge/fact_ingest_service.py": {
    "also": [
     {
      "move_to": "the inputs adapter",
@@ -1910,7 +1910,7 @@
    "purpose": "Loads fact-file entries into the build database and applies the privacy floor.",
    "role": "use-case"
   },
-  "fact_ingest_store.py": {
+  "src/knowledge/fact_ingest_store.py": {
    "also": [
     {
      "move_to": "revisions_store and a unit-of-work module",
@@ -1927,7 +1927,7 @@
    "purpose": "Writes ingested facts, source links and first revisions to SQLite.",
    "role": "adapter"
   },
-  "fact_queries.py": {
+  "src/knowledge/fact_queries.py": {
    "also": [
     {
      "move_to": "a subject context adapter or service",
@@ -1968,7 +1968,7 @@
    "purpose": "Runs the read-only SQLite queries behind the search, show and list commands.",
    "role": "adapter"
   },
-  "fact_reads_port.py": {
+  "src/knowledge/fact_reads_port.py": {
    "also": [
     {
      "move_to": "separate audit and build-info ports",
@@ -1985,7 +1985,7 @@
    "purpose": "Defines every read the command line needs from the built database.",
    "role": "port"
   },
-  "fact_reads_store.py": {
+  "src/knowledge/fact_reads_store.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -1995,7 +1995,7 @@
    "purpose": "Implements FactReads by opening a read-only connection around each query function.",
    "role": "adapter"
   },
-  "fact_repository_port.py": {
+  "src/knowledge/fact_repository_port.py": {
    "also": [],
    "classified_at": "2026-12-22T23:34:03Z",
    "commit": "9db4c4a",
@@ -2005,7 +2005,7 @@
    "purpose": "Declares how the core loads and revises facts and replaces a fact's entity links.",
    "role": "port"
   },
-  "fact_repository_store.py": {
+  "src/knowledge/fact_repository_store.py": {
    "also": [
     {
      "move_to": "entities",
@@ -2028,7 +2028,7 @@
    "purpose": "Implements the fact repository over the entry files and revision log, and over the live SQLite database.",
    "role": "adapter"
   },
-  "fact_rules.py": {
+  "src/knowledge/fact_rules.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -2038,7 +2038,7 @@
    "purpose": "Defines the allowed values of fact fields and identifier patterns.",
    "role": "domain-model"
   },
-  "fact_state.py": {
+  "src/knowledge/fact_state.py": {
    "also": [
     {
      "move_to": "",
@@ -2061,7 +2061,7 @@
    "purpose": "Models a fact's status and visibility and which state changes and replacements are allowed.",
    "role": "domain-model"
   },
-  "facts_batch.py": {
+  "src/knowledge/facts_batch.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -2071,7 +2071,7 @@
    "purpose": "Binds the batch add-facts use case to git, facts-file and single-fact adapters.",
    "role": "composition-root"
   },
-  "facts_batch_rules.py": {
+  "src/knowledge/facts_batch_rules.py": {
    "also": [
     {
      "move_to": "an input parsing module at the boundary",
@@ -2094,7 +2094,7 @@
    "purpose": "Defines batch item parsing, defaults, duplicate detection and result types.",
    "role": "business-rule"
   },
-  "facts_batch_service.py": {
+  "src/knowledge/facts_batch_service.py": {
    "also": [
     {
      "move_to": "facts_batch_rules",
@@ -2117,7 +2117,7 @@
    "purpose": "Validates, privacy-resolves, writes and commits a batch of facts.",
    "role": "use-case"
   },
-  "facts_file_port.py": {
+  "src/knowledge/facts_file_port.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -2127,7 +2127,7 @@
    "purpose": "Declares what the core needs from the new-facts JSON file and its citekey, subject and hash lookups.",
    "role": "port"
   },
-  "fixity_rules.py": {
+  "src/knowledge/fixity_rules.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -2137,7 +2137,7 @@
    "purpose": "Defines the vocabulary of a file fingerprint record: states, columns and a valid SHA-256.",
    "role": "domain-model"
   },
-  "fixity_store.py": {
+  "src/knowledge/fixity_store.py": {
    "also": [
     {
      "move_to": "a pure fixity audit rule module, fed baselines and hashes through a port",
@@ -2172,7 +2172,7 @@
    "purpose": "Hashes and stats files and audits fact baselines against what is on disk.",
    "role": "infrastructure"
   },
-  "identifiers.py": {
+  "src/knowledge/identifiers.py": {
    "also": [
     {
      "move_to": "a source identifier collection module",
@@ -2195,7 +2195,7 @@
    "purpose": "Normalizes and validates DOI, ISBN, ISSN, PMID, arXiv and PMC identifiers for sources.",
    "role": "domain-model"
   },
-  "identity_rules.py": {
+  "src/knowledge/identity_rules.py": {
    "also": [
     {
      "move_to": "the diagnostics presenter",
@@ -2212,7 +2212,7 @@
    "purpose": "Decides how byline names are split and positioned for identity matching.",
    "role": "business-rule"
   },
-  "subject_identity_service.py": {
+  "src/knowledge/subject_identity_service.py": {
    "also": [
     {
      "move_to": "identity_rules",
@@ -2235,7 +2235,7 @@
    "purpose": "Which subject a name means: find-or-create.",
    "role": "use-case"
   },
-  "identity_service.py": {
+  "src/knowledge/identity_service.py": {
    "also": [
     {
      "move_to": "identity_rules",
@@ -2258,7 +2258,7 @@
    "purpose": "Finds or creates sources, vault files and subjects through repository ports during a build.",
    "role": "use-case"
   },
-  "ids.py": {
+  "src/knowledge/ids.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:50Z",
    "commit": "0426110",
@@ -2268,7 +2268,7 @@
    "purpose": "Produces a random source_key for a new fact.",
    "role": "adapter"
   },
-  "ids_port.py": {
+  "src/knowledge/ids_port.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:50Z",
    "commit": "0426110",
@@ -2278,7 +2278,7 @@
    "purpose": "Declares how the core obtains a fresh source_key.",
    "role": "port"
   },
-  "import_service.py": {
+  "src/knowledge/import_service.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:50Z",
    "commit": "0426110",
@@ -2288,7 +2288,7 @@
    "purpose": "Imports a verified export into a new database and removes it on failure.",
    "role": "use-case"
   },
-  "inbox.py": {
+  "src/knowledge/inbox.py": {
    "also": [
     {
      "move_to": "inbox presenter module",
@@ -2329,7 +2329,7 @@
    "purpose": "Serves a local web page for reviewing and editing pending facts.",
    "role": "delivery"
   },
-  "ingest/__init__.py": {
+  "src/knowledge/ingest/__init__.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:50Z",
    "commit": "0426110",
@@ -2339,7 +2339,7 @@
    "purpose": "Marks the ingest package.",
    "role": "infrastructure"
   },
-  "ingest/apply_fact_revisions.py": {
+  "src/knowledge/ingest/apply_fact_revisions.py": {
    "also": [
     {
      "move_to": "the build composition root",
@@ -2356,7 +2356,7 @@
    "purpose": "Build step that applies the revision log to the built database and reports the counts.",
    "role": "delivery"
   },
-  "ingest/backfill_dates.py": {
+  "src/knowledge/ingest/backfill_dates.py": {
    "also": [
     {
      "move_to": "the composition root",
@@ -2379,7 +2379,7 @@
    "purpose": "Command-line tool that backfills legacy date_added values into the fact files.",
    "role": "delivery"
   },
-  "ingest/backfill_extracted_hashes.py": {
+  "src/knowledge/ingest/backfill_extracted_hashes.py": {
    "also": [
     {
      "move_to": "the composition root",
@@ -2402,7 +2402,7 @@
    "purpose": "Command-line tool that backfills extracted_from_sha256 baselines into legacy fact entries.",
    "role": "delivery"
   },
-  "ingest/backfill_rules.py": {
+  "src/knowledge/ingest/backfill_rules.py": {
    "also": [
     {
      "move_to": "a backfill rules module",
@@ -2425,7 +2425,7 @@
    "purpose": "Inserts keys into JSON array text without changing other bytes and verifies the result.",
    "role": "technical-utility"
   },
-  "ingest/backfill_source_keys.py": {
+  "src/knowledge/ingest/backfill_source_keys.py": {
    "also": [
     {
      "move_to": "the composition root",
@@ -2454,7 +2454,7 @@
    "purpose": "Backfills source_key into legacy fact files under lock and atomically, with a dry run by default.",
    "role": "use-case"
   },
-  "ingest/fact_ingest_rules.py": {
+  "src/knowledge/ingest/fact_ingest_rules.py": {
    "also": [
     {
      "move_to": "a fact-hints parser module",
@@ -2477,7 +2477,7 @@
    "purpose": "Decides which fact entries are loadable, whether they are personal, and whether their dates and keys are valid.",
    "role": "business-rule"
   },
-  "ingest/facts.py": {
+  "src/knowledge/ingest/facts.py": {
    "also": [
     {
      "move_to": "fact_ingest",
@@ -2500,7 +2500,7 @@
    "purpose": "Build step that ingests the fact files and prints the report.",
    "role": "delivery"
   },
-  "ingest/link_entities.py": {
+  "src/knowledge/ingest/link_entities.py": {
    "also": [
     {
      "move_to": "the build composition root",
@@ -2517,7 +2517,7 @@
    "purpose": "Build step that loads entities.json and links facts to entities.",
    "role": "delivery"
   },
-  "ingest/link_source_relations.py": {
+  "src/knowledge/ingest/link_source_relations.py": {
    "also": [
     {
      "move_to": "the build composition root",
@@ -2534,7 +2534,7 @@
    "purpose": "Build step that loads source-to-source relations after all sources exist.",
    "role": "delivery"
   },
-  "ingest/literature_sources.py": {
+  "src/knowledge/ingest/literature_sources.py": {
    "also": [
     {
      "move_to": "the build composition root",
@@ -2551,7 +2551,7 @@
    "purpose": "Build step that inserts sources parsed from the vault citation notes.",
    "role": "delivery"
   },
-  "ingest/seed_general_facts.py": {
+  "src/knowledge/ingest/seed_general_facts.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:50Z",
    "commit": "0426110",
@@ -2561,7 +2561,7 @@
    "purpose": "Build step that ingests general_facts.json and prints the report.",
    "role": "delivery"
   },
-  "ingest/seed_sources.py": {
+  "src/knowledge/ingest/seed_sources.py": {
    "also": [
     {
      "move_to": "the build composition root",
@@ -2578,7 +2578,7 @@
    "purpose": "Build step that inserts the hand-authored sources.",
    "role": "delivery"
   },
-  "ingest/seed_subject_hierarchy.py": {
+  "src/knowledge/ingest/seed_subject_hierarchy.py": {
    "also": [
     {
      "move_to": "the build composition root",
@@ -2595,7 +2595,7 @@
    "purpose": "Build step that loads the subject hierarchy from subjects.json.",
    "role": "delivery"
   },
-  "ingest/shared.py": {
+  "src/knowledge/ingest/shared.py": {
    "also": [
     {
      "move_to": "fact_ingest_service callers or a hints adapter",
@@ -2618,7 +2618,7 @@
    "purpose": "Holds shared ingest helpers: hint-file loading and a generic SQL get-or-create.",
    "role": "infrastructure"
   },
-  "ingest/source_ingest_rules.py": {
+  "src/knowledge/ingest/source_ingest_rules.py": {
    "also": [
     {
      "move_to": "a source classification rules module",
@@ -2653,7 +2653,7 @@
    "purpose": "Translates a citation note's frontmatter and body into a source row.",
    "role": "adapter"
   },
-  "ingest/source_readers.py": {
+  "src/knowledge/ingest/source_readers.py": {
    "also": [
     {
      "move_to": "the build composition root",
@@ -2670,7 +2670,7 @@
    "purpose": "Reads manual_sources.json and vault notes into SourceRecord objects and relations.",
    "role": "adapter"
   },
-  "inputs_port.py": {
+  "src/knowledge/inputs_port.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:50Z",
    "commit": "0426110",
@@ -2680,7 +2680,7 @@
    "purpose": "Declares the files, databases and fingerprints a build step reads from outside.",
    "role": "port"
   },
-  "knowledge.py": {
+  "src/knowledge/cli_main.py": {
    "also": [
     {
      "move_to": "a CLI runner module",
@@ -2697,7 +2697,7 @@
    "purpose": "Assembles the Typer CLI from the command modules and wires the container.",
    "role": "composition-root"
   },
-  "leak_rules.py": {
+  "src/knowledge/leak_rules.py": {
    "also": [
     {
      "move_to": "the leak report presenter",
@@ -2726,7 +2726,7 @@
    "purpose": "Decides which private strings are markers and whether any appear in a normal-tier database.",
    "role": "business-rule"
   },
-  "leak_scan_store.py": {
+  "src/knowledge/leak_scan_store.py": {
    "also": [
     {
      "move_to": "leak_rules, with the store returning raw rows and flags",
@@ -2743,7 +2743,7 @@
    "purpose": "Reads all cells of a normal database and the private rows of the full database, read-only.",
    "role": "adapter"
   },
-  "lifecycle.py": {
+  "src/knowledge/lifecycle.py": {
    "also": [],
    "classified_at": "2026-12-22T23:34:04Z",
    "commit": "9db4c4a",
@@ -2763,7 +2763,7 @@
    "purpose": "Declares the privacy-floor and subject reads that lifecycle decisions need.",
    "role": "port"
   },
-  "lifecycle_rules.py": {
+  "src/knowledge/lifecycle_rules.py": {
    "also": [
     {
      "move_to": "adapters",
@@ -2786,7 +2786,7 @@
    "purpose": "Decides whether a retract, supersede, visibility change or edit is written, unchanged or refused.",
    "role": "business-rule"
   },
-  "lifecycle_service.py": {
+  "src/knowledge/lifecycle_service.py": {
    "also": [
     {
      "move_to": "entities",
@@ -2813,7 +2813,7 @@
    "purpose": "Reads the privacy rules file, the database subject tree and entry subjects for lifecycle decisions.",
    "role": "adapter"
   },
-  "live_schema_store.py": {
+  "src/knowledge/live_schema_store.py": {
    "also": [
     {
      "move_to": "an audit context store module",
@@ -2830,7 +2830,7 @@
    "purpose": "Installs live-only tables, audit triggers and append-only guards on a SQLite database.",
    "role": "infrastructure"
   },
-  "local_buildfiles.py": {
+  "src/knowledge/local_buildfiles.py": {
    "also": [
     {
      "move_to": "a step loader module",
@@ -2859,7 +2859,7 @@
    "purpose": "Implements the build's file port on the real disk, SQLite and Python module loader.",
    "role": "adapter"
   },
-  "local_datafiles.py": {
+  "src/knowledge/local_datafiles.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:50Z",
    "commit": "0426110",
@@ -2869,7 +2869,7 @@
    "purpose": "Implements the DataFiles port with real files, atomic writes and locks.",
    "role": "adapter"
   },
-  "local_inputs.py": {
+  "src/knowledge/local_inputs.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:50Z",
    "commit": "0426110",
@@ -2879,7 +2879,7 @@
    "purpose": "Implements the Inputs port with the file system, vault SQLite database, fingerprints and acquisition attributes.",
    "role": "adapter"
   },
-  "local_stores.py": {
+  "src/knowledge/local_stores.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:50Z",
    "commit": "0426110",
@@ -2889,7 +2889,7 @@
    "purpose": "Implements the build steps' store provider by handing out the concrete SQLite repositories and store functions.",
    "role": "adapter"
   },
-  "locations.py": {
+  "src/knowledge/locations.py": {
    "also": [
     {
      "move_to": "a session/access config value",
@@ -2912,7 +2912,7 @@
    "purpose": "Immutable value of configured data paths plus pure path-string helpers.",
    "role": "technical-utility"
   },
-  "locks.py": {
+  "src/knowledge/locks.py": {
    "also": [
     {
      "move_to": "fs_retry.py",
@@ -2929,7 +2929,7 @@
    "purpose": "Inter-process sidecar file locking on POSIX and Windows.",
    "role": "infrastructure"
   },
-  "mcp.py": {
+  "src/knowledge/mcp.py": {
    "also": [
     {
      "move_to": "an adapter module for the session",
@@ -2946,7 +2946,7 @@
    "purpose": "Wires the MCP message handler to the capture, lookup, session and source-page dependencies.",
    "role": "composition-root"
   },
-  "mcp_moded_store.py": {
+  "src/knowledge/mcp_moded_store.py": {
    "also": [
     {
      "move_to": "modes.py (visible_statuses) applied in modes_store",
@@ -2969,7 +2969,7 @@
    "purpose": "Applies the session mode to MCP fact reads and writes over the SQLite stores.",
    "role": "adapter"
   },
-  "mcp_port.py": {
+  "src/knowledge/mcp_port.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:50Z",
    "commit": "0426110",
@@ -2979,7 +2979,7 @@
    "purpose": "Interfaces the MCP handler needs: fact capture, session identity, source page reading and fact lookup.",
    "role": "port"
   },
-  "mcp_rules.py": {
+  "src/knowledge/mcp_rules.py": {
    "also": [
     {
      "move_to": "jsonrpc.py",
@@ -3020,7 +3020,7 @@
    "purpose": "Defines the MCP tool catalog, JSON-RPC envelopes, argument checks and reply wording.",
    "role": "delivery"
   },
-  "mcp_server.py": {
+  "src/knowledge/mcp_server.py": {
    "also": [
     {
      "move_to": "mcp.py / container",
@@ -3043,7 +3043,7 @@
    "purpose": "Runs the MCP stdio loop, reading lines and writing replies.",
    "role": "delivery"
   },
-  "mcp_service.py": {
+  "src/knowledge/mcp_service.py": {
    "also": [
     {
      "move_to": "a record-researched-fact use case",
@@ -3060,7 +3060,7 @@
    "purpose": "Dispatches one JSON-RPC message to the matching MCP method or tool and returns the reply line.",
    "role": "delivery"
   },
-  "memory_files_port.py": {
+  "src/knowledge/memory_files_port.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:50Z",
    "commit": "0426110",
@@ -3070,7 +3070,7 @@
    "purpose": "Interface for discovering and reading source memory files during import.",
    "role": "port"
   },
-  "migrate_memory.py": {
+  "src/knowledge/migrate_memory.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:50Z",
    "commit": "0426110",
@@ -3080,7 +3080,7 @@
    "purpose": "Binds the memory import use case to its real adapters.",
    "role": "composition-root"
   },
-  "migrate_memory_rules.py": {
+  "src/knowledge/migrate_memory_rules.py": {
    "also": [
     {
      "move_to": "memory_file_format.py",
@@ -3103,7 +3103,7 @@
    "purpose": "Decides how each memory file maps to a pending fact, or why it is skipped, changed or rejected.",
    "role": "business-rule"
   },
-  "migrate_memory_service.py": {
+  "src/knowledge/migrate_memory_service.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:50Z",
    "commit": "0426110",
@@ -3113,7 +3113,7 @@
    "purpose": "Plans and performs the import of memory files as facts and commits the result.",
    "role": "use-case"
   },
-  "migrate_memory_store.py": {
+  "src/knowledge/migrate_memory_store.py": {
    "also": [
     {
      "move_to": "revisions_store / a fact-file reader",
@@ -3136,7 +3136,7 @@
    "purpose": "Finds and reads memory files from the filesystem for the import.",
    "role": "adapter"
   },
-  "migration_rules.py": {
+  "src/knowledge/migration_rules.py": {
    "also": [
     {
      "move_to": "adapters",
@@ -3153,7 +3153,7 @@
    "purpose": "Decides whether a live database may be migrated and which numbered steps to apply.",
    "role": "business-rule"
   },
-  "migration_service.py": {
+  "src/knowledge/migration_service.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:50Z",
    "commit": "0426110",
@@ -3163,7 +3163,7 @@
    "purpose": "Migrates a database schema, taking a snapshot first and applying steps one at a time.",
    "role": "use-case"
   },
-  "modes.py": {
+  "src/knowledge/modes.py": {
    "also": [
     {
      "move_to": "the MCP/CLI delivery layer",
@@ -3192,7 +3192,7 @@
    "purpose": "Defines what each access mode (off, normal, private) may read and write.",
    "role": "business-rule"
   },
-  "modes_store.py": {
+  "src/knowledge/modes_store.py": {
    "also": [
     {
      "move_to": "validtime / query input validation",
@@ -3209,7 +3209,7 @@
    "purpose": "Runs the mode-filtered SQL queries for facts, subjects and history.",
    "role": "adapter"
   },
-  "new_fact.py": {
+  "src/knowledge/new_fact.py": {
    "also": [
     {
      "move_to": "add_fact_store.py or fact_entry_format.py",
@@ -3244,7 +3244,7 @@
    "purpose": "Defines a new fact and the rules it must satisfy before it is stored.",
    "role": "business-rule"
   },
-  "normal_db.py": {
+  "src/knowledge/normal_db.py": {
    "also": [
     {
      "move_to": "frameworks",
@@ -3261,7 +3261,7 @@
    "purpose": "Script and public facade for building the private-data-free copy of the database.",
    "role": "delivery"
   },
-  "normal_db_port.py": {
+  "src/knowledge/normal_db_port.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:50Z",
    "commit": "0426110",
@@ -3271,7 +3271,7 @@
    "purpose": "Interfaces for reading the full database, writing the normal one and scanning it for leaks.",
    "role": "port"
   },
-  "normal_db_service.py": {
+  "src/knowledge/normal_db_service.py": {
    "also": [
     {
      "move_to": "leak_check_service.py",
@@ -3288,7 +3288,7 @@
    "purpose": "Builds the privacy-safe database atomically and refuses it on any leak.",
    "role": "use-case"
   },
-  "normal_db_store.py": {
+  "src/knowledge/normal_db_store.py": {
    "also": [
     {
      "move_to": "schema_normal.sql",
@@ -3305,7 +3305,7 @@
    "purpose": "Reads rows from the full SQLite database and writes and inspects the normal one.",
    "role": "adapter"
   },
-  "normal_outputs.py": {
+  "src/knowledge/normal_outputs.py": {
    "also": [
     {
      "move_to": "",
@@ -3328,7 +3328,7 @@
    "purpose": "Implements the after-build outputs: table-count report, building and discarding the normal database.",
    "role": "adapter"
   },
-  "normal_rules.py": {
+  "src/knowledge/normal_rules.py": {
    "also": [
     {
      "move_to": "normal_schema.py; delete qmarks",
@@ -3363,7 +3363,7 @@
    "purpose": "Selects which rows and text fields may be copied into the privacy-safe database.",
    "role": "business-rule"
   },
-  "paths.py": {
+  "src/knowledge/paths.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:50Z",
    "commit": "0426110",
@@ -3373,7 +3373,7 @@
    "purpose": "Loads the TOML config and environment overrides into Locations.",
    "role": "infrastructure"
   },
-  "pipeline_context.py": {
+  "src/knowledge/pipeline_context.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:50Z",
    "commit": "0426110",
@@ -3383,7 +3383,7 @@
    "purpose": "Bundle of the locations and dependencies handed to each build step.",
    "role": "use-case"
   },
-  "privacy.py": {
+  "src/knowledge/privacy.py": {
    "also": [
     {
      "move_to": "adapters",
@@ -3412,7 +3412,7 @@
    "purpose": "Computes a fact's visibility from the request, subject tags, keywords and private entities, failing closed.",
    "role": "business-rule"
   },
-  "privacy_floor_service.py": {
+  "src/knowledge/privacy_floor_service.py": {
    "also": [
     {
      "move_to": "privacy_floor_port.py",
@@ -3429,7 +3429,7 @@
    "purpose": "Re-applies current privacy rules to every fact and subject, raising only.",
    "role": "use-case"
   },
-  "privacy_rules_port.py": {
+  "src/knowledge/privacy_rules_port.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:51Z",
    "commit": "0426110",
@@ -3439,7 +3439,7 @@
    "purpose": "Interface for loading and saving privacy rules and preparing their directory.",
    "role": "port"
   },
-  "privacy_store.py": {
+  "src/knowledge/privacy_store.py": {
    "also": [
     {
      "move_to": "privacy_rules_file_store.py (rest is the SQLite repository)",
@@ -3462,7 +3462,7 @@
    "purpose": "Persists privacy rules in their file and applies them to database rows.",
    "role": "adapter"
   },
-  "private_edit_store.py": {
+  "src/knowledge/private_edit_store.py": {
    "also": [
     {
      "move_to": "CLI presenters",
@@ -3485,7 +3485,7 @@
    "purpose": "Runs the shared edit, clean-tree check, write and commit flow for hand-curated data files.",
    "role": "use-case"
   },
-  "private_git.py": {
+  "src/knowledge/private_git.py": {
    "also": [
     {
      "move_to": "CLI presenters",
@@ -3502,7 +3502,7 @@
    "purpose": "Runs git to check, describe and commit the private data repository.",
    "role": "infrastructure"
   },
-  "private_git_port.py": {
+  "src/knowledge/private_git_port.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:51Z",
    "commit": "0426110",
@@ -3512,7 +3512,7 @@
    "purpose": "Interface and error type for git operations on the private repository.",
    "role": "port"
   },
-  "queries.py": {
+  "src/knowledge/queries.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:51Z",
    "commit": "0426110",
@@ -3522,7 +3522,7 @@
    "purpose": "Binds the read service to the SQLite read adapter.",
    "role": "composition-root"
   },
-  "queries_service.py": {
+  "src/knowledge/queries_service.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:51Z",
    "commit": "0426110",
@@ -3532,7 +3532,7 @@
    "purpose": "Read-side operations over facts, subjects, history, audits and build info.",
    "role": "use-case"
   },
-  "quote_check_rules.py": {
+  "src/knowledge/quote_check_rules.py": {
    "also": [
     {
      "move_to": "the source page adapter",
@@ -3555,7 +3555,7 @@
    "purpose": "Decides whether a quote appears word for word in a source's text.",
    "role": "business-rule"
   },
-  "refresh.py": {
+  "src/knowledge/refresh.py": {
    "also": [
     {
      "move_to": "adapters",
@@ -3578,7 +3578,7 @@
    "purpose": "Wires the refresh use case to its adapters and exposes refresh_database.",
    "role": "composition-root"
   },
-  "refresh_port.py": {
+  "src/knowledge/refresh_port.py": {
    "also": [],
    "classified_at": "2026-12-22T23:34:03Z",
    "commit": "9db4c4a",
@@ -3588,7 +3588,7 @@
    "purpose": "Declares the merge session, live store and scratch build that a refresh needs.",
    "role": "port"
   },
-  "refresh_rules.py": {
+  "src/knowledge/refresh_rules.py": {
    "also": [
     {
      "move_to": "",
@@ -3611,7 +3611,7 @@
    "purpose": "Decides which live rows a refresh inserts, updates or deletes from a freshly built scratch database.",
    "role": "business-rule"
   },
-  "refresh_service.py": {
+  "src/knowledge/refresh_service.py": {
    "also": [
     {
      "move_to": "entities",
@@ -3634,7 +3634,7 @@
    "purpose": "Merges the input files into the live database: scratch build, snapshot, transactional merge, privacy re-apply, normal rebuild.",
    "role": "use-case"
   },
-  "refresh_store.py": {
+  "src/knowledge/refresh_store.py": {
    "also": [
     {
      "move_to": "use-cases",
@@ -3651,7 +3651,7 @@
    "purpose": "Performs the refresh's row reads and writes on the live and scratch SQLite databases in one transaction.",
    "role": "adapter"
   },
-  "restore_tables_service.py": {
+  "src/knowledge/restore_tables_service.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:51Z",
    "commit": "0426110",
@@ -3661,7 +3661,7 @@
    "purpose": "Replaces chosen database tables from a snapshot or export, with safety snapshot and rollback.",
    "role": "use-case"
   },
-  "review.py": {
+  "src/knowledge/review.py": {
    "also": [],
    "classified_at": "2026-12-22T23:34:04Z",
    "commit": "9db4c4a",
@@ -3671,7 +3671,7 @@
    "purpose": "Binds the review use case to the real git, rules, reads and fact-file adapters.",
    "role": "composition-root"
   },
-  "review_reads_port.py": {
+  "src/knowledge/review_reads_port.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:51Z",
    "commit": "0426110",
@@ -3681,7 +3681,7 @@
    "purpose": "Interface for reading the pending queue and current fact states.",
    "role": "port"
   },
-  "review_rules.py": {
+  "src/knowledge/review_rules.py": {
    "also": [
     {
      "move_to": "adapters",
@@ -3704,7 +3704,7 @@
    "purpose": "Decides which facts are pending, how refs resolve and what privacy basis a stored visibility has.",
    "role": "business-rule"
   },
-  "review_service.py": {
+  "src/knowledge/review_service.py": {
    "also": [
     {
      "move_to": "entities",
@@ -3727,7 +3727,7 @@
    "purpose": "Lists pending facts and approves or rejects them in batches with one commit.",
    "role": "use-case"
   },
-  "review_store.py": {
+  "src/knowledge/review_store.py": {
    "also": [
     {
      "move_to": "revisions (domain)",
@@ -3754,7 +3754,7 @@
    "purpose": "Declares the review operations that other use cases depend on.",
    "role": "port"
   },
-  "revision_apply_rules.py": {
+  "src/knowledge/revision_apply_rules.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:51Z",
    "commit": "0426110",
@@ -3764,7 +3764,7 @@
    "purpose": "Decides how logged revisions map onto the facts row and validates the log against the original entries.",
    "role": "business-rule"
   },
-  "revision_apply_service.py": {
+  "src/knowledge/revision_apply_service.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:51Z",
    "commit": "0426110",
@@ -3774,7 +3774,7 @@
    "purpose": "Applies the revision log to a built database and then re-raises the privacy floor.",
    "role": "use-case"
   },
-  "revisions.py": {
+  "src/knowledge/revisions.py": {
    "also": [
     {
      "move_to": "adapters",
@@ -3807,7 +3807,7 @@
    "purpose": "Declares loading the fact entries that the revision log applies to.",
    "role": "port"
   },
-  "revisions_store.py": {
+  "src/knowledge/revisions_store.py": {
    "also": [
     {
      "move_to": "a revision history reader adapter",
@@ -3848,7 +3848,7 @@
    "purpose": "Persists fact revisions in the JSONL log and in SQLite.",
    "role": "adapter"
   },
-  "rules_edit.py": {
+  "src/knowledge/rules_edit.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:51Z",
    "commit": "0426110",
@@ -3858,7 +3858,7 @@
    "purpose": "Wires the privacy-rules editing use case to the real store and git adapters.",
    "role": "composition-root"
   },
-  "rules_edit_service.py": {
+  "src/knowledge/rules_edit_service.py": {
    "also": [
     {
      "move_to": "a privacy rules query module",
@@ -3875,7 +3875,7 @@
    "purpose": "Edits the privacy rules file and commits it under a clean-tree safety check.",
    "role": "use-case"
   },
-  "codepaths.py": {
+  "src/knowledge/codepaths.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:51Z",
    "commit": "de51cc0",
@@ -3885,7 +3885,7 @@
    "purpose": "Says where the program's own files are.",
    "role": "adapter"
   },
-  "script_runner.py": {
+  "src/knowledge/script_runner.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:51Z",
    "commit": "0426110",
@@ -3895,7 +3895,7 @@
    "purpose": "Runs repo scripts and modules as child processes with a controlled environment.",
    "role": "adapter"
   },
-  "script_runner_port.py": {
+  "src/knowledge/script_runner_port.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:51Z",
    "commit": "0426110",
@@ -3905,7 +3905,7 @@
    "purpose": "Declares how a use case starts a script or module with given settings.",
    "role": "port"
   },
-  "scripts.py": {
+  "src/knowledge/scripts.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:51Z",
    "commit": "0426110",
@@ -3915,7 +3915,7 @@
    "purpose": "Wires the script-backed commands to the real runner.",
    "role": "composition-root"
   },
-  "scripts_service.py": {
+  "src/knowledge/scripts_service.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:51Z",
    "commit": "0426110",
@@ -3925,7 +3925,7 @@
    "purpose": "Rebuilds the database or runs a client tool through the ScriptRunner port with matching configuration.",
    "role": "use-case"
   },
-  "snapshot_port.py": {
+  "src/knowledge/snapshot_port.py": {
    "also": [
     {
      "move_to": "migrations port module",
@@ -3948,7 +3948,7 @@
    "purpose": "Declares the outside operations for database snapshots, schema migration and table restore.",
    "role": "port"
   },
-  "snapshot_rules.py": {
+  "src/knowledge/snapshot_rules.py": {
    "also": [
     {
      "move_to": "restore rules module",
@@ -3965,7 +3965,7 @@
    "purpose": "Decides snapshot names, retention pruning and which tables may be restored in place.",
    "role": "business-rule"
   },
-  "snapshot_service.py": {
+  "src/knowledge/snapshot_service.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:51Z",
    "commit": "0426110",
@@ -3975,7 +3975,7 @@
    "purpose": "Takes, lists, prunes and restores database snapshots.",
    "role": "use-case"
   },
-  "snapshot_store.py": {
+  "src/knowledge/snapshot_store.py": {
    "also": [
     {
      "move_to": "migration store module",
@@ -3998,7 +3998,7 @@
    "purpose": "Implements snapshot, schema migration and table restore against SQLite and the filesystem.",
    "role": "adapter"
   },
-  "source_ingest_service.py": {
+  "src/knowledge/source_ingest_service.py": {
    "also": [
     {
      "move_to": "source_record",
@@ -4021,7 +4021,7 @@
    "purpose": "Stores source records, their identifiers, authors and relations, and records referenced vault files.",
    "role": "use-case"
   },
-  "source_page_store.py": {
+  "src/knowledge/source_page_store.py": {
    "also": [
     {
      "move_to": "a link safety policy module; mode gate in the calling use case",
@@ -4038,7 +4038,7 @@
    "purpose": "Fetches the text of a cited web page over restricted HTTPS.",
    "role": "adapter"
   },
-  "source_record.py": {
+  "src/knowledge/source_record.py": {
    "also": [
     {
      "move_to": "identity model module",
@@ -4055,7 +4055,7 @@
    "purpose": "Represents a validated citable source before it has a database id.",
    "role": "domain-model"
   },
-  "source_repository_store.py": {
+  "src/knowledge/source_repository_store.py": {
    "also": [
     {
      "move_to": "vault file repository",
@@ -4072,7 +4072,7 @@
    "purpose": "Implements SourceRepository over the build database's source tables.",
    "role": "adapter"
   },
-  "source_status.py": {
+  "src/knowledge/source_status.py": {
    "also": [
     {
      "move_to": "the source readers",
@@ -4095,7 +4095,7 @@
    "purpose": "Defines source status values and the validity and traversal rules of source relations.",
    "role": "business-rule"
   },
-  "source_status_store.py": {
+  "src/knowledge/source_status_store.py": {
    "also": [
     {
      "move_to": "source_status",
@@ -4112,7 +4112,7 @@
    "purpose": "Queries the database for facts that cite flagged or superseded sources.",
    "role": "adapter"
   },
-  "sources_port.py": {
+  "src/knowledge/sources_port.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:51Z",
    "commit": "0426110",
@@ -4122,7 +4122,7 @@
    "purpose": "Declares where normalized source records and relations are read from.",
    "role": "port"
   },
-  "sql_runner_port.py": {
+  "src/knowledge/sql_runner_port.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:51Z",
    "commit": "0426110",
@@ -4132,7 +4132,7 @@
    "purpose": "Declares running SQL scripts and statements against a database file.",
    "role": "port"
   },
-  "sql_runner_store.py": {
+  "src/knowledge/sql_runner_store.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:51Z",
    "commit": "0426110",
@@ -4152,7 +4152,7 @@
    "purpose": "Placeholder package entry point that prints a greeting.",
    "role": "delivery"
   },
-  "step_stores_port.py": {
+  "src/knowledge/step_stores_port.py": {
    "also": [
     {
      "move_to": "privacy port",
@@ -4181,7 +4181,7 @@
    "purpose": "Declares the data loaders and repository factories that build steps obtain.",
    "role": "port"
   },
-  "subject_files_port.py": {
+  "src/knowledge/subject_files_port.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:51Z",
    "commit": "0426110",
@@ -4191,7 +4191,7 @@
    "purpose": "Declares editing the persisted subject hierarchy file.",
    "role": "port"
   },
-  "subject_hierarchy_service.py": {
+  "src/knowledge/subject_hierarchy_service.py": {
    "also": [
     {
      "move_to": "subject resolution module",
@@ -4208,7 +4208,7 @@
    "purpose": "Loads the subject hierarchy into storage and resolves or creates a fact's subject.",
    "role": "use-case"
   },
-  "subject_repository_store.py": {
+  "src/knowledge/subject_repository_store.py": {
    "also": [],
    "classified_at": "2026-12-22T23:34:04Z",
    "commit": "9db4c4a",
@@ -4218,7 +4218,7 @@
    "purpose": "Stores subjects, hierarchy and aliases in SQLite and translates rejected aliases.",
    "role": "adapter"
   },
-  "subject_rules.py": {
+  "src/knowledge/subject_rules.py": {
    "also": [
     {
      "move_to": "subject resolution rules",
@@ -4259,7 +4259,7 @@
    "purpose": "Defines subject entries, hierarchy and alias rules, edits and the load plan.",
    "role": "business-rule"
   },
-  "subjects.py": {
+  "src/knowledge/subjects.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:51Z",
    "commit": "0426110",
@@ -4269,7 +4269,7 @@
    "purpose": "Wires subject command use cases to git, file and database adapters.",
    "role": "composition-root"
   },
-  "subjects_service.py": {
+  "src/knowledge/subjects_service.py": {
    "also": [
     {
      "move_to": "subject_rules",
@@ -4292,7 +4292,7 @@
    "purpose": "Serves subject queries and the alias, describe and deprecate edits.",
    "role": "use-case"
   },
-  "subjects_store.py": {
+  "src/knowledge/subjects_store.py": {
    "also": [
     {
      "move_to": "delete; import from subject_rules",
@@ -4321,7 +4321,7 @@
    "purpose": "Reads and atomically writes subjects.json and commits edits through private git.",
    "role": "adapter"
   },
-  "textmatch.py": {
+  "src/knowledge/textmatch.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:51Z",
    "commit": "0426110",
@@ -4331,7 +4331,7 @@
    "purpose": "Defines what it means for text to mention a term as a whole word.",
    "role": "business-rule"
   },
-  "timestamps.py": {
+  "src/knowledge/timestamps.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:51Z",
    "commit": "0426110",
@@ -4341,7 +4341,7 @@
    "purpose": "Defines how dates and timestamps are read as UTC instants, including as-of cutoffs.",
    "role": "business-rule"
   },
-  "validtime.py": {
+  "src/knowledge/validtime.py": {
    "also": [
     {
      "move_to": "the SQL query adapter",
@@ -4364,7 +4364,7 @@
    "purpose": "Defines validity intervals on facts with partial-precision dates.",
    "role": "business-rule"
   },
-  "wiring.py": {
+  "src/knowledge/wiring.py": {
    "also": [
     {
      "move_to": "",

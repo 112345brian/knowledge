@@ -13,8 +13,8 @@ import sqlite3
 
 import pytest
 
-from client import music_ingest
-from locations import Locations
+from knowledge.client import music_ingest
+from knowledge.locations import Locations
 from music_fakes import FakeInputs
 from schema_helper import full_schema
 
@@ -217,7 +217,7 @@ def _calls(attr):
     found = []
     for m in codebase.modules():
         rel, path = m.rel, m.path
-        tree = ast.parse(open(path, encoding="utf-8").read())
+        tree = codebase.parse(open(path, encoding="utf-8").read())
         discarded = {id(n.value) for n in ast.walk(tree) if isinstance(n, ast.Expr)}
         for node in ast.walk(tree):
             if isinstance(node, ast.Call) and getattr(node.func, "attr", "") == attr:

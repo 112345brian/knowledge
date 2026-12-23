@@ -5,6 +5,7 @@ read-only connection.
 Everything runs against a small fixture DB built from the repo's real schema.sql
 in a temp dir, reached via KNOWLEDGE_PRIVATE_DIR, so the live db is never touched.
 """
+import reload
 import json
 import os
 import sqlite3
@@ -12,11 +13,12 @@ import subprocess
 import sys
 
 import pytest
-import fact_queries
+from knowledge import fact_queries
 from config_files import write_unused_inputs_config
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-KNOWLEDGE = os.path.join(REPO, "knowledge.py")
+CODE = os.path.join(REPO, "src", "knowledge")
+KNOWLEDGE = os.path.join(REPO, "src", "knowledge", "cli_main.py")
 
 
 class Env:
@@ -35,7 +37,7 @@ class Env:
 
     def build_db(self):
         con = sqlite3.connect(self.db)
-        with open(os.path.join(REPO, "schema.sql")) as f:
+        with open(os.path.join(CODE, "schema.sql")) as f:
             con.executescript(f.read())
         con.executescript("""
             INSERT INTO subjects (id, name, domain, parent_id) VALUES
@@ -62,7 +64,7 @@ class Env:
         con.close()
 
     def cli(self, *args):
-        return subprocess.run([sys.executable, KNOWLEDGE, *args], env=self.env, cwd=self.root,
+        return subprocess.run([sys.executable, "-m", "knowledge", *args], env=self.env, cwd=self.root,
                               capture_output=True, text=True)
 
 
@@ -221,7 +223,7 @@ def test_missing_db_message_and_exit_code(tmp_path, cmd):
     r = e.cli(*cmd)
     assert r.returncode == 1
     assert r.stdout == ""
-    assert r.stderr == f"error: {e.db} doesn't exist -- run `python3 knowledge.py build` first\n"
+    assert r.stderr == f"error: {e.db} doesn't exist -- run `uv run know build` first\n"
 
 
 # ---------------------------------------------------------------- library functions + read-only (issue #18)
@@ -232,14 +234,14 @@ def lib(env, monkeypatch):
     import importlib.util
     monkeypatch.setenv("KNOWLEDGE_CONFIG", env.config)
     for m in ("paths", "fact_queries"):
-        sys.modules.pop(m, None)
+        reload.unload(m)
     spec = importlib.util.spec_from_file_location("knowledge_under_test", KNOWLEDGE)
     mod = importlib.util.module_from_spec(spec)
     monkeypatch.syspath_prepend(REPO)
     spec.loader.exec_module(mod)
     yield mod
     for m in ("paths", "fact_queries"):
-        sys.modules.pop(m, None)
+        reload.unload(m)
 
 
 def test_connect_is_read_only(lib, env):
@@ -258,7 +260,7 @@ def test_connect_is_read_only(lib, env):
 
 def test_connect_missing_db_raises_not_exits(lib, env):
     os.remove(env.db)
-    with pytest.raises(fact_queries.DatabaseNotFound, match="run `python3 knowledge.py build` first"):
+    with pytest.raises(fact_queries.DatabaseNotFound, match="run `uv run know build` first"):
         fact_queries.connect(env.db)
     assert not os.path.exists(env.db)  # ro open must not create it either
 
@@ -302,7 +304,7 @@ def test_functions_return_dicts_and_never_print_or_exit(lib, env, capsys):
 def test_main_converts_missing_db_to_message_and_exit_code(lib, env, capsys):
     os.remove(env.db)
     assert lib.main(["facts"]) == 1
-    assert capsys.readouterr().err == f"error: {env.db} doesn't exist -- run `python3 knowledge.py build` first\n"
+    assert capsys.readouterr().err == f"error: {env.db} doesn't exist -- run `uv run know build` first\n"
 
 
 # ---------------------------------------------------------------- --json (issue #34)
@@ -326,7 +328,7 @@ def test_json_errors_stay_on_stderr_with_same_exit_code(env, tmp_path):
     assert (r.returncode, r.stdout, r.stderr) == (1, "", "error: no fact with id 999\n")
     e = Env(tmp_path / "nodb", with_db=False)
     r = e.cli("facts", "--json")
-    assert r.returncode == 1 and r.stdout == "" and "run `python3 knowledge.py build` first" in r.stderr
+    assert r.returncode == 1 and r.stdout == "" and "run `uv run know build` first" in r.stderr
 
 
 def test_help_works_for_app_and_every_command(env):

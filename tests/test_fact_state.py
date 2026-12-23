@@ -1,7 +1,7 @@
 """FactState: the lifecycle rules as types with behaviour. The wording is what the CLI and the inbox show, so
 it is pinned here; test_lifecycle.py pins that the decisions built on it behave as before."""
-import fact_state
-from fact_state import FactState, Status, Visibility, supersession_cycle
+from knowledge import fact_state
+from knowledge.fact_state import FactState, Status, Visibility, supersession_cycle
 
 
 def test_status_and_visibility_compare_equal_to_the_plain_strings_in_the_data_files():

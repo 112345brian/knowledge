@@ -17,14 +17,15 @@ from datetime import date
 import pytest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CODE = os.path.join(REPO, "src", "knowledge")
 sys.path.insert(0, REPO)
 
-import add_fact  # noqa: E402
-import migrate_memory as mm  # noqa: E402
-import fact_rules
-import migrate_memory_rules
-import new_fact
-from locations import Locations
+from knowledge import add_fact  # noqa: E402
+from knowledge import migrate_memory as mm  # noqa: E402
+from knowledge import fact_rules
+from knowledge import migrate_memory_rules
+from knowledge import new_fact
+from knowledge.locations import Locations
 from appctx import app
 from config_files import write_unused_inputs_config
 
@@ -104,7 +105,7 @@ class W:
         return git(self.private, "status", "--porcelain", "--untracked-files=all")
 
     def cli(self, *args):
-        return subprocess.run([sys.executable, os.path.join(REPO, "knowledge.py"), "migrate-memory",
+        return subprocess.run([sys.executable, "-m", "knowledge", "migrate-memory",
                                "--memory-root", self.projects, *args],
                               env=self.env, cwd=self.root, capture_output=True, text=True)
 
@@ -516,7 +517,7 @@ def test_cli_exit_3_on_commit_failure(w):
 
 
 def test_cli_missing_root_is_exit_1(w):
-    r = subprocess.run([sys.executable, os.path.join(REPO, "knowledge.py"), "migrate-memory", "--memory-root",
+    r = subprocess.run([sys.executable, "-m", "knowledge", "migrate-memory", "--memory-root",
                         os.path.join(w.root, "absent"), "--dry-run"], env=w.env, capture_output=True, text=True)
     assert r.returncode == 1 and "not a directory" in r.stderr
 
@@ -541,13 +542,13 @@ def _discarded_calls(tree, name):
 def test_no_caller_discards_an_append_fact_result():
     offenders = []
     for path in _py_files():
-        tree = ast.parse(open(path, encoding="utf-8", errors="replace").read())
+        tree = codebase.parse(open(path, encoding="utf-8", errors="replace").read())
         offenders += [f"{os.path.relpath(path, REPO)}:{n}" for n in _discarded_calls(tree, "append_fact")]
     assert not offenders, f"AddResult discarded (check .ok): {offenders}"
 
 
 def test_migrate_memory_reads_ok_from_every_append_fact_result():
-    tree = ast.parse(open(os.path.join(REPO, "migrate_memory_service.py"), encoding="utf-8").read())
+    tree = codebase.parse(open(os.path.join(CODE, "migrate_memory_service.py"), encoding="utf-8").read())
     assigned = [n for n in ast.walk(tree) if isinstance(n, ast.Assign) and isinstance(n.value, ast.Call)
                 and getattr(n.value.func, "attr", None) == "append_fact"]
     assert assigned, "expected migrate_memory to call append_fact"
@@ -558,5 +559,5 @@ def test_migrate_memory_reads_ok_from_every_append_fact_result():
 
 
 def test_discard_scan_detects_a_discard():
-    tree = ast.parse("app().add_fact.append_fact(f)\nr = app().add_fact.append_fact(f)\n")
+    tree = codebase.parse("app().add_fact.append_fact(f)\nr = app().add_fact.append_fact(f)\n")
     assert _discarded_calls(tree, "append_fact") == [1]

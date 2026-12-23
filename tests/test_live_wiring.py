@@ -8,11 +8,11 @@ import sys
 
 import pytest
 
-import migration_rules
-import database_facts
-import database_revision_service
-import paths
-import private_git
+from knowledge import migration_rules
+from knowledge import database_facts
+from knowledge import database_revision_service
+from knowledge import paths
+from knowledge import private_git
 from appctx import app
 from test_fact_revisions import world, entry  # noqa: F401  (world is a fixture)
 from test_private_git import GIT_ENV, git
@@ -51,7 +51,7 @@ class Env:
         return git(self.data_dir, "status", "--porcelain", "--untracked-files=all")
 
     def cli(self, *args, stdin=None):
-        return subprocess.run([sys.executable, os.path.join(REPO, "knowledge.py"), *args], input=stdin,
+        return subprocess.run([sys.executable, "-m", "knowledge", *args], input=stdin,
                               capture_output=True, text=True, env=self.env, cwd=REPO, timeout=120)
 
     def mcp(self, *calls):
@@ -79,7 +79,7 @@ class Env:
                 return {s: (status, vis) for s, status, vis in con.execute("SELECT statement, status, visibility FROM facts")}
             finally:
                 con.close()
-        import revisions_store
+        from knowledge import revisions_store
         states = revisions_store.load_current(self.data_dir).states
         return {s["statement"]: (s["status"], s["visibility"]) for s in states.values()}
 
@@ -125,7 +125,7 @@ def test_add_and_review(env):
     if env.live:
         assert f"Added to {env.db} (2 facts total)." in out and "build" not in out and "Committed" not in out
     else:
-        assert "(2 facts total). Run `python3 build.py` to rebuild knowledge.db." in out and "Committed " in out
+        assert "(2 facts total). Run `know build` to rebuild knowledge.db." in out and "Committed " in out
     assert env.facts()["Added by hand."] == ("pending", "private")
     again = env.cli(*ADD)
     assert again.returncode == 1 and "already recorded" in again.stderr

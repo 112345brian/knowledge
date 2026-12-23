@@ -8,6 +8,7 @@ it, and every public method, needs a docstring saying what it does.
 `NOT_YET_DESCRIBED` is a shrinking allowlist of modules written before this rule: a new module may not join it, and a
 module that is brought up to the rule must leave it (the second test fails until it does).
 """
+import codebase
 import ast
 import os
 import re
@@ -123,7 +124,7 @@ NOT_YET_DESCRIBED = frozenset(
     "ingest.source_ingest_rules",
     "ingest.source_readers",
     "inputs_port",
-    "knowledge",
+    "cli_main",
     "leak_rules",
     "leak_scan_store",
     "leak_test",
@@ -198,11 +199,11 @@ NOT_YET_DESCRIBED = frozenset(
 
 def _layers():
     with open(os.path.join(REPO, "tach.toml"), "rb") as f:
-        return {m["path"]: m["layer"] for m in tomllib.load(f)["modules"] if m.get("layer")}
+        return {m["path"].removeprefix("knowledge."): m["layer"] for m in tomllib.load(f)["modules"] if m.get("layer")}
 
 
 def _source(module):
-    return os.path.join(REPO, module.replace(".", os.sep) + ".py")
+    return os.path.join(REPO, "src", "knowledge", module.replace(".", os.sep) + ".py")
 
 
 def _public_defs(tree):
@@ -218,7 +219,7 @@ def _public_defs(tree):
 
 def problems(module, layer):
     """What is missing from `module`'s documentation, as short sentences; empty when it conforms."""
-    tree = ast.parse(open(_source(module), encoding="utf-8").read())
+    tree = codebase.parse(open(_source(module), encoding="utf-8").read())
     doc = ast.get_docstring(tree) or ""
     found = re.findall(r"tach layer `(\w+)`", doc)
     out = []

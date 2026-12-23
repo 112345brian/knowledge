@@ -1,6 +1,7 @@
 """Claim seeding split: normalization and the matching policy are pure (`claims_rules`, tested against a fake
 repository), and the SQLite adapter (`claims_store`) does the INSERTs and keeps SQLite's LIKE behaviour exactly.
 """
+from codebase import CODE_ROOT as CODE
 import importlib.util
 import json
 import os
@@ -9,13 +10,13 @@ from types import SimpleNamespace
 
 import pytest
 
-import claims_rules
-import claims_store
+from knowledge import claims_rules
+from knowledge import claims_store
 from conftest import REPO
 
 
 def load_seed():
-    spec = importlib.util.spec_from_file_location("seed_claims", os.path.join(REPO, "client", "seed_claims.py"))
+    spec = importlib.util.spec_from_file_location("seed_claims", os.path.join(CODE, "client", "seed_claims.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -135,7 +136,7 @@ def test_match_pattern_is_the_prefix_plus_a_wildcard_with_no_escaping():
 def db_with_facts(*statements):
     con = sqlite3.connect(":memory:")
     con.execute("PRAGMA foreign_keys = ON")
-    con.executescript(open(os.path.join(REPO, "schema.sql")).read())
+    con.executescript(open(os.path.join(CODE, "schema.sql")).read())
     con.execute("INSERT INTO subjects (name) VALUES ('s')")
     for s in statements:
         con.execute("INSERT INTO facts (subject_id, statement, trust_level, freshness) VALUES (1, ?, 'medium', 'unreviewed')", (s,))

@@ -5,7 +5,7 @@ import os
 
 import pytest
 
-import new_fact
+from knowledge import new_fact
 from test_fact_revisions import world, entry  # noqa: F401  (world is a fixture)
 from test_review import rw, make_repo, git  # noqa: F401  (rw is a fixture)
 from appctx import app
@@ -108,7 +108,7 @@ def test_outside_a_repository_the_fact_is_written_without_a_commit(rw, tmp_path)
 def test_an_unwritable_facts_file_is_a_result(rw, monkeypatch, how):
     w = rw
     w.seed()
-    import add_fact_store
+    from knowledge import add_fact_store
 
     def fail(*a, **k):
         raise OSError("disk full")

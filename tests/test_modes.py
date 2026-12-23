@@ -4,6 +4,7 @@ Everything runs on a throwaway db built from the real schema.sql; nothing reads 
 Private texts in the fixture all contain a marker from PRIVATE_MARKERS; the leak checks assert
 that none of them appears anywhere in a normal-mode answer.
 """
+from codebase import CODE_ROOT as CODE
 import codebase
 import ast
 import inspect
@@ -14,14 +15,14 @@ import threading
 
 import pytest
 
-import knowledge
-import modes
-import modes_store
-import privacy
-import revisions
-import revisions_store
+from knowledge import cli_main as knowledge
+from knowledge import modes
+from knowledge import modes_store
+from knowledge import privacy
+from knowledge import revisions
+from knowledge import revisions_store
 from test_add_fact import REPO
-import fact_queries
+from knowledge import fact_queries
 
 T1 = "2026-10-01T08:00:00+00:00"
 T2 = "2026-10-02T09:00:00+00:00"
@@ -50,7 +51,7 @@ def _rev(con, fid, n, when, statement, vis, status="active"):
 def db(tmp_path):
     path = str(tmp_path / "k.db")
     con = sqlite3.connect(path)
-    con.executescript(open(os.path.join(REPO, "schema.sql")).read())
+    con.executescript(open(os.path.join(CODE, "schema.sql")).read())
     for name, parent, private in [("alpha", None, 0), ("gamma", None, 0), ("hush", None, 1),
                                   ("solo", None, 0), ("empty", None, 0), ("top", None, 0),
                                   ("child", "top", 0), ("hidden-parent", None, 1),
@@ -570,7 +571,7 @@ def _py_files():
 FACT_READERS_ALLOWED = {
     "compare_store.py",      # compares two whole databases, private rows included, and prints only keys
     "switch_back_store.py",  # writes everything the database holds back into the private files
-    "modes.py", "modes_store.py", "knowledge.py", "cli_common.py", "normal_db.py", "revisions.py", "revisions_store.py", "review_store.py", "privacy_store.py", "claims_store.py", "review.py",
+    "modes.py", "modes_store.py", "cli_main.py", "cli_common.py", "normal_db.py", "revisions.py", "revisions_store.py", "review_store.py", "privacy_store.py", "claims_store.py", "review.py",
     # loads and saves facts for the write use cases; it is not mode filtered, so no read tool may be built on it
     "fact_repository_store.py",
     # CLI-only audit over the full local db (like claims_store); never serves tool results
@@ -648,7 +649,7 @@ def test_the_scan_would_catch_a_bypass(tmp_path):
 
 
 def test_modes_itself_never_writes_sql():
-    src = open(os.path.join(REPO, "modes.py"), encoding="utf-8").read()
+    src = open(os.path.join(CODE, "modes.py"), encoding="utf-8").read()
     assert not re.search(r"\b(INSERT|UPDATE|DELETE|DROP|ALTER|REPLACE|PRAGMA|ATTACH)\b", src.split('"""', 2)[2])
 
 
@@ -660,7 +661,7 @@ def test_no_caller_discards_a_write_decision():
     store; a bare expression statement means the caller ignored it."""
     offenders = []
     for path in _py_files():
-        tree = ast.parse(open(path, encoding="utf-8", errors="replace").read())
+        tree = codebase.parse(open(path, encoding="utf-8", errors="replace").read())
         for node in ast.walk(tree):
             if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
                 f = node.value.func
@@ -671,7 +672,7 @@ def test_no_caller_discards_a_write_decision():
 
 
 def test_discard_scan_detects_a_discard():
-    tree = ast.parse("modes.check_write(s, r)\nx = modes.check_write(s, r)\n")
+    tree = codebase.parse("modes.check_write(s, r)\nx = modes.check_write(s, r)\n")
     hits = [n for n in ast.walk(tree) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)
             and n.value.func.attr in GATED]
     assert len(hits) == 1

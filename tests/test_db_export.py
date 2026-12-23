@@ -10,14 +10,14 @@ import sys
 
 import pytest
 
-import export_rules as rules
-import client_bootstrap
+from knowledge import export_rules as rules
+from knowledge import client_bootstrap
 from schema_helper import full_schema
 from appctx import app
 from config_files import write_config
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-KNOWLEDGE = os.path.join(REPO, "knowledge.py")
+KNOWLEDGE = os.path.join(REPO, "src", "knowledge", "cli_main.py")
 
 
 def make_db(path, extra_statement="Plain."):
@@ -61,11 +61,11 @@ class World:
         open(os.path.join(self.notes, "README.md"), "w").write("readme")
 
     def container(self):
-        from locations import Locations
+        from knowledge.locations import Locations
         return app(Locations(knowledge_db_dir=self.root, private_data_dir=os.path.join(self.root, "data")))
 
     def api(self):
-        import db_export
+        from knowledge import db_export
         return db_export.compose_export(self.db, self.dir, self.notes)
 
     def export(self, tables=(), groups=(), skip=(), notes=False):
@@ -75,7 +75,7 @@ class World:
         return self.api().verify_export(tables, groups, skip, notes)
 
     def restore(self, with_bulk=True, notes_into=None):
-        import db_export
+        from knowledge import db_export
         return db_export.compose_import(self.new_db, self.dir, notes_into).import_database(with_bulk, notes_into is not None)
 
     def files(self, directory=None):
@@ -454,7 +454,7 @@ def test_an_export_folder_with_no_table_parts_cannot_be_imported(w, tmp_path):
 # ---------------------------------------------------------------- the logs
 
 def with_logs(w):
-    import live_schema_store
+    from knowledge import live_schema_store
     con = sqlite3.connect(w.db)
     live_schema_store.install(con)
     live_schema_store.set_context(con, "cli", "s-1", "2026-11-04T10:00:00Z")
@@ -500,7 +500,7 @@ def test_only_the_logs_can_be_exported_and_naming_them_on_a_database_without_the
 def cli(w, *args):
     config = write_config(os.path.join(w.root, "config.toml"), w.root, os.path.join(w.root, "data"),
                           notes_vault=os.path.join(w.root, "vault"))
-    return subprocess.run([sys.executable, KNOWLEDGE, "db", *args], capture_output=True, text=True, cwd=w.root,
+    return subprocess.run([sys.executable, "-m", "knowledge", "db", *args], capture_output=True, text=True, cwd=w.root,
                           env={**os.environ, "KNOWLEDGE_CONFIG": config})
 
 
@@ -549,8 +549,8 @@ def test_verify_exits_1_on_drift_and_the_default_directory_is_in_the_data_dir(w)
 
 @pytest.mark.parametrize("name", ["facts\n", "facts\r\n", "facts\n\n", "fa cts", ""])
 def test_a_table_name_with_a_newline_or_space_is_refused_everywhere(name):
-    import audit_rules
-    import snapshot_rules
+    from knowledge import audit_rules
+    from knowledge import snapshot_rules
     with pytest.raises(rules.ExportError):
         rules.check_table(name)
     with pytest.raises(ValueError):
@@ -566,7 +566,7 @@ def test_a_note_name_with_a_newline_or_directory_part_is_refused(name):
 
 
 def test_a_snapshot_name_with_a_trailing_newline_is_not_a_snapshot():
-    import snapshot_rules
+    from knowledge import snapshot_rules
     assert snapshot_rules.is_snapshot("snapshot-20260101T000000.db")
     assert not snapshot_rules.is_snapshot("snapshot-20260101T000000.db\n")
 
@@ -574,7 +574,7 @@ def test_a_snapshot_name_with_a_trailing_newline_is_not_a_snapshot():
 # ---- identifiers are quoted; the read-only URI is encoded; one export is one moment
 
 def test_a_column_named_like_an_sql_keyword_is_exported_and_imported(tmp_path):
-    import export_store
+    from knowledge import export_store
     db = tmp_path / "keywords.db"
     con = sqlite3.connect(db)
     con.execute('CREATE TABLE t ("order" INTEGER PRIMARY KEY, "group" TEXT)')
@@ -595,7 +595,7 @@ def test_a_column_named_like_an_sql_keyword_is_exported_and_imported(tmp_path):
 
 @pytest.mark.parametrize("folder", ["plain", "with#hash", "with?mark", "with%percent", "with space"])
 def test_a_database_in_a_folder_with_special_characters_is_read_from_that_folder(tmp_path, folder):
-    import export_store
+    from knowledge import export_store
     path = tmp_path / folder / "knowledge.db"
     path.parent.mkdir()
     other = tmp_path / folder.split("#")[0].split("?")[0] / "knowledge.db"      # where a raw `file:` URI would look
@@ -623,7 +623,7 @@ def _two_tables(path, wal):
 
 def test_one_export_reads_every_table_from_the_same_moment_in_wal_mode(tmp_path):
     """A write between two tables must not show in the export of the second: the writer proceeds (WAL), the reader keeps its moment."""
-    import export_store
+    from knowledge import export_store
     path = tmp_path / "k.db"
     _two_tables(path, wal=True)
     reads = export_store.SqliteExportReads(str(path))
@@ -638,7 +638,7 @@ def test_one_export_reads_every_table_from_the_same_moment_in_wal_mode(tmp_path)
 
 
 def test_one_export_holds_its_moment_in_rollback_journal_mode_by_making_a_writer_wait(tmp_path):
-    import export_store
+    from knowledge import export_store
     path = tmp_path / "k.db"
     _two_tables(path, wal=False)
     reads = export_store.SqliteExportReads(str(path))

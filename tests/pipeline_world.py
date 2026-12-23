@@ -226,9 +226,9 @@ DUMP_SCRIPT = r"""
 import json, os, re, sqlite3, sys
 TS = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$")  # CURRENT_TIMESTAMP defaults vary run to run
 sys.path.insert(0, sys.argv[1])
-import build
+from knowledge import build
 out = os.path.join(sys.argv[2], "pipeline.db")
-import paths, clock, local_buildfiles
+from knowledge import paths, clock, local_buildfiles
 build.build(out, paths.load(), clock.from_environment(), local_buildfiles)
 con = sqlite3.connect(out)
 dump = {}
