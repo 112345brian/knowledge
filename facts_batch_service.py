@@ -58,15 +58,15 @@ from facts_batch_rules import (BatchResult, DEFAULT_CAPTURED_VIA, DEFAULT_TRUST,
 from new_fact import DataFileError
 from new_fact import NewFact
 from add_fact_port import AddFact
+from fact_repository_port import FactRepositories
 from facts_file_port import FactsFile
-from private_git_port import PrivateGit
 from locations import FACTS_FILENAME, Locations
 
 
 @dataclass(frozen=True)
 class FactsBatchDeps:
     """Everything this service reaches the world through; the composition root supplies each one."""
-    git: PrivateGit
+    fact_repositories: FactRepositories
     facts_file: FactsFile
     add_fact: AddFact
     locations: Locations
@@ -173,15 +173,16 @@ def add_facts(deps, items, status="active", captured_via=DEFAULT_CAPTURED_VIA, s
     if not todo:
         return result
 
+    repository = deps.fact_repositories.open(deps.facts_file.data_dir_of(data_path), db_path, data_path)
     if dry_run:
         # Show what a real call would do, duplicates included (read-only look at the file).
-        try:
-            existing = facts_batch_rules.existing_keys(deps.facts_file.read_array(data_path))
-        except DataFileError as e:
-            result.errors.append(str(e))
+        recorded = repository.recorded()
+        if not recorded.ok:
+            result.errors.extend(recorded.errors)
             for item, _, _ in todo:
                 item.outcome, item.errors = "not_saved", []
             return result
+        existing = facts_batch_rules.existing_keys(recorded.records)
         for item, fact, _ in todo:
             key = (fact.subject, _norm(fact.statement))
             if key in existing:
@@ -191,49 +192,36 @@ def add_facts(deps, items, status="active", captured_via=DEFAULT_CAPTURED_VIA, s
                 item.outcome = "would_save"
         return result
 
-    repo = None
-    if commit:
-        try:
-            repo = deps.git.find_repo(deps.facts_file.data_dir_of(data_path))
-            if repo is None:
-                result.notes.append(f"{deps.facts_file.data_dir_of(data_path)} is not inside a git repository; the change will not be committed.")
-            elif not allow_dirty:
-                deps.git.ensure_clean_tree(repo)
-        except deps.git.PrivateGitError as e:
-            result.errors.append(str(e))
-            for item, _, _ in todo:
-                item.outcome, item.errors = "not_saved", []
-            return result
+    begun = repository.begin(commit, allow_dirty)
+    if not begun.ok:
+        result.errors.extend(begun.errors)
+        for item, _, _ in todo:
+            item.outcome, item.errors = "not_saved", []
+        return result
+    result.notes.extend(begun.notes)
 
     entries = [deps.add_fact.build_entry(fact, visibility=resolution.visibility) for _, fact, resolution in todo]
 
-    try:
-        total, rejected = deps.facts_file.append_records(data_path, entries, reject=facts_batch_rules.duplicate_reason)
-    except DataFileError as e:
-        result.errors.append(str(e))
+    added = begun.change.append_records(entries, reject=facts_batch_rules.duplicate_reason)
+    if not added.ok:
+        result.errors.extend(added.errors)
         for item, _, _ in todo:
             item.outcome, item.errors = "not_saved", []
         return result
-    except OSError as e:
-        result.errors.append(f"could not write {data_path}: {e}")
-        for item, _, _ in todo:
-            item.outcome, item.errors = "not_saved", []
-        return result
-    rejected = dict(rejected)
+    rejected = dict(added.rejected)
     for pos, ((item, _, _), entry) in enumerate(zip(todo, entries)):
         if pos in rejected:
             item.outcome, item.errors = "duplicate", [rejected[pos]]
         else:
             item.outcome, item.source_key = "saved", entry["source_key"]
-    result.total = total
+    result.total = added.total
 
     saved = result.saved
-    if repo is not None and saved:
+    if saved:
         subjects = sorted({i.subject for i in saved})
         message = f"add-facts: {len(saved)} fact(s) ({', '.join(subjects[:3])}{', ...' if len(subjects) > 3 else ''})"
-        try:
-            result.commit = deps.git.commit_private_change([data_path], message, repo)
-            result.detached = deps.git.is_detached(repo)
-        except deps.git.PrivateGitError as e:
-            result.commit_error = f"the facts ARE in {data_path} but are NOT committed: {e}"
+        published = begun.change.publish(message)
+        result.commit, result.detached = published.commit, published.detached
+        if published.problem:
+            result.commit_error = f"the facts ARE in {published.where} but are {published.problem}"
     return result

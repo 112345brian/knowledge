@@ -7,8 +7,10 @@ import os
 import sqlite3
 from contextlib import closing
 
+import add_fact_store
 import build_rules
 import fact_save
+import migrate_memory_store
 import privacy
 import privacy_store
 import review_store
@@ -16,26 +18,70 @@ import revision_apply_rules
 import revisions
 import revisions_store
 import subjects_store
+from new_fact import DataFileError
 from fact_entry import REVISION_KEYS, RevisionError
-from fact_repository_port import Begun, FloorContext, Found, Loaded, Published
-from locations import join_path
+from fact_repository_port import Added, Begun, FloorContext, Found, Loaded, Published, Recorded, SubjectTree
+from locations import FACTS_FILENAME, join_path
 
 _HISTORY = ("SELECT " + ", ".join(REVISION_KEYS) + " FROM fact_revisions WHERE source_key = ? ORDER BY revision")
 _LATEST = ("SELECT " + ", ".join(f"r.{k}" for k in REVISION_KEYS) + " FROM fact_revisions r WHERE r.revision = "
            "(SELECT MAX(revision) FROM fact_revisions WHERE source_key = r.source_key)")
 _SUBJECTS = "SELECT s.name, p.name FROM subjects s LEFT JOIN subjects p ON p.id = s.parent_id"
+_ALIASES = "SELECT s.name, a.alias FROM subject_aliases a JOIN subjects s ON s.id = a.subject_id"
+_DEPRECATIONS = ("SELECT s.name, s.deprecated, r.name FROM subjects s "
+                 "LEFT JOIN subjects r ON r.id = s.replaced_by_subject_id")
+# Each fact as first recorded: what an entry file holds.
+_ORIGINALS = ("SELECT f.source_key, s.name AS subject, r.statement, r.notes FROM facts f "
+              "JOIN subjects s ON s.id = f.subject_id JOIN fact_revisions r ON r.fact_id = f.id AND r.revision = 1 "
+              "ORDER BY f.id")
 _STORED_TEXT = ("SELECT f.source_key, s.name, f.source_quote, "
                 "(SELECT group_concat(COALESCE(fs.locator, '') || ' ' || COALESCE(fs.quote, ''), char(10)) "
                 "FROM fact_sources fs WHERE fs.fact_id = f.id) "
                 "FROM facts f JOIN subjects s ON s.id = f.subject_id WHERE f.source_key IS NOT NULL")
 
 
-class FileFactRepository:
-    """The entry files and the revision log in `data_dir`; publishing commits the log with `git` (a PrivateGit).
-    `db` is the built database, for fact ids and the subject tree."""
+def _rows(con, sql):
+    cursor = con.execute(sql)
+    names = [d[0] for d in cursor.description]
+    return [dict(zip(names, row)) for row in cursor]
 
-    def __init__(self, data_dir, db=None, git=None):
+
+class FileFactRepository:
+    """The entry files and the revision log in `data_dir`; publishing commits what was written with `git` (a
+    PrivateGit). `db` is the built database, for fact ids, sources and the subject tree; `facts_file` is where new
+    facts are appended."""
+
+    def __init__(self, data_dir, db=None, git=None, facts_file=None):
         self._dir, self._db, self._git = data_dir, db, git
+        self._facts = facts_file or join_path(data_dir, FACTS_FILENAME)
+
+    def citekey_problem(self, citekey):
+        return add_fact_store.citekey_problem(self._db, citekey)
+
+    def canonical_subject(self, subject):
+        return add_fact_store.canonical_subject(self._facts, subject)
+
+    def subject_tree(self):
+        parents, known = add_fact_store.subject_tree(self._db)
+        if known is not None:
+            try:
+                known |= add_fact_store.file_subjects(self._facts)
+            except DataFileError as e:
+                return SubjectTree(problem=str(e))
+        return SubjectTree(parents, known)
+
+    def recorded(self):
+        try:
+            return Recorded(True, add_fact_store.read_array(self._facts))
+        except DataFileError as e:
+            return Recorded(False, errors=[str(e)])
+
+    def source_notes(self):
+        try:
+            notes = migrate_memory_store.existing_entries(self._dir)
+        except (RevisionError, OSError) as e:
+            return Recorded(False, errors=[str(e)])
+        return Recorded(True, [{"source_key": k, "notes": n} for k, n in notes.items()])
 
     def get(self, source_key):
         history = self.history(source_key)
@@ -97,43 +143,140 @@ class FileFactRepository:
                     self._git.ensure_clean_tree(repo)
             except self._git.PrivateGitError as e:
                 return Begun(False, errors=[str(e)])
-        return Begun(True, _FileChange(self._dir, self._git, repo), notes)
+        return Begun(True, _FileChange(self._dir, self._facts, self._git, repo), notes, repo=repo)
 
 
 class _FileChange:
-    def __init__(self, data_dir, git, repo):
-        self._dir, self._git, self._repo = data_dir, git, repo
+    def __init__(self, data_dir, facts_file, git, repo):
+        self._dir, self._facts, self._git, self._repo = data_dir, facts_file, git, repo
+        self._written: list = []
+
+    def _log(self):
+        return join_path(self._dir, revisions_store.REVISIONS_FILENAME)
+
+    def _wrote(self, path):
+        if path not in self._written:
+            self._written.append(path)
+
+    def append_records(self, records, reject=None):
+        try:
+            total, rejected = add_fact_store.append_records(self._facts, records, reject=reject)
+        except DataFileError as e:
+            return Added(False, errors=[str(e)])
+        except OSError as e:
+            return Added(False, errors=[f"could not write {self._facts}: {e}"])
+        if len(rejected) < len(records):
+            self._wrote(self._facts)
+        return Added(True, rejected, total)
 
     def append_revision(self, source_key, changes, reason, via, session_id=None, expect=None, *, clock):
-        return revisions_store.append_revision(source_key, changes, reason, via, session_id, data_dir=self._dir,
-                                               expect=expect, clock=clock)
+        result = revisions_store.append_revision(source_key, changes, reason, via, session_id, data_dir=self._dir,
+                                                 expect=expect, clock=clock)
+        if result.ok:
+            self._wrote(self._log())
+        return result
 
     def publish(self, message):
-        log = join_path(self._dir, revisions_store.REVISIONS_FILENAME)
-        if self._repo is None:
-            return Published(log)
+        where = self._written[0] if self._written else self._log()
+        if self._repo is None or not self._written:
+            return Published(where)
         commit = None
         try:
-            commit = self._git.commit_private_change([log], message, self._repo)
-            return Published(log, commit, self._git.is_detached(self._repo))
+            commit = self._git.commit_private_change(list(self._written), message, self._repo)
+            return Published(where, commit, self._git.is_detached(self._repo))
         except (self._git.PrivateGitError, OSError) as e:
-            return Published(log, commit, problem=f"NOT committed: {e}")
+            return Published(where, commit, problem=f"NOT committed: {e}", detail=str(e))
 
 
 class FileFactRepositories:
     def __init__(self, git):
         self._git = git
 
-    def open(self, data_dir, db=None):
-        return FileFactRepository(data_dir, db, self._git)
+    def open(self, data_dir, db=None, facts_file=None):
+        return FileFactRepository(data_dir, db, self._git, facts_file)
 
 
 class SqliteFactRepository:
     """A database that is the source of truth: the revision, the fact row and the privacy floor change in one
-    transaction. It refuses a database built from files, whose next build would drop the write."""
+    transaction. It refuses a database built from files, whose next build would drop the write. `ingest(con,
+    entry)` inserts one new entry the way a build does (fact, subject, citation, revision 1) without committing, and
+    returns why it could not or None; without it the repository cannot add."""
 
-    def __init__(self, path, rules, rules_path):
-        self.path, self._rules, self._rules_path = path, rules, rules_path
+    def __init__(self, path, rules, rules_path, ingest=None):
+        self.path, self._rules, self._rules_path, self._ingest = path, rules, rules_path, ingest
+
+    def _read(self, sql, *args):
+        with closing(self._connect()) as con:
+            return con.execute(sql, args).fetchall()
+
+    def citekey_problem(self, citekey):
+        try:
+            found = self._read("SELECT 1 FROM sources WHERE citekey = ?", citekey)
+        except sqlite3.Error as e:
+            return f"could not check --source-citekey against {self.path}: {e}", None
+        return (None, None) if found else (f"--source-citekey {citekey!r} not found in sources table", None)
+
+    def canonical_subject(self, subject):
+        try:
+            aliases: dict = {}
+            for name, alias in self._read(_ALIASES):
+                aliases.setdefault(name, []).append(alias)
+            entries = [{"name": name, "aliases": aliases.get(name, []), "deprecated": bool(deprecated),
+                        "replaced_by": replaced_by} for name, deprecated, replaced_by in self._read(_DEPRECATIONS)]
+        except sqlite3.Error as e:
+            return subject, [], str(e)
+        canon, notes, error = subjects_store.check_new_fact(subject, entries)
+        return (subject if error else canon), notes, error
+
+    def subject_tree(self):
+        try:
+            parents = dict(self._read(_SUBJECTS))
+        except sqlite3.Error as e:
+            return SubjectTree(problem=str(e))
+        return SubjectTree(parents, set(parents))
+
+    def _records(self, sql):
+        try:
+            with closing(self._connect()) as con:
+                return Recorded(True, _rows(con, sql))
+        except sqlite3.Error as e:
+            return Recorded(False, errors=[str(e)])
+
+    def recorded(self):
+        return self._records(_ORIGINALS)
+
+    def source_notes(self):
+        return self._records(_ORIGINALS)
+
+    def add(self, records, reject=None):
+        """New facts in one transaction."""
+        if self._ingest is None:
+            return Added(False, errors=["this repository was composed without the means to add facts"])
+        try:
+            rules = self._rules.load_rules(self._rules_path)     # a bad rules file fails closed
+            with closing(self._connect()) as con:
+                return self._add(con, rules, records, reject)
+        except (RevisionError, privacy.PrivacyRulesError, sqlite3.Error, ValueError) as e:
+            return Added(False, errors=[str(e)])
+
+    def _add(self, con, rules, records, reject):
+        con.execute("BEGIN IMMEDIATE")           # closing without COMMIT undoes everything
+        if con.execute("PRAGMA application_id").fetchone()[0] != build_rules.LIVE_APPLICATION_ID:
+            return Added(False, errors=["this database is built from files; change the fact there"])
+        recorded, rejected = _rows(con, _ORIGINALS), []
+        for index, entry in enumerate(records):
+            reason = reject(recorded, entry) if reject is not None else None
+            if reason:
+                rejected.append((index, reason))
+                continue
+            problem = self._ingest(con, entry)
+            if problem:
+                return Added(False, errors=[problem])
+            recorded.append(entry)
+        privacy_store.SqlitePrivacyRepository(con).raise_history_of_private_facts()
+        total = con.execute("SELECT COUNT(*) FROM facts").fetchone()[0]
+        con.execute("COMMIT")
+        return Added(True, rejected, total)
 
     def _connect(self):
         con = sqlite3.connect(self.path, isolation_level=None)
@@ -221,6 +364,9 @@ class SqliteFactRepository:
 class _SqliteChange:
     def __init__(self, repository):
         self._repository = repository
+
+    def append_records(self, records, reject=None):
+        return self._repository.add(records, reject)
 
     def append_revision(self, source_key, changes, reason, via, session_id=None, expect=None, *, clock):
         return self._repository.save(source_key, changes, reason, via, session_id, expect, clock=clock)

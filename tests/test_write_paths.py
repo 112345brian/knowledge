@@ -26,12 +26,11 @@ READ_SEAMS = {"search_facts", "list_facts", "get_fact", "get_history", "fact_as_
 
 # module -> the seams it calls. A module that gains or loses a call fails the test until this table says so.
 WRITERS = {
-    "add_fact_service.py": {"append_records", "commit_private_change"},
-    "facts_batch_service.py": {"append_records", "commit_private_change"},
-    "migrate_memory_service.py": {"commit_private_change"},
-    "lifecycle_service.py": {"append_revision"},        # publishing (the git commit) is behind the fact repository
-    "fact_repository_store.py": {"append_revision", "commit_private_change"},  # the adapters of FactRepository
-    "database_revision_service.py": {"append_revision"}, # writes the live database, not the private files
+    "add_fact_service.py": {"append_records"},          # publishing (the git commit) is behind the fact repository
+    "facts_batch_service.py": {"append_records"},
+        "lifecycle_service.py": {"append_revision"},        # publishing (the git commit) is behind the fact repository
+    "fact_repository_store.py": {"append_records", "append_revision", "commit_private_change"},  # the adapters of FactRepository
+    "database_revision_service.py": {"append_records", "append_revision"}, # writes the live database, not the private files
     "review_service.py": {"append_revision"},
     "rules_edit_service.py": {"save_rules", "commit_private_change"},
     "entities_service.py": {"edit_file"},

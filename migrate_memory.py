@@ -43,6 +43,7 @@ so a concurrent add_fact still just appends its own random-keyed entry.
 __arbor__ = {"ring": "composition"}
 
 import add_fact
+import fact_repository_store
 import migrate_memory_service
 import migrate_memory_store
 import private_git
@@ -55,6 +56,6 @@ def compose(locations, clock, add_fact_api=None):
     """The memory-migration API wired to the real adapters for these `locations`; it adds each fact through
     the single-fact API (pass the one already composed, or one is built)."""
     add_fact_api = add_fact.compose(locations, clock) if add_fact_api is None else add_fact_api
-    deps = migrate_memory_service.MigrateMemoryDeps(git=private_git, clock=clock, memory=migrate_memory_store,
+    deps = migrate_memory_service.MigrateMemoryDeps(fact_repositories=fact_repository_store.FileFactRepositories(private_git), clock=clock, memory=migrate_memory_store,
                                                     add_fact=add_fact_api, locations=locations)
     return bind_all(migrate_memory_service, deps, API)

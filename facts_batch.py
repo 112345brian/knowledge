@@ -48,6 +48,7 @@ __arbor__ = {"ring": "composition"}
 
 import add_fact
 import add_fact_store
+import fact_repository_store
 import facts_batch_service
 import private_git
 from wiring import bind_all
@@ -59,6 +60,7 @@ def compose(locations, clock, add_fact_api=None):
     """The batch-add API wired to the real adapters for these `locations`; it adds each item through the
     single-fact API (pass the one already composed, or one is built)."""
     add_fact_api = add_fact.compose(locations, clock) if add_fact_api is None else add_fact_api
-    deps = facts_batch_service.FactsBatchDeps(git=private_git, facts_file=add_fact_store, add_fact=add_fact_api,
+    deps = facts_batch_service.FactsBatchDeps(fact_repositories=fact_repository_store.FileFactRepositories(private_git),
+                                              facts_file=add_fact_store, add_fact=add_fact_api,
                                               locations=locations)
     return bind_all(facts_batch_service, deps, API)

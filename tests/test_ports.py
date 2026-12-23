@@ -307,28 +307,45 @@ class FakeGit:
 
 
 class FakeFactsFile:
-    def __init__(self):
-        self.records = []
-
-    def citekey_problem(self, db_path, citekey):
-        return None, None
-
-    def subject_tree(self, db_path):
-        return {}, None
-
-    def file_subjects(self, data_path):
-        return set()
-
     def data_dir_of(self, data_path):
         return os.path.dirname(data_path)
 
     def file_sha256(self, path):
         return None
 
-    def canonical_subject(self, data_path, subject):
+
+class FakeStorage:
+    """The part of the fact repository that adding uses, in memory, publishing with a `FakeGit`."""
+
+    def __init__(self, git):
+        self.git, self.records, self.written, self.repo = git, [], False, None
+
+    def open(self, data_dir, db=None, facts_file=None):
+        self.facts_file = facts_file
+        return self
+
+    def citekey_problem(self, citekey):
+        return None, None
+
+    def canonical_subject(self, subject):
         return subject, [], None
 
-    def append_records(self, path, records, reject=None):
+    def subject_tree(self):
+        from fact_repository_port import SubjectTree
+        return SubjectTree()
+
+    def begin(self, publish=True, allow_dirty=False):
+        from fact_repository_port import Begun
+        self.written, self.repo = False, self.git.find_repo("/data") if publish else None
+        if self.repo is not None and not allow_dirty:
+            try:
+                self.git.ensure_clean_tree(self.repo)
+            except self.git.PrivateGitError as e:
+                return Begun(False, errors=[str(e)])
+        return Begun(True, self, repo=self.repo)
+
+    def append_records(self, records, reject=None):
+        from fact_repository_port import Added
         rejected = []
         for i, record in enumerate(records):
             reason = reject(self.records, record) if reject is not None else None
@@ -336,7 +353,18 @@ class FakeFactsFile:
                 rejected.append((i, reason))
             else:
                 self.records.append(record)
-        return len(self.records), rejected
+                self.written = True
+        return Added(True, rejected, len(self.records))
+
+    def publish(self, message):
+        from fact_repository_port import Published
+        if self.repo is None or not self.written:
+            return Published(self.facts_file)
+        try:
+            commit = self.git.commit_private_change([self.facts_file], message, self.repo)
+        except self.git.PrivateGitError as e:
+            return Published(self.facts_file, problem=f"NOT committed: {e}", detail=str(e))
+        return Published(self.facts_file, commit, self.git.is_detached(self.repo))
 
 
 class FakeRules:
@@ -371,9 +399,9 @@ def _fake_locations():
 
 def _record_deps(git):
     import add_fact_service
-    files = FakeFactsFile()
-    return add_fact_service.AddFactDeps(facts_file=files, rules=FakeRules(), clock=FakeClock(), ids=FakeIds(),
-                                        locations=_fake_locations(), git=git), files
+    files = FakeStorage(git)
+    return add_fact_service.AddFactDeps(facts_file=FakeFactsFile(), rules=FakeRules(), clock=FakeClock(), ids=FakeIds(),
+                                        locations=_fake_locations(), fact_repositories=files), files
 
 
 def _fact(**kw):
@@ -466,14 +494,12 @@ def test_verify_checks_that_the_calls_the_protocol_allows_are_accepted():
     assert any("clock.now" in p and "minimal call" in p for p in problems)
     assert wiring.conformance_problems("clock", Fine()) == []
 
-    class Records(dict):               # append_records(path, records, reject): the protocol's reject has a default
-        pass
-    names = ("read_array", "citekey_problem", "subject_tree", "file_subjects", "data_dir_of",
-             "file_sha256", "canonical_subject")
-    ok = type("FF", (), {n: (lambda self, *a, **k: None) for n in names})()
-    ok.append_records = lambda path, records, reject=None: None
-    assert wiring.conformance_problems("facts_file", ok) == []
-    ok.append_records = lambda path, records, reject: None
-    assert any("append_records" in p and "minimal call" in p for p in wiring.conformance_problems("facts_file", ok))
-    ok.append_records = lambda path, rows, reject=None: None       # wrong name: a call by keyword would fail
-    assert any("by parameter name" in p for p in wiring.conformance_problems("facts_file", ok))
+    from fact_repository_port import FactChange      # append_records(records, reject): the reject has a default
+    ports = {"change": FactChange}
+    ok = type("FC", (), {n: (lambda self, *a, **k: None) for n in ("append_revision", "publish")})()
+    ok.append_records = lambda records, reject=None: None
+    assert wiring.conformance_problems("change", ok, ports) == []
+    ok.append_records = lambda records, reject: None
+    assert any("append_records" in p and "minimal call" in p for p in wiring.conformance_problems("change", ok, ports))
+    ok.append_records = lambda rows, reject=None: None       # wrong name: a call by keyword would fail
+    assert any("by parameter name" in p for p in wiring.conformance_problems("change", ok, ports))

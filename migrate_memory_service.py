@@ -46,19 +46,18 @@ __arbor__ = {"ring": "application"}
 from dataclasses import dataclass
 import contextlib
 
-import revisions
 from migrate_memory_rules import FileResult, MigrationReport, plan_file
 from add_fact_port import AddFact
 from clock_port import Clock
+from fact_repository_port import FactRepositories
 from memory_files_port import MemoryFiles
-from private_git_port import PrivateGit
 from locations import Locations
 
 
 @dataclass(frozen=True)
 class MigrateMemoryDeps:
     """Everything this service reaches the world through; the composition root supplies each one."""
-    git: PrivateGit
+    fact_repositories: FactRepositories
     clock: Clock
     memory: MemoryFiles
     add_fact: AddFact
@@ -83,11 +82,12 @@ def migrate(deps, root=None, data_path=None, db_path=None, dry_run=False, allow_
 
     lock = contextlib.nullcontext() if dry_run else deps.memory.run_lock(data_path)
     with lock:
-        try:
-            existing = deps.memory.existing_entries(deps.memory.data_dir_of(data_path))
-        except (revisions.RevisionError, OSError) as e:
-            report.refused = f"cannot read the existing facts: {e}"
+        repository = deps.fact_repositories.open(deps.memory.data_dir_of(data_path), db_path, data_path)
+        recorded = repository.source_notes()
+        if not recorded.ok:
+            report.refused = f"cannot read the existing facts: {'; '.join(recorded.errors)}"
             return report
+        existing = {r["source_key"]: r["notes"] or "" for r in recorded.records}
         todo = []   # (FileResult, NewFact)
         seen_keys: dict[str, str] = {}
         today = today or deps.clock.now().date()
@@ -108,34 +108,28 @@ def migrate(deps, root=None, data_path=None, db_path=None, dry_run=False, allow_
         if dry_run or not todo:
             return report
 
-        repo = None
-        try:
-            repo = deps.git.find_repo(deps.memory.data_dir_of(data_path))
-            if repo is None:
-                report.not_in_git = True
-            elif not allow_dirty:
-                deps.git.ensure_clean_tree(repo)
-        except deps.git.PrivateGitError as e:
-            report.refused = str(e)
+        begun = repository.begin(True, allow_dirty)
+        if not begun.ok:
+            report.refused = "; ".join(begun.errors)
             for res, _ in todo:
                 res.action, res.detail = "problem", "not written: run refused"
             return report
+        report.not_in_git = bool(begun.notes)       # the storage says the change will not be committed
 
         written = 0
         try:
             for res, fact in todo:
-                result = deps.add_fact.append_fact(fact, data_path=data_path, db_path=db_path)
+                result = deps.add_fact.append_fact(fact, data_path=data_path, db_path=db_path, change=begun.change)
                 if not result.ok:
                     res.action, res.detail = "problem", "; ".join(result.errors)
                     continue
                 res.action = "added"
                 written += 1
         finally:
-            if written and repo is not None:
+            if written:
                 message = f"migrate-memory: {written} pending fact{'s' if written != 1 else ''}"
-                try:
-                    report.commit = deps.git.commit_private_change([data_path], message, repo)
-                    report.detached = deps.git.is_detached(repo)
-                except deps.git.PrivateGitError as e:
-                    report.commit_error = str(e)
+                published = begun.change.publish(message)
+                report.commit, report.detached = published.commit, published.detached
+                if published.problem:
+                    report.commit_error = published.detail
     return report

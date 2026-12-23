@@ -1,4 +1,4 @@
-"""Saving a fact's next revision to the database that is the source of truth, with what has to follow: the use case.
+"""Adding a fact or saving its next revision to the database that is the source of truth, with what has to follow: the use case.
 Application ring (tach layer `application`).
 
 The repository writes the revision and the privacy floor in one transaction. After it, the fact's entity links are
@@ -10,12 +10,12 @@ rest was not done.
 __arbor__ = {"ring": "application"}
 
 from dataclasses import dataclass
-from typing import Callable, ContextManager
+from typing import Callable, ContextManager, Sequence, TypeVar
 
 import entity_link_rules
 from build_port import BuildOutputs
 from build_rules import NormalBuildError
-from fact_repository_port import Begun, FactChange, FactEntityLinks, FactRepository, Published
+from fact_repository_port import Added, Begun, FactChange, FactEntityLinks, FactRepository, Published
 from revisions import RevisionResult
 
 
@@ -27,6 +27,8 @@ class DatabaseRevisionDeps:
     entity_links: FactEntityLinks
     outputs: BuildOutputs
 
+
+_Result = TypeVar("_Result", Added, RevisionResult)
 
 class PublishedFactRepository:
     """`fact_repository_port.FactRepository` over a live database and its normal database."""
@@ -55,6 +57,26 @@ class PublishedFactRepository:
         """The privacy rules and subject tree."""
         return self._deps.repository.floor_context(require_tree)
 
+    def citekey_problem(self, citekey):
+        """(error, note) for a cited source."""
+        return self._deps.repository.citekey_problem(citekey)
+
+    def canonical_subject(self, subject):
+        """The subject a new fact is filed under."""
+        return self._deps.repository.canonical_subject(subject)
+
+    def subject_tree(self):
+        """The subject tree."""
+        return self._deps.repository.subject_tree()
+
+    def recorded(self):
+        """The facts a new one is compared with."""
+        return self._deps.repository.recorded()
+
+    def source_notes(self):
+        """Every fact's original notes."""
+        return self._deps.repository.source_notes()
+
     def begin(self, publish=True, allow_dirty=False):
         """Writes that bring the links and the normal database up to date."""
         begun = self._deps.repository.begin(publish, allow_dirty)
@@ -62,23 +84,26 @@ class PublishedFactRepository:
             return begun
         return Begun(True, _PublishedChange(self, begun.change), begun.notes)
 
-    def save(self, change: FactChange, source_key, changes, reason, via, session_id, expect, clock):
-        """(result, why it is not published or None) for one revision, under the rebuild lock."""
+    def write(self, write: Callable[[], _Result], written: Callable[[_Result], Sequence[str]]):
+        """(result, why it is not published or None) for one write of `write()`, under the rebuild lock.
+        `written(result)` names the source keys it saved."""
         result, problem = None, None
         try:
             with self._rebuild_lock():
-                result = change.append_revision(source_key, changes, reason, via, session_id, expect, clock=clock)
-                if result.ok:
-                    self._publish(source_key)
+                result = write()
+                keys = written(result)
+                if keys:
+                    self._publish(keys)
         except Exception as e:      # the port answers with a result, whatever failed
             if result is None or not result.ok:
-                return RevisionResult(False, [str(e)]), None
+                return None, str(e)
             problem = str(e)
         return result, problem
 
-    def _publish(self, source_key):
+    def _publish(self, source_keys):
         try:
-            self._relink(source_key)
+            for source_key in source_keys:
+                self._relink(source_key)
             self._deps.outputs.build_normal(self.path, self._dir)
         except BaseException as e:
             self._deps.outputs.discard_normal(self._dir)
@@ -96,11 +121,25 @@ class _PublishedChange:
     def __init__(self, repository: PublishedFactRepository, change: FactChange):
         self._repository, self._change, self._problem = repository, change, None
 
+    def append_records(self, records, reject=None):
+        def keys(added):
+            left_out = {i for i, _ in added.rejected}
+            return [str(r["source_key"]) for i, r in enumerate(records) if added.ok and i not in left_out]
+        added, problem = self._repository.write(lambda: self._change.append_records(records, reject), keys)
+        if added is None:
+            return Added(False, errors=[problem])
+        self._problem = self._problem or problem
+        return added
+
     def append_revision(self, source_key, changes, reason, via, session_id=None, expect=None, *, clock):
-        result, problem = self._repository.save(self._change, source_key, changes, reason, via, session_id, expect, clock)
+        result, problem = self._repository.write(
+            lambda: self._change.append_revision(source_key, changes, reason, via, session_id, expect, clock=clock),
+            lambda saved: [source_key] if saved.ok else [])
+        if result is None:
+            return RevisionResult(False, [problem])
         self._problem = self._problem or problem
         return result
 
     def publish(self, message):
         problem = None if self._problem is None else f"NOT published: {self._problem}"
-        return Published(str(self._repository.path), problem=problem)
+        return Published(str(self._repository.path), problem=problem, detail=problem)

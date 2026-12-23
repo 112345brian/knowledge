@@ -238,7 +238,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `add_fact_service` | application | application service | Append one ad hoc fact: the use case. |
 | `autobuild_service` | application | application service | The background rebuild, an application service (tach layer `application`): wait until the data has been quiet, rebuild once, and go again… |
 | `build_service` | application | application service | Rebuild the knowledge database: the use case behind `build.py` and `knowledge build`. |
-| `database_revision_service` | application | application service | Saving a fact's next revision to the database that is the source of truth, with what has to follow: the use case. |
+| `database_revision_service` | application | application service | Adding a fact or saving its next revision to the database that is the source of truth, with what has to follow: the use case. |
 | `docs_service` | application | application service | Keep the generated regions of README.md and docs/\*.md in step with the code: `build` rewrites them, `check` reports drift. |
 | `entities_service` | application | application service | Entity command use cases. |
 | `entity_link_service` | application | application service | Link facts to the entities they mention in a built database (#42), and prove no private mention is public. |
@@ -292,10 +292,10 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `fact_ingest_port` | domain_services | domain service | Ports of the fact ingest that are not the build's repositories: which subject and vault file a name or path means, the revision a loaded… |
 | `fact_ingest_rules` | domain_services | domain service | Fact ingest rules (steps 04 and 11), domain: no file, no db. |
 | `fact_reads_port` | domain_services | domain service | Port for reading the built knowledge.db: what `knowledge.py search\|facts\|show\|subjects\|history\|audit-*\|build-info` need, without a… |
-| `fact_repository_port` | domain_services | domain service | Ports for loading facts and saving their next revisions, wherever facts are kept: the entry files and revision log today, the database… |
+| `fact_repository_port` | domain_services | domain service | Ports for loading facts, adding them and saving their next revisions, wherever facts are kept: the entry files and revision log today, the… |
 | `fact_save` | domain_services | domain service | What one save of a fact may write, whichever storage holds it: the request's shape, the next revision (`revisions.plan_next`) and the… |
 | `facts_batch_rules` | domain_services | domain service | Batch add_facts, the rules (domain: no file, db, git, clock or mode state). |
-| `facts_file_port` | domain_services | domain service | Port for the persisted fact-entry file and its validation lookups. |
+| `facts_file_port` | domain_services | domain service | Port for what a new fact needs from the local file system, whichever storage keeps it. |
 | `identity_rules` | domain_services | domain service | Identity rules the build shares, pure: how names and keys are normalized before they are compared. |
 | `ids_port` | domain_services | domain service | Port for creating fresh source identifiers. |
 | `inputs_port` | domain_services | domain service | Port for what a build step reads from outside the database: files, the vault's own database and their fingerprints. |

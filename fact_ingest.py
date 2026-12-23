@@ -19,7 +19,7 @@ import subject_hierarchy_service
 from fact_ingest_service import FactIngestDeps
 from wiring import bind_all
 
-API = ("ingest_fact_files", "ingest_general_facts")
+API = ("ingest_fact_files", "ingest_general_facts", "ingest_entries")
 
 
 class BuildIdentity:

@@ -12,6 +12,7 @@ import os
 
 import add_fact_service
 import add_fact_store
+import fact_repository_store
 import ids
 import private_git
 import privacy_store
@@ -35,7 +36,8 @@ def compose(locations, clock):
     """The single-fact API wired to the real adapters for these `locations`. `data_file_label()` is the facts
     file as it is shown in messages: relative to this repo."""
     deps = add_fact_service.AddFactDeps(facts_file=add_fact_store, rules=privacy_store, clock=clock, ids=ids,
-                                        git=private_git, locations=locations)
+                                        locations=locations,
+                                        fact_repositories=fact_repository_store.FileFactRepositories(private_git))
     api = bind_all(add_fact_service, deps, API)
     api.data_file_path = lambda: locations.data_path
     api.data_file_label = lambda: data_file_label(locations.data_path)

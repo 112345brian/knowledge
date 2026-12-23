@@ -249,12 +249,13 @@ depends_on = [
     "wiring",
     "privacy_store",
     "private_git",
+    "fact_repository_store",
 ]
 
 [[modules]]
 path = "add_fact_service"  # USE CASE: add one fact, through ports only
 layer = "application"
-depends_on = ["new_fact", "privacy", "clock_port", "facts_file_port", "ids_port", "privacy_rules_port", "private_git_port", "locations"]
+depends_on = ["new_fact", "privacy", "clock_port", "facts_file_port", "ids_port", "privacy_rules_port", "locations", "fact_repository_port"]
 
 [[modules]]
 path = "fact_rules"     # DOMAIN: pure vocabulary (allowed values, key shapes) shared by add_fact and revisions
@@ -291,12 +292,12 @@ depends_on = ["build_port", "build_rules", "entity_link_rules", "fact_repository
 [[modules]]
 path = "database_facts"  # COMPOSITION ROOT: binds database_revision_service; holds the rebuild lock
 layer = "composition"
-depends_on = ["database_revision_service", "entity_repository_store", "fact_repository_store", "local_buildfiles", "locks", "normal_outputs", "privacy_store", "wiring"]
+depends_on = ["database_revision_service", "entity_repository_store", "fact_repository_store", "local_buildfiles", "locks", "normal_outputs", "privacy_store", "wiring", "fact_ingest", "fact_ingest_decisions", "local_inputs", "local_stores", "locations"]
 
 [[modules]]
 path = "fact_repository_store"  # ADAPTERS for facts: the files, and the database that is the source of truth
 layer = "infrastructure"
-depends_on = ["build_rules", "fact_entry", "locations", "privacy", "privacy_store", "revision_apply_rules", "revisions", "revisions_store", "fact_save", "review_store", "subjects_store", "fact_repository_port"]
+depends_on = ["build_rules", "fact_entry", "locations", "privacy", "privacy_store", "revision_apply_rules", "revisions", "revisions_store", "fact_save", "review_store", "subjects_store", "fact_repository_port", "add_fact_store", "migrate_memory_store", "new_fact"]
 
 [[modules]]
 path = "revisions_store"  # ADAPTER for revisions: entry files, the log file and its lock, the clock, the db
@@ -659,6 +660,7 @@ depends_on = [
     "facts_batch_service",
     "wiring",
     "private_git",
+    "fact_repository_store",
 ]
 
 [[modules]]
@@ -684,7 +686,7 @@ depends_on = ["build_records", "build_repositories_port", "revisions_store"]
 [[modules]]
 path = "facts_batch_service"  # USE CASE: batch add_facts, through ports only
 layer = "application"
-depends_on = ["facts_batch_rules", "modes", "new_fact", "privacy", "add_fact_port", "facts_file_port", "private_git_port", "locations"]
+depends_on = ["facts_batch_rules", "modes", "new_fact", "privacy", "add_fact_port", "facts_file_port", "locations", "fact_repository_port"]
 
 [[modules]]
 path = "migrate_memory_rules" # DOMAIN: memory-file parsing, the mapping to a NewFact, the per-file decision (pure)
@@ -712,12 +714,13 @@ depends_on = [
     "migrate_memory_store",
     "wiring",
     "private_git",
+    "fact_repository_store",
 ]
 
 [[modules]]
 path = "migrate_memory_service"  # USE CASE: migrate memory files, through ports only
 layer = "application"
-depends_on = ["migrate_memory_rules", "revisions", "add_fact_port", "clock_port", "memory_files_port", "private_git_port", "locations"]
+depends_on = ["migrate_memory_rules", "add_fact_port", "clock_port", "memory_files_port", "locations", "fact_repository_port"]
 
 [[modules]]
 path = "identifiers"   # #48 DOI / ISBN / ISSN / PMID / arXiv normalization and checksums (pure)

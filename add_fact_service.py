@@ -14,10 +14,10 @@ import new_fact
 import privacy
 from new_fact import AddResult, DataFileError
 from clock_port import Clock
+from fact_repository_port import FactChange, FactRepositories
 from facts_file_port import FactsFile
 from ids_port import Ids
 from privacy_rules_port import Rules
-from private_git_port import PrivateGit
 from locations import Locations
 
 
@@ -29,15 +29,21 @@ class AddFactDeps:
     clock: Clock
     ids: Ids
     locations: Locations
-    git: PrivateGit
+    fact_repositories: FactRepositories
+
+
+def _repository(deps, data_path=None, db_path=None):
+    """The storage new facts go to: `data_path` is the facts file, and names the data directory."""
+    data_path = deps.locations.data_path if data_path is None else data_path
+    db_path = deps.locations.db_path if db_path is None else db_path
+    return deps.fact_repositories.open(deps.facts_file.data_dir_of(data_path), db_path, data_path)
 
 
 def validate_fact(deps, fact, db_path=None):
     """Returns (errors, notes). Never prints. Same rules and messages the CLI has always had."""
-    db_path = deps.locations.db_path if db_path is None else db_path
     errors, notes = new_fact.check_fact(fact), []
     if fact.source_citekey:
-        error, note = deps.facts_file.citekey_problem(db_path, fact.source_citekey)
+        error, note = _repository(deps, db_path=db_path).citekey_problem(fact.source_citekey)
         if error:
             errors.append(error)
         if note:
@@ -60,11 +66,11 @@ def resolve_privacy(deps, fact, data_path, db_path):
     of known subjects) plus subjects already in the facts file; with no usable db the unknown-subject
     rule is not enforced (nothing to compare against). Raises privacy.PrivacyRulesError."""
     rules = deps.rules.load_rules(deps.locations.privacy_rules(deps.facts_file.data_dir_of(data_path)))
-    parents, known = deps.facts_file.subject_tree(db_path)
-    if known is not None:
-        known |= deps.facts_file.file_subjects(data_path)
+    tree = _repository(deps, data_path, db_path).subject_tree()
+    if tree.problem:
+        raise DataFileError(tree.problem)
     return privacy.resolve_visibility(fact.subject, fact.statement, fact.visibility,
-                                      rules.with_context(parents=parents, known_subjects=known),
+                                      rules.with_context(parents=tree.parents, known_subjects=tree.known),
                                       extra_text=privacy.free_text(vars(fact)))
 
 
@@ -72,17 +78,18 @@ def canonicalize_subject(deps, fact, data_path):
     """#43: file the fact under its canonical subject. An alias is rewritten in place (`fact.subject`) and
     reported in the returned notes; a deprecated subject is refused with the replacement named. With no
     subjects.json beside the data file nothing changes. Returns (notes, error_or_None); never raises."""
-    canon, notes, error = deps.facts_file.canonical_subject(data_path, fact.subject)
+    canon, notes, error = _repository(deps, data_path).canonical_subject(fact.subject)
     if error is None:
         fact.subject = canon
     return notes, error
 
 
-def append_fact(deps, fact, data_path=None, db_path=None, refuse_repeat=False):
+def append_fact(deps, fact, data_path=None, db_path=None, refuse_repeat=False, change: Optional[FactChange] = None):
     """Validate and append one fact. Returns an AddResult; never prints or exits. The stored
     visibility is the most restrictive of the request, the subject tag and the keyword list (#31).
     `refuse_repeat` refuses a fact whose subject and statement are already in the file, checked under the write lock.
-    It is off by default for migrate-memory, which tells facts apart by file key, not by statement."""
+    It is off by default for migrate-memory, which tells facts apart by file key, not by statement.
+    `change` is the caller's `FactChange`, which it then publishes; without one the fact is written unpublished."""
     data_path = deps.locations.data_path if data_path is None else data_path
     db_path = deps.locations.db_path if db_path is None else db_path
     errors, notes = validate_fact(deps, fact, db_path)
@@ -99,16 +106,22 @@ def append_fact(deps, fact, data_path=None, db_path=None, refuse_repeat=False):
     fact, waits = new_fact.settle_auto_approval(fact, resolution.visibility)
     notes = notes + ([waits] if waits else [])
     entry = build_entry(deps, fact, visibility=resolution.visibility)
-    try:
-        total, rejected = deps.facts_file.append_records(
-            data_path, [entry], reject=new_fact.repeat_reason if refuse_repeat else None)
-    except DataFileError as e:
-        return AddResult(ok=False, errors=[str(e)], notes=notes)
-    except OSError as e:
-        return AddResult(ok=False, errors=[f"could not write {data_path}: {e}"], notes=notes)
-    if rejected:
-        return AddResult(ok=False, errors=[reason for _, reason in rejected], notes=notes)
-    return AddResult(ok=True, notes=notes, entry=entry, total=total, privacy=resolution)
+    own = change is None
+    if change is None:
+        begun = _repository(deps, data_path, db_path).begin(publish=False)
+        change = begun.change
+        if change is None:
+            return AddResult(ok=False, errors=begun.errors, notes=notes)
+    added = change.append_records([entry], reject=new_fact.repeat_reason if refuse_repeat else None)
+    if own:
+        published = change.publish(f"add-fact: {fact.subject} ({fact.trust_level})")
+        if published.problem:
+            notes = notes + [f"the fact IS saved in {published.where} but is {published.problem}"]
+    if not added.ok:
+        return AddResult(ok=False, errors=added.errors, notes=notes)
+    if added.rejected:
+        return AddResult(ok=False, errors=[reason for _, reason in added.rejected], notes=notes)
+    return AddResult(ok=True, notes=notes, entry=entry, total=added.total, privacy=resolution)
 
 
 @dataclass
@@ -136,20 +149,19 @@ def record_fact(deps, fact, data_path=None, db_path=None, allow_dirty=False):
     committing. Returns a RecordResult; never prints or exits."""
     data_path = deps.locations.data_path if data_path is None else data_path
     out = RecordResult(data_dir=deps.facts_file.data_dir_of(data_path))
-    try:
-        out.repo = deps.git.find_repo(out.data_dir)
-        if out.repo is not None and not allow_dirty:
-            deps.git.ensure_clean_tree(out.repo)
-    except deps.git.PrivateGitError as e:
-        out.refused = str(e)
+    begun = _repository(deps, data_path, db_path).begin(True, allow_dirty)
+    if not begun.ok:
+        out.refused = "; ".join(begun.errors)
         return out
-    out.added = append_fact(deps, fact, data_path=data_path, db_path=db_path, refuse_repeat=True)
-    if not out.added.ok or out.repo is None:
+    out.repo = begun.repo
+    out.added = append_fact(deps, fact, data_path=data_path, db_path=db_path, refuse_repeat=True, change=begun.change)
+    if not out.added.ok:
         return out
-    out.message = f"add-fact: {fact.subject} ({fact.trust_level})"
-    try:
-        out.commit = deps.git.commit_private_change([data_path], out.message, out.repo)
-        out.detached = deps.git.is_detached(out.repo)
-    except deps.git.PrivateGitError as e:
-        out.commit_error = str(e)
+    message = f"add-fact: {fact.subject} ({fact.trust_level})"
+    published = begun.change.publish(message)
+    if out.repo is not None:
+        out.message = message
+    out.commit, out.detached = published.commit, published.detached
+    if published.problem:
+        out.commit_error = published.detail
     return out

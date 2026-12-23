@@ -1,7 +1,8 @@
-"""Ports for loading facts and saving their next revisions, wherever facts are kept: the entry files and revision log
+"""Ports for loading facts, adding them and saving their next revisions, wherever facts are kept: the entry files and revision log
 today, the database once it is the source of truth.
 
-A use case loads, decides, then writes through one `FactChange`: `begin`, `append_revision` once per fact, `publish`.
+A use case loads, decides, then writes through one `FactChange`: `begin`, `append_records` (new facts) or
+`append_revision` once per fact, then `publish`.
 Every one of those answers with a result, never an exception: a refusal, an unusable store, and "saved but not
 published" (a failed git commit, a normal database that could not be rebuilt) are all reported.
 """
@@ -9,7 +10,7 @@ published" (a failed git commit, a normal database that could not be rebuilt) ar
 __arbor__ = {"ring": "domain_services"}
 
 from dataclasses import dataclass, field
-from typing import List, Mapping, Optional, Protocol, Sequence
+from typing import Callable, List, Mapping, Optional, Protocol, Sequence, Set, Tuple
 
 import privacy
 from build_records import FactId, FactText
@@ -43,17 +44,49 @@ class FloorContext:
 
 
 @dataclass(frozen=True)
+class SubjectTree:
+    """The subjects a new fact's privacy is resolved against: `known` None when there is nothing to compare with."""
+    parents: Mapping[str, Optional[str]] = field(default_factory=dict)
+    known: Optional[Set[str]] = None
+    problem: Optional[str] = None
+
+
+@dataclass(frozen=True)
+class Recorded:
+    """Facts as they were first recorded."""
+    ok: bool
+    records: List[Mapping[str, object]] = field(default_factory=list)
+    errors: List[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class Added:
+    """What `append_records` did. Nothing was written when `ok` is False; `rejected` names the records left out."""
+    ok: bool
+    rejected: List[Tuple[int, str]] = field(default_factory=list)
+    total: Optional[int] = None
+    errors: List[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
 class Published:
     """What `publish` did. `problem` set means the revisions ARE saved `where` but are not published: it is the
-    rest of that sentence, e.g. "NOT committed: ..."."""
+    rest of that sentence, e.g. "NOT committed: ..."; `detail` is the reason alone."""
     where: str
     commit: Optional[str] = None
     detached: bool = False
     problem: Optional[str] = None
+    detail: Optional[str] = None
 
 
 class FactChange(Protocol):
-    """One operation's writes: any number of revisions, then one `publish`."""
+    """One operation's writes: any number of new facts and revisions, then one `publish`."""
+
+    def append_records(self, records: Sequence[Mapping[str, object]],
+                       reject: Optional[Callable[[list, Mapping[str, object]], Optional[str]]] = None) -> Added:
+        """Add these fact entries (`new_fact.build_entry`) in one all-or-nothing write. `reject(recorded, entry)`
+        runs under the write lock for each in order, `recorded` including those accepted before it, and a
+        returned reason leaves that entry out."""
 
     def append_revision(self, source_key: str, changes: Mapping[str, object], reason: str, via: str,
                         session_id: Optional[str] = None, expect: Optional[Mapping[str, object]] = None, *,
@@ -62,7 +95,7 @@ class FactChange(Protocol):
         same lock as the write."""
 
     def publish(self, message: str) -> Published:
-        """Make what was saved visible: `message` describes it. Call it after at least one revision was saved."""
+        """Make what was written visible: `message` describes it. Call it after the writes."""
 
 
 @dataclass(frozen=True)
@@ -71,6 +104,7 @@ class Begun:
     change: Optional[FactChange] = None
     notes: List[str] = field(default_factory=list)
     errors: List[str] = field(default_factory=list)
+    repo: Optional[str] = None      # the git repository publishing will commit to, where publishing is a commit
 
 
 class FactRepository(Protocol):
@@ -89,6 +123,21 @@ class FactRepository(Protocol):
     def floor_context(self, require_tree: bool) -> FloorContext:
         """What a decision about visibility is made from. `require_tree`: a missing subject tree is a problem."""
 
+    def citekey_problem(self, citekey: str) -> Tuple[Optional[str], Optional[str]]:
+        """(error, note) for a source a new fact cites."""
+
+    def canonical_subject(self, subject: str) -> Tuple[str, List[str], Optional[str]]:
+        """(the subject a new fact is filed under, notes, error): an alias resolves, a deprecated one is refused."""
+
+    def subject_tree(self) -> SubjectTree:
+        """The subject tree a new fact's privacy is resolved against."""
+
+    def recorded(self) -> Recorded:
+        """The entries a new fact is compared with: {source_key, subject, statement}."""
+
+    def source_notes(self) -> Recorded:
+        """Every fact's original {source_key, notes}."""
+
     def begin(self, publish: bool = True, allow_dirty: bool = False) -> Begun:
         """Get ready to write. Where publishing means a git commit, a dirty tree is refused here unless
         `allow_dirty`, and `publish=False` leaves git alone."""
@@ -105,6 +154,7 @@ class FactEntityLinks(Protocol):
 
 
 class FactRepositories(Protocol):
-    def open(self, data_dir: str, db: object = None) -> FactRepository:
+    def open(self, data_dir: str, db: object = None, facts_file: Optional[str] = None) -> FactRepository:
         """The facts of the private data directory `data_dir` (review and lifecycle calls may each name their own).
-        `db` is the built database (a connection or a path), for fact ids and the subject tree."""
+        `db` is the built database (a connection or a path), for fact ids, sources and the subject tree; `facts_file` is
+        where new facts go in the file storage (general_facts.json in `data_dir` unless given)."""
