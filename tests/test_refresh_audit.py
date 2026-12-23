@@ -133,3 +133,14 @@ def test_a_row_removed_while_the_input_moved_is_removed(world):
     move_input(env, root, "CONCERTS_CSV", "concerts.csv", "moved.csv")
     cli(env, "db", "refresh")
     assert query(db, "SELECT COUNT(*) FROM concert_attendances") == [(count - 1,)]
+
+
+def test_a_refresh_keeps_a_renamed_and_moved_subject(world):
+    env, db, root = world
+    live(db)
+    cli(env, "subject", "rename", "tea", "infusion")
+    cli(env, "subject", "parent", "infusion", "topic-a")
+    before = rows(db, "subjects"), rows(db, "subject_aliases")
+    subjects(root, lambda by, all_: all_.append({"name": "tea", "description": "stale"}))
+    cli(env, "db", "refresh")
+    assert (rows(db, "subjects"), rows(db, "subject_aliases")) == before

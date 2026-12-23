@@ -45,6 +45,9 @@ class _Session:
     def write_subject(self, entry):
         subject_repository_store.write_entry(self._con, entry)
 
+    def rename_subject(self, old, new):
+        subject_repository_store.rename(self._con, old, new)
+
     def subject_parents(self):
         return subject_repository_store.read_parents(self._con)
 

@@ -135,6 +135,19 @@ def edit_subjects(deps: CurationDeps, target: CurationTarget, edit, what: str, d
     return _change(deps, target, what, dry_run, apply)
 
 
+def rename_subject(deps: CurationDeps, target: CurationTarget, edit, old: str, new: str, what: str,
+                   dry_run: bool = False) -> CurationResult:
+    """`edit` is the `subject_rules` rename, run for its refusals; the stored subject keeps its row, so its facts,
+    children and aliases stay with it."""
+    def apply(session):
+        views = subject_rules.editable(session.subject_entries())
+        _, changed = edit(views)
+        if changed:
+            session.rename_subject(old, new)
+        return changed, ()
+    return _change(deps, target, what, dry_run, apply)
+
+
 def reapply_privacy(deps: CurationDeps, target: CurationTarget) -> CurationResult:
     """Raise what the current rules cover, after they changed."""
     return _change(deps, target, "apply the privacy rules", False, lambda session: (True, ()))

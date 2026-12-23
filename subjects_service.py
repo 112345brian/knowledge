@@ -3,7 +3,9 @@
 __arbor__ = {"ring": "application"}
 
 from dataclasses import dataclass
+import privacy
 import subject_rules
+from privacy_rules_port import Rules
 from entity_queries_port import EntityQueries
 from private_git_port import PrivateGit
 from subject_files_port import SubjectFiles, SubjectMerge
@@ -17,6 +19,7 @@ class SubjectsDeps:
     subject_files: SubjectFiles
     subject_merge: SubjectMerge
     entity_queries: EntityQueries
+    rules: Rules
     locations: Locations
 
 
@@ -72,6 +75,53 @@ def deprecate(deps: SubjectsDeps, name, replaced_by, known, allow_dirty=False, d
         lambda entries: subject_rules.deprecate(entries, name, replaced_by, known=set(known), domain=known.get(name)),
         f"deprecate {name}" + (f" (use {replaced_by})" if replaced_by else ""),
         f"subjects: deprecate {name}", allow_dirty, dry_run, path=deps.locations.subjects_file(), git=deps.git)
+
+
+def _refuse_exposure(deps: SubjectsDeps, entries, new, renames):
+    """SubjectsError when the edit from `entries` to `new` would make a private subject stop being private: facts
+    filed under it later would be stored as public. The tags are the privacy rules'; the tree is the database's,
+    with what the entries say on top."""
+    rules = deps.rules.load_rules(deps.locations.privacy_rules())
+    before = dict(deps.entity_queries.subject_parents(deps.locations.db_path))
+    before.update((e["name"], e["parent"]) for e in entries)
+    after = {renames.get(n, n): None if p is None else renames.get(p, p) for n, p in before.items()}
+    after.update((e["name"], e["parent"]) for e in new)
+
+    def private(name, parents):
+        return privacy.subject_is_private(name, rules.with_context(parents=parents))
+
+    exposed = subject_rules.newly_exposed(before, after, renames, private)
+    if exposed is not None:
+        name = renames.get(exposed, exposed)
+        raise subject_rules.SubjectsError(f"{exposed!r} is private and would not be afterwards; tag {name!r} "
+                                          "private first (`privacy tag`)")
+
+
+def parent(deps: SubjectsDeps, name, value, relation, known, allow_dirty=False, dry_run=False):
+    """Put `name` under `value`, or under nothing when `value` is None."""
+    def edit(entries):
+        new, changed = subject_rules.set_parent(entries, name, value, relation, known=set(known), domain=known.get(name))
+        if changed:
+            _refuse_exposure(deps, entries, new, {})
+        return new, changed
+
+    what = f"clear the parent of {name}" if value is None else f"put {name} under {value}"
+    return deps.subject_files.edit_file(
+        edit, what, f"subjects: parent {name} -> {value or '(none)'}", allow_dirty, dry_run,
+        path=deps.locations.subjects_file(), git=deps.git)
+
+
+def rename(deps: SubjectsDeps, old, new_name, known, allow_dirty=False, dry_run=False):
+    """Call subject `old` by `new_name`, keeping `old` as an alias."""
+    def edit(entries):
+        new, changed = subject_rules.rename(entries, old, new_name, known=set(known), domain=known.get(old))
+        if changed:
+            _refuse_exposure(deps, entries, new, {old: new_name})
+        return new, changed
+
+    return deps.subject_merge.rename(
+        edit, old, new_name, f"rename {old} to {new_name}", f"subjects: rename {old} -> {new_name}", allow_dirty,
+        dry_run, path=deps.locations.subjects_file(), git=deps.git)
 
 
 def merge(deps: SubjectsDeps, old, into, dry_run=False):

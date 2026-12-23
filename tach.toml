@@ -156,7 +156,7 @@ depends_on = ["entities_service", "entity_queries_store", "private_git", "wiring
 [[modules]]
 path = "subjects"  # FACADE: binds subject use cases to their file and query adapters
 layer = "composition"
-depends_on = ["subjects_service", "entity_queries_store", "private_git", "wiring", "database_curation"]
+depends_on = ["subjects_service", "entity_queries_store", "private_git", "wiring", "database_curation", "live_storage"]
 
 [[modules]]
 path = "rules_edit_service"  # USE CASE: edit the privacy rules file, through ports only
@@ -176,7 +176,7 @@ depends_on = ["build_records", "build_repositories_port", "identity_service", "s
 [[modules]]
 path = "subjects_service"  # USE CASE: subject commands through ports
 layer = "application"
-depends_on = ["entity_queries_port", "private_git_port", "subject_files_port", "subject_rules", "locations"]
+depends_on = ["entity_queries_port", "private_git_port", "subject_files_port", "subject_rules", "locations", "privacy", "privacy_rules_port"]
 
 [[modules]]
 path = "paths"          # the only module that knows personal paths
@@ -1426,7 +1426,7 @@ depends_on = ["entity_link_rules", "entity_rules", "privacy", "snapshot_service"
 [[modules]]
 path = "database_curation"  # COMPOSITION ROOT: entities and subjects go to the database or the files
 layer = "composition"
-depends_on = ["curation_store", "database_curation_service", "entities_store", "entity_migration_rules", "entity_migration_store", "entity_repository_store", "live_storage", "local_buildfiles", "locks", "private_edit_store", "privacy", "privacy_store", "subjects_store", "wiring", "normal_outputs", "snapshot_store"]
+depends_on = ["curation_store", "database_curation_service", "entities_store", "entity_migration_rules", "entity_migration_store", "entity_repository_store", "live_storage", "local_buildfiles", "locks", "private_edit_store", "privacy", "privacy_store", "subjects_store", "wiring", "normal_outputs", "snapshot_store", "add_fact_store", "entity_queries_store", "fact_ingest_decisions"]
 
 [[modules]]
 path = "live_storage"  # COMPOSITION ROOT: is the database the source of truth, and the rules that go with it

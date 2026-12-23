@@ -441,6 +441,24 @@ Make OLD part of INTO: facts, measurements, children and aliases move and OLD be
 - `--dry-run`: Report what would change and commit; write nothing.
 - `--json`: Print machine-readable JSON instead of text.
 
+### `subject parent NAME [PARENT]`
+
+Put a subject under another (it inherits that one's private tag); --none takes it out. Refused if a private subject would stop being private.
+
+- `--allow-dirty`: Skip the clean-tree check on knowledge-private (the commit still holds only subjects.json).
+- `--dry-run`: Report what would change and commit; write nothing.
+- `--json`: Print machine-readable JSON instead of text.
+- `--none`: Remove the parent.
+- `--relation RELATION`: broader (default), part-of, subtype-of or member-of.
+
+### `subject rename OLD NEW`
+
+Rename a subject; the old name stays as an alias. Refused if a private subject would stop being private.
+
+- `--allow-dirty`: Skip the clean-tree check on knowledge-private (the commit still holds only subjects.json).
+- `--dry-run`: Report what would change and commit; write nothing.
+- `--json`: Print machine-readable JSON instead of text.
+
 ### `subject show NAME`
 
 One subject in full: description, relation, aliases, children, deprecation. NAME may be an alias.

@@ -27,7 +27,9 @@ class CurationSession(Protocol):
     def subject_entries(self) -> List[dict]:
         """Every stored subject as a subjects.json entry."""
     def write_subject(self, entry: Mapping) -> None:
-        """Store the entry's description, deprecation, replacement and aliases on the subject of that name."""
+        """Store the entry's parent, description, deprecation, replacement and aliases on the subject of that name."""
+    def rename_subject(self, old: str, new: str) -> None:
+        """Give the subject a new name and keep the old one as its alias."""
     def subject_parents(self) -> Dict[str, Optional[str]]:
         """{subject name: parent name or None}."""
     def deprecated_subjects(self) -> Sequence[str]:

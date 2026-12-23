@@ -1,13 +1,18 @@
 """Entities and subjects as a user changes them (real processes), over the files and over a database that is the source
 of truth. A throwaway config, database and private git repo: never the real ones."""
+import importlib.util
 import json
 import os
 import sqlite3
+from types import SimpleNamespace
 
 import pytest
 
-from test_fact_revisions import world, entry  # noqa: F401  (world is a fixture)
-from test_live_wiring import ADD, Env, env, ok, untouched  # noqa: F401  (env is a fixture)
+from test_fact_revisions import world, entry, locs  # noqa: F401  (world is a fixture)
+import local_stores
+from locations import Locations
+from test_private_git import git
+from test_live_wiring import REPO, Env, env, ok, untouched  # noqa: F401  (env is a fixture)
 
 
 def query(env, statement, *params):
@@ -169,6 +174,149 @@ def test_merge_moves_measurements(live):
     ok(live.cli("subject", "merge", "beta", "alpha"))
     assert query(live, "SELECT COUNT(*) FROM measurements m LEFT JOIN subjects s ON s.id = m.subject_id "
                        "WHERE s.name IS NOT 'alpha'") == [(0,)]
+
+
+# ------------------------------------------------------------------ parent and rename: both storages
+
+
+@pytest.fixture
+def tree(env, world):  # noqa: F811
+    env.world = world
+    add(env, "Alpha fact.")
+    add(env, "Beta fact.", "beta")
+    rebuild(env)                        # files: the commands know the subjects of the built database
+    return env
+
+
+def parent_of(env, name):
+    return json.loads(ok(env.cli("subject", "show", name, "--json")))["parent"]
+
+
+def file_entries(env):
+    with open(os.path.join(env.data_dir, "subjects.json")) as f:
+        return {e["name"]: e for e in json.load(f)["subjects"]}
+
+
+def rebuild(env):
+    """What a files user does after an edit: build the database again from the files."""
+    if env.live:
+        return
+    built, file = sqlite3.connect(":memory:"), sqlite3.connect(env.db)
+    built.row_factory = sqlite3.Row
+    built.execute("PRAGMA foreign_keys = ON")
+    with open(os.path.join(REPO, "schema.sql")) as f:
+        built.executescript(f.read())
+    spec = importlib.util.spec_from_file_location("hierarchy", os.path.join(REPO, "ingest", "seed_subject_hierarchy.py"))
+    hierarchy = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(hierarchy)
+    hierarchy.DATA_DIR = env.data_dir
+    where = Locations(knowledge_db_dir=os.path.dirname(env.db), private_data_dir=env.data_dir,
+                      notes_vault=env.data_dir, health_dir=env.data_dir)
+    steps = SimpleNamespace(stores=local_stores, locations=where)
+    env.world.mod04.run(built, locs())                      # the build's order: batches, hierarchy, general facts
+    hierarchy.run(built, steps)
+    env.world.mod11.run(built, locs())
+    env.world.mod12.run(built, locs())
+    built.commit()
+    built.backup(file)
+    file.commit()
+    file.close()
+
+
+def test_a_parent_is_set_and_cleared(tree):
+    ok(tree.cli("subject", "parent", "beta", "alpha", "--relation", "part-of"))
+    assert "no change" in said(tree.cli("subject", "parent", "beta", "alpha"))
+    cycle = tree.cli("subject", "parent", "alpha", "beta")
+    assert cycle.returncode != 0 and "cycle" in cycle.stderr
+    rebuild(tree)
+    assert query(tree, "SELECT p.name, s.parent_relation FROM subjects s JOIN subjects p ON p.id = s.parent_id "
+                       "WHERE s.name = 'beta'") == [("alpha", "part-of")]
+    ok(tree.cli("subject", "parent", "beta", "--none"))
+    rebuild(tree)
+    assert parent_of(tree, "beta") is None
+
+
+@pytest.mark.parametrize("args, message", [
+    (("beta", "nothing"), "unknown parent"),
+    (("nothing", "alpha"), "unknown subject"),
+    (("beta", "beta"), "its own parent"),
+    (("beta", "alpha", "--relation", "friend"), "must be one of"),
+    (("beta",), "--none"),
+    (("beta", "alpha", "--none"), "--none"),
+])
+def test_parent_refusals_change_nothing(tree, args, message):
+    before = tree.snapshot(), query(tree, "SELECT * FROM subjects")
+    refused = tree.cli("subject", "parent", *args)
+    assert refused.returncode != 0 and message in refused.stderr
+    assert (tree.snapshot(), query(tree, "SELECT * FROM subjects")) == before
+
+
+def test_a_private_parent_raises_the_childs_facts_and_is_not_left_by_accident(tree):
+    ok(tree.cli("privacy", "tag", "alpha"))
+    ok(tree.cli("subject", "parent", "beta", "alpha"))
+    if tree.live:
+        assert visibility(tree, "Beta fact.") == "private" and "Beta fact." not in normal_statements(tree)
+    rebuild(tree)
+    before = tree.snapshot(), query(tree, "SELECT * FROM subjects")
+    for args in (("beta", "--none"), ("beta", "--none", "--dry-run")):
+        refused = tree.cli("subject", "parent", *args)
+        assert refused.returncode != 0 and "private" in refused.stderr
+    assert (tree.snapshot(), query(tree, "SELECT * FROM subjects")) == before
+    ok(tree.cli("privacy", "tag", "beta"))
+    ok(tree.cli("subject", "parent", "beta", "--none"))
+
+
+def test_rename_keeps_facts_and_the_old_name(tree):
+    ok(tree.cli("subject", "parent", "beta", "alpha"))
+    ok(tree.cli("subject", "rename", "alpha", "first"))
+    rebuild(tree)
+    add(tree, "Filed by the old name.", "alpha")
+    rebuild(tree)
+    shown = json.loads(ok(tree.cli("subject", "show", "alpha", "--json")))
+    assert shown["name"] == "first" and shown["aliases"] == ["alpha"] and shown["children"] == ["beta"]
+    assert subjects_of(tree)["Alpha fact."] == "first" and subjects_of(tree)["Filed by the old name."] == "first"
+    if tree.live:
+        assert query(tree, "SELECT COUNT(*) FROM subjects WHERE name = 'alpha'") == [(0,)]
+    else:
+        assert file_entries(tree)["beta"]["parent"] == "first"
+    ok(tree.cli("subject", "rename", "first", "alpha"))                        # and back to its own alias
+    rebuild(tree)
+    assert subjects_of(tree)["Alpha fact."] == "alpha"
+
+
+@pytest.mark.parametrize("old, new, message", [
+    ("nothing", "other", "unknown subject"),
+    ("alpha", "beta", "already a subject name"),
+    ("alpha", "Not A Slug", "kebab-case"),
+])
+def test_rename_refusals_change_nothing(tree, old, new, message):
+    before = tree.snapshot(), query(tree, "SELECT * FROM subjects")
+    refused = tree.cli("subject", "rename", old, new)
+    assert refused.returncode != 0 and message in refused.stderr
+    assert (tree.snapshot(), query(tree, "SELECT * FROM subjects")) == before
+
+
+def test_rename_never_drops_a_private_tag(tree):
+    ok(tree.cli("privacy", "tag", "alpha"))
+    refused = tree.cli("subject", "rename", "alpha", "first")
+    assert refused.returncode != 0 and "private" in refused.stderr
+    ok(tree.cli("privacy", "tag", "first"))
+    ok(tree.cli("subject", "rename", "alpha", "first"))
+    add(tree, "Said after the rename.", "alpha")
+    assert tree.facts()["Said after the rename."][1] == "private"
+
+
+def test_a_files_rename_is_refused_when_the_build_could_not_follow_it(world):  # noqa: F811
+    env = Env(world, False)
+    env.world = world
+    world.write("facts_batch1.json", [entry("batch", subject="beta", statement="From a note.")])
+    git(env.data_dir, "add", "-A")
+    git(env.data_dir, "commit", "-q", "-m", "batch")
+    rebuild(env)
+    env.files, env.head = env.snapshot(), env.commit()
+    refused = env.cli("subject", "rename", "beta", "second")
+    assert refused.returncode != 0 and "facts_batch1.json" in refused.stderr
+    untouched(env)
 
 
 # ------------------------------------------------------------------ merge

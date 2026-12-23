@@ -47,13 +47,24 @@ def subject_id(con, name):
     return con.execute("SELECT id FROM subjects WHERE name = ?", (name,)).fetchone()[0]
 
 
+def rename(con, old, new):
+    """The same row under a new name, with the old name as its alias."""
+    row_id = subject_id(con, old)
+    con.execute("DELETE FROM subject_aliases WHERE alias = ? AND subject_id = ?", (new, row_id))
+    con.execute("UPDATE subjects SET name = ? WHERE id = ?", (new, row_id))
+    SqliteSubjects(con).add_alias(row_id, old)
+
+
 def write_entry(con, entry):
-    """Store the entry's description, deprecation, replacement and aliases on the stored subject of that name. Its
-    parent and domain are not touched."""
+    """Store the entry's parent, description, deprecation, replacement and aliases on the stored subject of that
+    name. Its domain is not touched."""
     row_id = subject_id(con, entry["name"])
     replaced_by = None if entry["replaced_by"] is None else subject_id(con, entry["replaced_by"])
-    con.execute("UPDATE subjects SET description = ?, deprecated = ?, replaced_by_subject_id = ? WHERE id = ?",
-                (entry["description"], int(entry["deprecated"]), replaced_by, row_id))
+    parent_id = None if entry["parent"] is None else subject_id(con, entry["parent"])
+    con.execute("UPDATE subjects SET parent_id = ?, parent_relation = ?, description = ?, deprecated = ?, "
+                "replaced_by_subject_id = ? WHERE id = ?",
+                (parent_id, entry["relation"] or subject_rules.DEFAULT_RELATION, entry["description"],
+                 int(entry["deprecated"]), replaced_by, row_id))
     stored = {r[0] for r in con.execute("SELECT alias FROM subject_aliases WHERE subject_id = ?", (row_id,))}
     for alias in stored - set(entry["aliases"]):
         con.execute("DELETE FROM subject_aliases WHERE alias = ?", (alias,))

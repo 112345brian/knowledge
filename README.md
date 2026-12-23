@@ -191,6 +191,8 @@ and `<command> --help` for its options. Read commands accept `--json`.
 | `subject describe NAME TEXT` | Set a subject's scope note (blank text clears it). |
 | `subject list` | List subjects with parent, relation type, deprecation, aliases and fact counts (from the built db). |
 | `subject merge OLD INTO` | Make OLD part of INTO: facts, measurements, children and aliases move and OLD becomes an alias. |
+| `subject parent NAME [PARENT]` | Put a subject under another (it inherits that one's private tag); --none takes it out. |
+| `subject rename OLD NEW` | Rename a subject; the old name stays as an alias. |
 | `subject show NAME` | One subject in full: description, relation, aliases, children, deprecation. |
 | `subjects` | List subjects (indented under parent) with counts of their active facts. |
 | `supersede REF` | Mark a fact superseded by another (appends a revision; never edits the entry). |

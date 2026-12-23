@@ -120,6 +120,23 @@ def cmd_merge(ctx: typer.Context, old: str, into: str, dry_run: bool = DRY_RUN_O
     _report(ctx.obj.subjects.merge(old, into, dry_run), as_json)
 
 
+@app.command("parent", help="Put a subject under another (it inherits that one's private tag); --none takes it out. Refused if a private subject would stop being private.")
+def cmd_parent(ctx: typer.Context, name: str, parent: str = typer.Argument(None),
+               none: bool = typer.Option(False, "--none", help="Remove the parent."),
+               relation: str = typer.Option(None, "--relation", help="broader (default), part-of, subtype-of or member-of."),
+               allow_dirty: bool = ALLOW_DIRTY_OPT, dry_run: bool = DRY_RUN_OPT, as_json: bool = JSON_OPT):
+    if (parent is None) != none:
+        raise typer.BadParameter("name a parent, or pass --none")
+    c = ctx.obj
+    _report(c.subjects.parent(name, parent, relation, _known(c), allow_dirty, dry_run), as_json)
+
+
+@app.command("rename", help="Rename a subject; the old name stays as an alias. Refused if a private subject would stop being private.")
+def cmd_rename(ctx: typer.Context, old: str, new: str, allow_dirty: bool = ALLOW_DIRTY_OPT, dry_run: bool = DRY_RUN_OPT, as_json: bool = JSON_OPT):
+    c = ctx.obj
+    _report(c.subjects.rename(old, new, _known(c), allow_dirty, dry_run), as_json)
+
+
 @app.command("alias", help="Give a subject another name. New facts filed under the alias are stored under the subject.")
 def cmd_alias(ctx: typer.Context, name: str, alias: str, allow_dirty: bool = ALLOW_DIRTY_OPT, dry_run: bool = DRY_RUN_OPT, as_json: bool = JSON_OPT):
     c = ctx.obj

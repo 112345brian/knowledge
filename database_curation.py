@@ -4,12 +4,15 @@ Composition root (tach layer `composition`)."""
 
 __arbor__ = {"ring": "composition"}
 
+import add_fact_store
 import curation_store
 import database_curation_service
 import entities_store
 import entity_migration_rules
 import entity_migration_store
+import entity_queries_store
 import entity_repository_store
+import fact_ingest_decisions
 import live_storage
 import local_buildfiles
 import locks
@@ -46,6 +49,10 @@ class DatabaseCuration:
     def reapply_privacy(self):
         """Raise what the current privacy rules cover."""
         return database_curation_service.reapply_privacy(self.deps, self.target)
+
+    def rename_subject(self, edit, old, new, what, dry_run=False):
+        """A subject rename on the database."""
+        return database_curation_service.rename_subject(self.deps, self.target, edit, old, new, what, dry_run)
 
     def merge_subjects(self, old, into, dry_run=False):
         """Make one subject part of another."""
@@ -93,6 +100,32 @@ class ConfiguredSubjectFiles(_Configured):
         if not self._live():
             return subjects_store.edit_file(edit, what, message, allow_dirty, dry_run, path=path, git=git)
         return self._database().edit_subjects(edit, what, dry_run)
+
+    def rename(self, edit, old, new, what, message, allow_dirty=False, dry_run=False, *, path, git):
+        """`subject_files_port.SubjectMerge`: the files are renamed by `edit`, the database row by row."""
+        if self._live():
+            return self._database().rename_subject(edit, old, new, what, dry_run)
+
+        def followable(entries):
+            renamed, changed = edit(entries)
+            where = self._named_without_aliases(old) if changed else None
+            if where:
+                raise subjects_store.SubjectsError(
+                    f"{where} names {old!r}, and the build does not follow an alias there, so it would fail; rename "
+                    "it once the database is the source of truth, or change that input first")
+            return renamed, changed
+        return subjects_store.edit_file(followable, what, message, allow_dirty, dry_run, path=path, git=git)
+
+    def _named_without_aliases(self, name):
+        """The input that names `name` and is read before the aliases are loaded, or None. Only general_facts.json
+        is read after them."""
+        for filename in fact_ingest_decisions.FACT_FILENAMES:
+            path = local_buildfiles.join(self._locations.data_dir, filename)
+            if local_buildfiles.exists(path) and name in add_fact_store.file_subjects(path):
+                return filename
+        if entity_queries_store.has_imported_rows(self._locations.db_path, name):
+            return "an imported table"
+        return None
 
     def merge(self, old, into, dry_run=False):
         """`subject_files_port.SubjectMerge`. With files, subjects.json and the fact files are edited by hand."""

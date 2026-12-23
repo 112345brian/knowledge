@@ -274,6 +274,66 @@ def deprecate(entries, subject, replaced_by=None, known=(), domain=None):
     return new, True
 
 
+def set_parent(entries, subject, parent, relation=None, known=(), domain=None):
+    """Put `subject` under `parent`, or nowhere when `parent` is None. Without a `relation` the one already there
+    stays, else the default applies."""
+    if subject not in {e["name"] for e in entries} and subject not in set(known):
+        raise SubjectsError(f"unknown subject {subject!r}")
+    if relation is not None and parent is None:
+        raise SubjectsError(f"relation {relation!r} given without a parent")
+    if relation is not None and relation not in RELATIONS:
+        raise SubjectsError(f"relation {relation!r} must be one of {list(RELATIONS)}")
+    new = ensure_entry(entries, subject, domain)
+    if parent is not None:
+        if parent == subject:
+            raise SubjectsError("a subject cannot be its own parent")
+        if parent not in {e["name"] for e in new} and parent not in set(known):
+            raise SubjectsError(f"unknown parent subject {parent!r}")
+        new = ensure_entry(new, parent)
+    entry = {e["name"]: e for e in new}[subject]
+    relation = None if parent is None else relation or entry["relation"] or DEFAULT_RELATION
+    if entry["parent"] == parent and (parent is None or (entry["relation"] or DEFAULT_RELATION) == relation):
+        return entries, False
+    entry["parent"], entry["relation"] = parent, relation
+    parse(to_json(new), source="the edited subjects")  # surfaces a cycle before anything is written
+    return new, True
+
+
+def rename(entries, old, new_name, known=(), domain=None):
+    """Call `old` by `new_name`: the old name stays as an alias, so what is filed by it still arrives, and every
+    parent and replacement that named it follows."""
+    if old not in {e["name"] for e in entries} and old not in set(known):
+        raise SubjectsError(f"unknown subject {old!r}")
+    if not isinstance(new_name, str) or not SLUG_RE.match(new_name):
+        raise SubjectsError(f"{new_name!r} must be a lowercase kebab-case subject name")
+    if old == new_name:
+        return entries, False
+    out = ensure_entry(entries, old, domain)
+    by_name, by_alias = _index(out)
+    if new_name in by_name or new_name in set(known):
+        raise SubjectsError(f"{new_name!r} is already a subject name; `subject merge` joins two subjects")
+    if new_name in by_alias and by_alias[new_name]["name"] != old:
+        raise SubjectsError(f"{new_name!r} already is an alias of {by_alias[new_name]['name']!r}")
+    for e in out:
+        for field in ("parent", "replaced_by"):
+            if e[field] == old:
+                e[field] = new_name
+    entry = by_name[old]
+    entry["name"] = new_name
+    entry["aliases"] = [a for a in entry["aliases"] if a != new_name] + [old]
+    parse(to_json(out), source="the edited subjects")
+    return out, True
+
+
+def newly_exposed(before, after, renames, private: Callable) -> Optional[str]:
+    """The first subject that is private now and would not be afterwards, or None. `before` and `after` map subject
+    names to parents, `renames` old names to new ones, and `private(name, parents)` answers for one tree."""
+    for name in sorted(before):
+        if private(name, before) and not private(renames.get(name, name), after):
+            return name
+    return None
+
+
 # ------------------------------------------------------------------ the hierarchy decisions (what the build step loads)
 
 

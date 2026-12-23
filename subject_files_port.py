@@ -13,4 +13,8 @@ class SubjectFiles(Protocol):
 
 
 class SubjectMerge(Protocol):
+    """The changes to which subjects there are."""
     def merge(self, old, into, dry_run=False) -> Any: ...
+    def rename(self, edit, old, new, what, message, allow_dirty=False, dry_run=False, *, path,
+               git: PrivateGit) -> Any:
+        """`edit` is the file edit that renames `old` to `new`."""

@@ -241,8 +241,11 @@ These amend increments 3-5 above; where they differ, this section wins.
   and re-applies the privacy floor, then rebuilds `knowledge-normal.db`. Private entities are read from whichever
   storage holds the entities (`live_storage`); keywords and subject tags are still `privacy_rules.json`, and changing
   them re-applies the floor to a live database. `subject merge OLD INTO` (live only, after a snapshot) moves facts,
-  measurements, children and aliases and keeps the old name as an alias. Not built: changing a subject's parent or name
-  on a live database, and moving the rules into tables.
+  measurements, children and aliases and keeps the old name as an alias. `subject parent NAME PARENT|--none`
+  and `subject rename OLD NEW` (old name kept as an alias) work on both storages. Parent, rename and merge are refused
+  when a private subject would stop being private. A files rename is also refused when a pilot or batch fact file, or
+  an imported table, names the old subject, because the build reads those before the aliases. Not built: moving the
+  rules into tables.
 - Never delete or `INSERT OR REPLACE` a row curated data points to (`sources`, `vault_files`, `measurements`): the
   cascade erases citations and links. Mark a vanished row instead. A source row that changed is updated or reported,
   never silently ignored.
