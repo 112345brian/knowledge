@@ -105,7 +105,7 @@ def test_a_switch_back_that_would_lose_or_expose_something_changes_nothing(built
     with sqlite3.connect(built.db) as con:
         con.execute("UPDATE facts SET visibility = 'private' WHERE source_key = ?", (key,))
     r = built.cli("db", "switch-back", "--accept-differences")
-    assert r.returncode == 1 and "private fact" in r.stderr, r.stdout + r.stderr
+    assert r.returncode == 1 and "show or lose" in r.stderr and "private fact" in r.stderr, r.stdout + r.stderr
     assert built.data_files() == files and built.rows("PRAGMA application_id") == [(migration_rules.LIVE_APPLICATION_ID,)]
     assert built.digest() != db and all(map(os.path.exists, built.markers))
 
@@ -161,6 +161,8 @@ def test_a_switch_back_that_died_part_way_names_itself_and_finishes(built, repla
         with open(built.markers[1], "w") as f:
             f.write('{"returning": true}')
         r = built.cli("retract", "p-1", "--reason", "r")
+        assert r.returncode == 1 and "db switch-back" in r.stderr, r.stderr
+        r = built.cli("db", "switch")                   # must not send this person to a snapshot, the old live database
         assert r.returncode == 1 and "db switch-back" in r.stderr, r.stderr
     built.ok("db", "switch-back")
     assert built.rows("PRAGMA application_id") == [(0,)] and not any(map(os.path.exists, built.markers))

@@ -64,7 +64,8 @@ def _switch(deps, result):
         raise SwitchError("a side-by-side period is running; end it first (`knowledge.py db compare-stop`)")
     if state.present:
         raise SwitchError(f"{state.present[0]} says the database was already switched, but it is missing, damaged or "
-                          "not that database. Restore it from a snapshot instead of switching again")
+                          "not that database. If `db switch-back` was interrupted, run `knowledge.py db switch-back` again; "
+                          "otherwise restore the database from a snapshot instead of switching again")
     result.data_commit = store.committed_data()
     fresh = store.build(result.dry_run)
     try:

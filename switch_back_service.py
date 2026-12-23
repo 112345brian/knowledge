@@ -40,7 +40,7 @@ def _refuse_if_wrong(deps, built, result, accept_differences):
     store = deps.back_store
     exposed = store.exposed(built)
     if exposed:                             # never accepted: it would publish what was private
-        raise SwitchBackError(f"the files would show {len(exposed)} private fact(s): {', '.join(exposed[:5])}")
+        raise SwitchBackError(f"the files would show or lose {len(exposed)} private fact(s): {', '.join(exposed[:5])}")
     result.differences = store.differences(built)
     if result.differences and not (accept_differences or result.dry_run):
         names = ", ".join(name for name, _, _ in result.differences)

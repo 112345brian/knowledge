@@ -182,7 +182,7 @@ class SwitchBackFiles:
         return compare_store.differences(self._locations.db_path, built)
 
     def exposed(self, built):
-        """What the build would show that the database keeps private."""
+        """What the database keeps private and the build would show or lose."""
         return compare_store.exposed(self._locations.db_path, built)
 
     def commit_files(self, draft, record):

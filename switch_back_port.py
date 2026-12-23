@@ -36,7 +36,7 @@ class SwitchBackStore(Protocol):
         """(what, keys only in the database, keys only in the build)."""
 
     def exposed(self, built: str) -> List[str]:
-        """Source keys of facts private in the database that the build would show."""
+        """Source keys of facts private in the database that the build would show, or does not hold under that key."""
 
     def commit_files(self, draft: str, record: Mapping[str, object]) -> str:
         """Put the copy's changed files into the data directory, drop its marker and commit; returns the commit."""
