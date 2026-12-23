@@ -108,11 +108,11 @@ def build_fact(fields, requested_default, captured_via, session_id, status):
 
 
 def existing_keys(entries):
-    """{(subject, normalized statement)} of the usable entries in the facts file."""
+    """{(subject, normalized statement)} of the usable recorded facts."""
     return {(e.get("subject"), norm(e["statement"])) for e in entries
             if isinstance(e, dict) and isinstance(e.get("subject"), str) and isinstance(e.get("statement"), str)}
 
 
 def duplicate_reason(existing, entry):
-    """The reason `entry` repeats one of `existing` (the file's records), or None. Runs inside the lock."""
+    """The reason `entry` repeats one of `existing` (every recorded fact), or None. Runs inside the lock."""
     return "already present (same subject and statement)" if find_duplicate(existing, entry) is not None else None

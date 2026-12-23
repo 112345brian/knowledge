@@ -46,6 +46,36 @@ def _rows(con, sql):
     return [dict(zip(names, row)) for row in cursor]
 
 
+def _comparable(items, filename, facts_file=None):
+    """The facts in one fact file's array as a repeat check compares them, the same three fields the database
+    answers with. `filename` is what a missing source key is derived from. Give `facts_file` for the array new facts
+    are added to: the build files its entries under the canonical subject (#43), so the comparison does too."""
+    canon: dict = {}
+    out = []
+    for item, key in zip(items, revisions.derive_keys(items, filename)):
+        if not (isinstance(item, dict) and isinstance(item.get("subject"), str)
+                and isinstance(item.get("statement"), str)):
+            continue
+        subject = item["subject"].strip()
+        if facts_file:
+            if subject not in canon:
+                canon[subject] = add_fact_store.canonical_subject(facts_file, subject)[0]
+            subject = canon[subject]
+        out.append({"subject": subject, "statement": item["statement"], "source_key": key})
+    return out
+
+
+def _recorded_elsewhere(data_dir, facts_file):
+    """The facts of every fact file but `facts_file`."""
+    out = []
+    for name, _ in revisions.ENTRY_FILES:
+        path = join_path(data_dir, name)
+        if os.path.abspath(path) == os.path.abspath(facts_file):
+            continue
+        out += _comparable(add_fact_store.read_array(path), name)
+    return out
+
+
 class FileFactRepository:
     """The entry files and the revision log in `data_dir`; publishing commits what was written with `git` (a
     PrivateGit). `db` is the built database, for fact ids, sources and the subject tree; `facts_file` is where new
@@ -72,8 +102,9 @@ class FileFactRepository:
 
     def recorded(self):
         try:
-            return Recorded(True, add_fact_store.read_array(self._facts))
-        except DataFileError as e:
+            return Recorded(True, _recorded_elsewhere(self._dir, self._facts)
+                            + _comparable(add_fact_store.read_array(self._facts), os.path.basename(self._facts), self._facts))
+        except (DataFileError, RevisionError) as e:
             return Recorded(False, errors=[str(e)])
 
     def source_notes(self):
@@ -160,8 +191,14 @@ class _FileChange:
 
     def append_records(self, records, reject=None):
         try:
-            total, rejected = add_fact_store.append_records(self._facts, records, reject=reject)
-        except DataFileError as e:
+            check = None
+            if reject is not None:      # a repeat is a repeat of any recorded fact, whichever file holds it
+                elsewhere = _recorded_elsewhere(self._dir, self._facts)
+
+                def check(existing, record):
+                    return reject(elsewhere + _comparable(existing, os.path.basename(self._facts), self._facts), record)
+            total, rejected = add_fact_store.append_records(self._facts, records, reject=check)
+        except (DataFileError, RevisionError) as e:
             return Added(False, errors=[str(e)])
         except OSError as e:
             return Added(False, errors=[f"could not write {self._facts}: {e}"])

@@ -147,6 +147,66 @@ def test_the_memory_migration_adds_once(storage, tmp_path):
     assert [f.action for f in run().files] == ["unchanged"] and len(storage.stored()) == 2
 
 
+# ---------------------------------------------------------------- a repeat of any fact, wherever it is filed
+
+OLD = {"subject": "alpha", "statement": "Old news.", "trust_level": "low", "date_added": "2026-09-01"}
+
+
+@pytest.fixture(params=["files", "database"])
+def old(request, world, tmp_path):  # noqa: F811
+    """A fact recorded outside general_facts.json."""
+    world.seed(general=SEED)
+    with open(os.path.join(world.env.data_dir, "facts_batch2.json"), "w") as f:
+        json.dump([OLD], f)
+    return Storage(world, tmp_path, request.param)
+
+
+def test_a_single_add_refuses_a_repeat_of_a_fact_in_another_file(old):
+    result = old.add("old  NEWS.")
+    assert not result.ok and "already recorded as legacy-" in result.added.errors[0], result.added.errors
+    assert len(old.stored()) == 2
+
+
+@pytest.mark.parametrize("dry_run", [True, False])
+def test_a_batch_reports_each_repeat_of_a_fact_in_another_file(old, dry_run):
+    items = [{"subject": "alpha", "statement": s, "no_decay": True, "recheck_rationale": "r"}
+             for s in ("Old news.", "Fresh.")]
+    result = old.facts_batch.add_facts(items, data_dir=old.world.env.data_dir, db_path=old.db, dry_run=dry_run)
+    assert [i.outcome for i in result.items] == ["duplicate", "would_save" if dry_run else "saved"], result.errors
+    assert result.items[0].errors == ["already present (same subject and statement)"]
+
+
+def test_an_unreadable_fact_file_adds_nothing(world, tmp_path):  # noqa: F811
+    world.seed(general=SEED)
+    storage = Storage(world, tmp_path, "files")
+    with open(os.path.join(world.env.data_dir, "facts_batch3.json"), "w") as f:
+        f.write("{broken")
+    single = storage.add("Fresh.")
+    batch = storage.add_batch({"statement": "Fresh."})
+    assert not single.ok and "facts_batch3.json" in single.added.errors[0]
+    assert [i.outcome for i in batch.items] == ["not_saved"] and "facts_batch3.json" in batch.errors[0]
+    with open(storage.facts) as f:
+        assert len(json.load(f)) == 1
+
+
+def test_files_count_a_fact_filed_under_an_alias_for_its_canonical_subject(world, tmp_path):  # noqa: F811
+    """As the build does, which files a general_facts.json entry under the canonical subject (#43)."""
+    world.seed(general=[*SEED, entry("old", subject="alf", statement="Old news.", date_added="2026-09-01")])
+    with open(os.path.join(world.env.data_dir, "subjects.json"), "w") as f:
+        json.dump({"subjects": [{"name": "alpha", "aliases": ["alf"]}]}, f)
+    result = Storage(world, tmp_path, "files").add("Old news.")
+    assert not result.ok and "already recorded as old" in result.added.errors[0], result.added.errors
+
+
+def test_the_memory_migration_tells_facts_apart_by_file_not_statement(old, tmp_path):
+    project = tmp_path / "memory" / "p1" / "memory"
+    project.mkdir(parents=True)
+    (project / "n.md").write_text("---\nname: n\ndescription: Recorded.\nmetadata:\n  type: user\n---\nx\n")
+    before = len(old.stored())
+    report = old.migrate_memory.migrate(root=str(tmp_path / "memory"), data_path=old.facts, db_path=old.db)
+    assert [f.action for f in report.files] == ["added"] and len(old.stored()) == before + 1
+
+
 # ---------------------------------------------------------------- what only the database has to get right
 
 @pytest.fixture

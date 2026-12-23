@@ -87,7 +87,7 @@ def canonicalize_subject(deps, fact, data_path):
 def append_fact(deps, fact, data_path=None, db_path=None, refuse_repeat=False, change: Optional[FactChange] = None):
     """Validate and append one fact. Returns an AddResult; never prints or exits. The stored
     visibility is the most restrictive of the request, the subject tag and the keyword list (#31).
-    `refuse_repeat` refuses a fact whose subject and statement are already in the file, checked under the write lock.
+    `refuse_repeat` refuses a fact whose subject and statement any recorded fact already has, checked under the write lock.
     It is off by default for migrate-memory, which tells facts apart by file key, not by statement.
     `change` is the caller's `FactChange`, which it then publishes; without one the fact is written unpublished."""
     data_path = deps.locations.data_path if data_path is None else data_path
@@ -145,7 +145,7 @@ class RecordResult:
 
 def record_fact(deps, fact, data_path=None, db_path=None, allow_dirty=False):
     """Append one fact and, when the data file lives in a git repo, commit only that file. The tree must be
-    clean first (unless allow_dirty). A fact already in the file is refused (`added.ok` is False). A non-git data dir (a throwaway test layout) is written without
+    clean first (unless allow_dirty). A fact already recorded is refused (`added.ok` is False). A non-git data dir (a throwaway test layout) is written without
     committing. Returns a RecordResult; never prints or exits."""
     data_path = deps.locations.data_path if data_path is None else data_path
     out = RecordResult(data_dir=deps.facts_file.data_dir_of(data_path))

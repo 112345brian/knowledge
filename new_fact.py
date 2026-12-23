@@ -203,7 +203,7 @@ def norm(text):
 
 
 def find_duplicate(existing, entry):
-    """The record in `existing` (the facts file's array) with `entry`'s subject and statement, or None."""
+    """The record in `existing` (every recorded fact) with `entry`'s subject and statement, or None."""
     key = (entry["subject"], norm(entry["statement"]))
     for e in existing:
         if isinstance(e, dict) and isinstance(e.get("statement"), str) and (e.get("subject"), norm(e["statement"])) == key:
