@@ -215,3 +215,10 @@ def test_the_container_composes_it_against_the_real_ports(tmp_path):
     app = container.Container(Locations(knowledge_db_dir=str(tmp_path), private_data_dir=str(tmp_path)))
     assert callable(app.autobuild.run)
     assert isinstance(app.autobuild.deps.builder, autobuild.ScriptBuild)
+
+
+def test_the_launch_agent_keeps_the_label_installed_machines_already_have():
+    """The label names the plist file: a new one would install a second agent beside the one already there and leave
+    the old one running. A rename of the modules must not reach it."""
+    from knowledge.autobuild import autobuild_rules
+    assert autobuild_rules.LAUNCH_AGENT_LABEL == "local.knowledge.autobuild"

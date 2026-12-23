@@ -10,7 +10,7 @@ __arbor__ = {"ring": "domain_services"}
 from typing import Mapping, Optional, Sequence
 
 DEFAULT_QUIET_SECONDS = 90.0          # how long the data must go unchanged before a rebuild starts
-LAUNCH_AGENT_LABEL = "local.knowledge.app.autobuild"
+LAUNCH_AGENT_LABEL = "local.knowledge.autobuild"
 
 
 def seconds_until_quiet(newest_change: Optional[float], now: float, quiet_seconds: float) -> float:
