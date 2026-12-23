@@ -10,10 +10,10 @@ import sqlite3
 
 import pytest
 
-from knowledge import audit_rules
-from knowledge import live_schema_store as live
-from knowledge import normal_rules
-from knowledge import privacy_store
+from knowledge.database import audit_rules
+from knowledge.database import live_schema_store as live
+from knowledge.normaltier import normal_rules
+from knowledge.entities import privacy_store
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CODE = os.path.join(REPO, "src", "knowledge")

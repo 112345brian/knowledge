@@ -20,12 +20,12 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CODE = os.path.join(REPO, "src", "knowledge")
 sys.path.insert(0, REPO)
 
-from knowledge import add_fact  # noqa: E402
-from knowledge import migrate_memory as mm  # noqa: E402
-from knowledge import fact_rules
-from knowledge import migrate_memory_rules
-from knowledge import new_fact
-from knowledge.locations import Locations
+from knowledge.app import add_fact  # noqa: E402
+from knowledge.app import migrate_memory as mm  # noqa: E402
+from knowledge.facts import fact_rules
+from knowledge.intake import migrate_memory_rules
+from knowledge.facts import new_fact
+from knowledge.base.locations import Locations
 from appctx import app
 from config_files import write_unused_inputs_config
 
@@ -548,7 +548,7 @@ def test_no_caller_discards_an_append_fact_result():
 
 
 def test_migrate_memory_reads_ok_from_every_append_fact_result():
-    tree = codebase.parse(open(os.path.join(CODE, "migrate_memory_service.py"), encoding="utf-8").read())
+    tree = codebase.parse(open(os.path.join(CODE, "intake", "migrate_memory_service.py"), encoding="utf-8").read())
     assigned = [n for n in ast.walk(tree) if isinstance(n, ast.Assign) and isinstance(n.value, ast.Call)
                 and getattr(n.value.func, "attr", None) == "append_fact"]
     assert assigned, "expected migrate_memory to call append_fact"

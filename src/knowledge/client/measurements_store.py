@@ -9,7 +9,7 @@ are `measurements_service`'s and `measurement_rules`'. Each `add` allocates its 
 import sqlite3
 from typing import Optional
 
-from knowledge.build_records import FactId
+from knowledge.base.build_records import FactId
 from knowledge.client import measurements_records as r
 
 MEAL_LOG_COLUMNS = ("calories_kcal", "fat_g", "saturated_fat_g", "carbs_g", "fiber_g", "sugar_g", "protein_g",

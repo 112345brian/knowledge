@@ -102,7 +102,7 @@ def test_new_service_cannot_import_database_os_or_a_store_without_registration()
     for source in ("import sqlite3\n", "import os\n", "import foo_store\n", "from . import foo_store\n"):
         sources = {"foo_service": source, "foo_store": ""}
         assert ring_problems(sources), source
-    assert ring_problems({"foo_service": "from knowledge import fact_reads_store\n"})
+    assert ring_problems({"foo_service": "from knowledge.recall import fact_reads_store\n"})
 
 
 def test_unregistered_plain_client_module_needs_no_config():

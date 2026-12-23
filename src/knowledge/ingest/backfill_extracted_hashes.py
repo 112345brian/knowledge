@@ -26,9 +26,9 @@ import argparse
 import sys
 
 from knowledge.ingest import backfill_source_keys
-from knowledge.ingest import fact_ingest_rules
-from knowledge.ingest.shared import load_hints
-from knowledge import revisions
+from knowledge.build import fact_ingest_rules
+from knowledge.build.shared import load_hints
+from knowledge.facts import revisions
 
 
 
@@ -92,7 +92,7 @@ def main(argv=None):
     args = p.parse_args(argv)
     if args.apply and args.dry_run:
         p.error("--apply and --dry-run are mutually exclusive")
-    from knowledge.container import Container
+    from knowledge.app.container import Container
     app = Container()
     data_dir = args.data_dir or app.locations.private_data_dir
     return run(app.datafiles, app.inputs, data_dir, app.locations.notes_vault_stored, apply=args.apply)

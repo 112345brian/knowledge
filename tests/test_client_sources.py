@@ -2,13 +2,13 @@
 `concerts`, `ratings`, `scrobbles`, `measurements` and `claims` are data a given client may not have; the core knows
 nothing about them."""
 from codebase import CODE_ROOT as CODE
-from knowledge import client_bootstrap
+from knowledge.app import client_bootstrap
 import os
 import sqlite3
 
 import pytest
 
-from knowledge import build_rules
+from knowledge.build import build_rules
 from schema_helper import REPO, full_schema
 
 
@@ -180,6 +180,6 @@ def test_an_enabled_source_without_its_input_path_is_named():
 
 
 def test_the_build_names_the_sources_it_includes():
-    from knowledge import build
+    from knowledge.app import build
     assert "none (core only" in client_bootstrap.registry().note(())
     assert client_bootstrap.registry().note(("concerts", "claims")) == "[build] client sources: concerts, claims"

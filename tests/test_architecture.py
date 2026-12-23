@@ -30,14 +30,14 @@ def _read(path):
         return f.read()
 
 
-PACKAGES = ("ingest", "client")   # the sub-packages: ETL core, optional client sources
-TACH_PACKAGES = ("ingest",)       # the ones tach governs: client/ is the client's own and is excluded from tach.toml
+PACKAGES = (*codebase.packages(), "ingest", "client")   # every folder of the code: responsibilities, ETL, client sources
+TACH_PACKAGES = (*codebase.packages(), "ingest")       # the ones tach governs: client/ is the client's own and is excluded from tach.toml
 
 
 def _bare(name):
-    """`knowledge.ingest.shared` / `knowledge.privacy` -> `shared` / `privacy`: tach names a module by its dotted path,
+    """`knowledge.build.shared` / `knowledge.privacy.privacy` -> `shared` / `privacy`: tach names a module by its dotted path,
     the import-linter shadow, the architecture map and the tests use the bare module name (unique across the repo)."""
-    name = name.removeprefix("knowledge.")
+    name = codebase.bare(name).removeprefix("knowledge.")
     for package in PACKAGES:
         if name.startswith(package + "."):
             return name[len(package) + 1:]
@@ -230,7 +230,7 @@ BASELINE_CODE = {
     "acquisition_store": "import subprocess\n",   # #46: the read-only macOS `xattr` reader
     "autobuild_store": "import subprocess\n",     # launchctl, on `autobuild --install` only
     # THE one CLI -> serving exception (launcher), exactly as written in the real cli_inbox.py.
-    "cli_inbox": "from knowledge import inbox  # tach-ignore knowledge.inbox\n",
+    "cli_inbox": "from knowledge.inbox import inbox  # tach-ignore knowledge.inbox.inbox\n",
 }
 
 
@@ -289,15 +289,15 @@ def test_baseline_full_config_passes_on_empty_tree(tree):
 
 # (id, module that gets the offending code, code, [(tool, [substrings expected in its output])])
 CASES = [
-    ("lib-imports-cli", "privacy", "from knowledge import cli_main",
+    ("lib-imports-cli", "privacy", "from knowledge.app import cli_main",
      [("tach", ["privacy", "cli_main"]), ("import-linter", ["kn.privacy", "kn.cli_main", "BROKEN"])]),
-    ("lib-lazy-imports-cli", "privacy", "def f():\n    import knowledge.cli_main",
+    ("lib-lazy-imports-cli", "privacy", "def f():\n    import knowledge.app.cli_main",
      [("tach", ["privacy", "cli_main"]), ("import-linter", ["kn.privacy", "kn.cli_main", "BROKEN"])]),
-    ("lib-imports-cli-registry", "clock", "from knowledge.cli_parity import X",
+    ("lib-imports-cli-registry", "clock", "from knowledge.app.cli_parity import X",
      [("tach", ["clock", "cli_parity"]), ("import-linter", ["kn.clock", "kn.cli_parity"])]),
-    ("lib-imports-serving", "modes", "from knowledge import inbox",
+    ("lib-imports-serving", "modes", "from knowledge.inbox import inbox",
      [("tach", ["modes", "inbox"]), ("import-linter", ["kn.modes", "kn.inbox"])]),
-    ("lib-imports-pipeline", "modes", "from knowledge import build",
+    ("lib-imports-pipeline", "modes", "from knowledge.app import build",
      [("tach", ["modes", "build"]), ("import-linter", ["kn.modes", "kn.build"])]),
     ("lib-imports-typer", "clock", "import typer",
      [("import-linter", ["never import typer", "kn.clock", "typer", "BROKEN"])]),
@@ -307,117 +307,117 @@ CASES = [
      [("import-linter", ["kn.paths", "click"])]),
     ("registry-imports-typer", "cli_parity", "import typer",
      [("import-linter", ["kn.cli_parity", "typer"])]),
-    ("cli-imports-serving", "cli_main", "from knowledge import inbox",
+    ("cli-imports-serving", "cli_main", "from knowledge.inbox import inbox",
      [("tach", ["cli_main", "inbox"]), ("import-linter", ["never imports the serving layers", "kn.inbox"])]),
-    ("cli-module-imports-serving", "cli_lifecycle", "from knowledge import mcp_server",
+    ("cli-module-imports-serving", "cli_lifecycle", "from knowledge.app import mcp_server",
      [("tach", ["cli_lifecycle", "mcp_server"]), ("import-linter", ["kn.cli_lifecycle", "kn.mcp_server"])]),
-    ("serving-imports-pipeline", "inbox", "from knowledge import build",
+    ("serving-imports-pipeline", "inbox", "from knowledge.app import build",
      [("tach", ["inbox", "build"]), ("import-linter", ["never imports the pipeline", "kn.build"])]),
-    ("serving-imports-claims-audit", "inbox", "from knowledge import claims_audit",
+    ("serving-imports-claims-audit", "inbox", "from knowledge.claims import claims_audit",
      [("tach", ["inbox", "claims_audit"]), ("import-linter", ["only through modes", "kn.claims_audit"])]),
-    ("serving-imports-knowledge-queries", "mcp_server", "from knowledge.cli_main import cmd_search",
+    ("serving-imports-knowledge-queries", "mcp_server", "from knowledge.app.cli_main import cmd_search",
      [("tach", ["mcp_server", "cli_main"]), ("import-linter", ["only through modes", "kn.cli_main"])]),
     ("serving-uses-raw-sqlite", "inbox", "import sqlite3",
      [("import-linter", ["only through modes", "sqlite3"])]),
-    ("serving-imports-revisions", "mcp_server", "from knowledge import revisions",
+    ("serving-imports-revisions", "mcp_server", "from knowledge.facts import revisions",
      [("tach", ["mcp_server", "revisions"]), ("import-linter", ["kn.mcp_server", "kn.revisions"])]),
     # ---- the inbox (real module, #36): it may import review and lifecycle and the stdlib, nothing else
-    ("inbox-imports-revisions", "inbox", "from knowledge import revisions",
+    ("inbox-imports-revisions", "inbox", "from knowledge.facts import revisions",
      [("tach", ["inbox", "revisions"]), ("import-linter", ["only through modes", "kn.inbox", "kn.revisions"])]),
-    ("inbox-imports-revisions-lazily", "inbox", "def f():\n    from knowledge import revisions",
+    ("inbox-imports-revisions-lazily", "inbox", "def f():\n    from knowledge.facts import revisions",
      [("tach", ["inbox", "revisions"]), ("import-linter", ["kn.inbox", "kn.revisions"])]),
-    ("inbox-from-imports-revisions", "inbox", "from knowledge.revisions import parse_timestamp",
+    ("inbox-from-imports-revisions", "inbox", "from knowledge.facts.revisions import parse_timestamp",
      [("tach", ["inbox", "revisions"]), ("import-linter", ["kn.inbox", "kn.revisions"])]),
-    ("inbox-imports-privacy", "inbox", "from knowledge import privacy",
+    ("inbox-imports-privacy", "inbox", "from knowledge.privacy import privacy",
      [("tach", ["inbox", "privacy"]), ("import-linter", ["only through modes", "kn.inbox", "kn.privacy"])]),
-    ("inbox-imports-the-git-helper", "inbox", "from knowledge.private_git import commit_private_change",
+    ("inbox-imports-the-git-helper", "inbox", "from knowledge.base.private_git import commit_private_change",
      [("tach", ["inbox", "private_git"]), ("import-linter", ["only through modes", "kn.inbox", "kn.private_git"])]),
-    ("inbox-imports-add-fact", "inbox", "from knowledge import add_fact",
+    ("inbox-imports-add-fact", "inbox", "from knowledge.app import add_fact",
      [("tach", ["inbox", "add_fact"]), ("import-linter", ["kn.inbox", "kn.add_fact"])]),
-    ("inbox-imports-facts-batch", "inbox", "from knowledge import facts_batch",
+    ("inbox-imports-facts-batch", "inbox", "from knowledge.app import facts_batch",
      [("tach", ["inbox", "facts_batch"]), ("import-linter", ["kn.inbox", "kn.facts_batch"])]),
-    ("inbox-imports-migrate-memory", "inbox", "from knowledge import migrate_memory",
+    ("inbox-imports-migrate-memory", "inbox", "from knowledge.app import migrate_memory",
      [("tach", ["inbox", "migrate_memory"]), ("import-linter", ["kn.inbox", "kn.migrate_memory"])]),
-    ("inbox-imports-normal-db", "inbox", "from knowledge import normal_db",
+    ("inbox-imports-normal-db", "inbox", "from knowledge.app import normal_db",
      [("tach", ["inbox", "normal_db"]), ("import-linter", ["kn.inbox", "kn.normal_db"])]),
     ("inbox-lazy-sqlite", "inbox", "def f():\n    import sqlite3",
      [("import-linter", ["only through modes", "kn.inbox", "sqlite3"])]),
     ("inbox-imports-typer", "inbox", "import typer",
      [("import-linter", ["never import typer", "kn.inbox", "typer"])]),
-    ("inbox-imports-the-cli-app", "inbox", "from knowledge import cli_main as knowledge",
+    ("inbox-imports-the-cli-app", "inbox", "from knowledge.app import cli_main as knowledge",
      [("tach", ["inbox", "cli_main"]), ("import-linter", ["kn.inbox", "kn.cli_main"])]),
-    ("inbox-imports-a-cli-module", "inbox", "from knowledge import cli_lifecycle",
+    ("inbox-imports-a-cli-module", "inbox", "from knowledge.app import cli_lifecycle",
      [("tach", ["inbox", "cli_lifecycle"])]),
-    ("inbox-imports-cli-inbox", "inbox", "from knowledge import cli_inbox",
+    ("inbox-imports-cli-inbox", "inbox", "from knowledge.app import cli_inbox",
      [("tach", ["inbox", "cli_inbox"])]),
     # ---- the CLI -> serving exception is exactly the one launcher edge
-    ("cli-lifecycle-imports-inbox", "cli_lifecycle", "from knowledge import inbox",
+    ("cli-lifecycle-imports-inbox", "cli_lifecycle", "from knowledge.inbox import inbox",
      [("tach", ["cli_lifecycle", "inbox"]), ("import-linter", ["never imports the serving layers", "kn.cli_lifecycle", "kn.inbox"])]),
-    ("cli-migrate-imports-inbox", "cli_migrate", "from knowledge import inbox",
+    ("cli-migrate-imports-inbox", "cli_migrate", "from knowledge.inbox import inbox",
      [("tach", ["cli_migrate", "inbox"]), ("import-linter", ["kn.cli_migrate", "kn.inbox"])]),
-    ("cli-facts-batch-imports-inbox-lazily", "cli_facts_batch", "def f():\n    from knowledge import inbox",
+    ("cli-facts-batch-imports-inbox-lazily", "cli_facts_batch", "def f():\n    from knowledge.inbox import inbox",
      [("tach", ["cli_facts_batch", "inbox"]), ("import-linter", ["kn.cli_facts_batch", "kn.inbox"])]),
-    ("cli-parity-imports-inbox", "cli_parity", "from knowledge import inbox",
+    ("cli-parity-imports-inbox", "cli_parity", "from knowledge.inbox import inbox",
      [("tach", ["cli_parity", "inbox"]), ("import-linter", ["kn.cli_parity", "kn.inbox"])]),
-    ("cli-inbox-imports-mcp-server", "cli_inbox", "from knowledge import mcp_server",
+    ("cli-inbox-imports-mcp-server", "cli_inbox", "from knowledge.app import mcp_server",
      [("tach", ["cli_inbox", "mcp_server"]), ("import-linter", ["kn.cli_inbox", "kn.mcp_server"])]),
-    ("cli-inbox-imports-the-pipeline", "cli_inbox", "from knowledge import build",
+    ("cli-inbox-imports-the-pipeline", "cli_inbox", "from knowledge.app import build",
      [("tach", ["cli_inbox", "build"])]),
-    ("cli-inbox-imports-unlisted-library", "cli_inbox", "from knowledge import revisions",
+    ("cli-inbox-imports-unlisted-library", "cli_inbox", "from knowledge.facts import revisions",
      [("tach", ["cli_inbox", "revisions"])]),
     # ---- libraries never import the new CLI / serving modules or each other upward
-    ("lib-imports-cli-lifecycle", "review", "from knowledge import cli_lifecycle",
+    ("lib-imports-cli-lifecycle", "review", "from knowledge.app import cli_lifecycle",
      [("tach", ["review", "cli_lifecycle"]), ("import-linter", ["kn.review", "kn.cli_lifecycle", "BROKEN"])]),
-    ("lib-imports-cli-migrate", "migrate_memory", "from knowledge import cli_migrate",
+    ("lib-imports-cli-migrate", "migrate_memory", "from knowledge.app import cli_migrate",
      [("tach", ["migrate_memory", "cli_migrate"]), ("import-linter", ["kn.migrate_memory", "kn.cli_migrate"])]),
-    ("lib-imports-cli-facts-batch", "facts_batch", "from knowledge import cli_facts_batch",
+    ("lib-imports-cli-facts-batch", "facts_batch", "from knowledge.app import cli_facts_batch",
      [("tach", ["facts_batch", "cli_facts_batch"]), ("import-linter", ["kn.facts_batch", "kn.cli_facts_batch"])]),
-    ("lib-imports-cli-inbox", "lifecycle", "def f():\n    from knowledge import cli_inbox",
+    ("lib-imports-cli-inbox", "lifecycle", "def f():\n    from knowledge.app import cli_inbox",
      [("tach", ["lifecycle", "cli_inbox"]), ("import-linter", ["kn.lifecycle", "kn.cli_inbox"])]),
-    ("lifecycle-imports-inbox", "lifecycle", "from knowledge import inbox",
+    ("lifecycle-imports-inbox", "lifecycle", "from knowledge.inbox import inbox",
      [("tach", ["lifecycle", "inbox"]), ("import-linter", ["kn.lifecycle", "kn.inbox"])]),
-    ("lifecycle-imports-pipeline", "lifecycle", "from knowledge import build",
+    ("lifecycle-imports-pipeline", "lifecycle", "from knowledge.app import build",
      [("tach", ["lifecycle", "build"]), ("import-linter", ["kn.lifecycle", "kn.build"])]),
     ("lifecycle-imports-typer", "lifecycle", "import typer",
      [("import-linter", ["kn.lifecycle", "typer"])]),
     ("lifecycle-subprocess", "lifecycle", "import subprocess",
      [("import-linter", ["kn.lifecycle", "subprocess"])]),
-    ("lifecycle-imports-paths", "lifecycle", "from knowledge import paths",
+    ("lifecycle-imports-paths", "lifecycle", "from knowledge.base import paths",
      [("tach", ["lifecycle", "paths"])]),
-    ("review-imports-lifecycle-cycle", "review", "from knowledge import lifecycle",
+    ("review-imports-lifecycle-cycle", "review", "from knowledge.app import lifecycle",
      [("tach", ["review", "lifecycle"])]),
-    ("revisions-imports-lifecycle", "revisions", "from knowledge import lifecycle",
+    ("revisions-imports-lifecycle", "revisions", "from knowledge.app import lifecycle",
      [("tach", ["revisions", "lifecycle"]), ("import-linter", ["kn.revisions", "kn.lifecycle"])]),
-    ("lifecycle-imports-facts-batch-sibling", "lifecycle", "from knowledge import facts_batch",
+    ("lifecycle-imports-facts-batch-sibling", "lifecycle", "from knowledge.app import facts_batch",
      [("tach", ["lifecycle", "facts_batch"])]),
-    ("facts-batch-imports-lifecycle-sibling", "facts_batch", "from knowledge import lifecycle",
+    ("facts-batch-imports-lifecycle-sibling", "facts_batch", "from knowledge.app import lifecycle",
      [("tach", ["facts_batch", "lifecycle"])]),
-    ("migrate-memory-imports-facts-batch-sibling", "migrate_memory", "from knowledge import facts_batch",
+    ("migrate-memory-imports-facts-batch-sibling", "migrate_memory", "from knowledge.app import facts_batch",
      [("tach", ["migrate_memory", "facts_batch"])]),
-    ("modes-imports-lifecycle", "modes", "from knowledge import lifecycle",
+    ("modes-imports-lifecycle", "modes", "from knowledge.app import lifecycle",
      [("tach", ["modes", "lifecycle"]), ("import-linter", ["kn.modes", "kn.lifecycle"])]),
-    ("facts-batch-imports-revisions-unlisted", "facts_batch", "from knowledge import revisions",
+    ("facts-batch-imports-revisions-unlisted", "facts_batch", "from knowledge.facts import revisions",
      [("tach", ["facts_batch", "revisions"])]),
-    ("migrate-memory-imports-privacy-unlisted", "migrate_memory", "from knowledge import privacy",
+    ("migrate-memory-imports-privacy-unlisted", "migrate_memory", "from knowledge.privacy import privacy",
      [("tach", ["migrate_memory", "privacy"])]),
     # ---- cli_* modules stay inside their allowlists
-    ("cli-lifecycle-imports-revisions", "cli_lifecycle", "from knowledge import revisions",
+    ("cli-lifecycle-imports-revisions", "cli_lifecycle", "from knowledge.facts import revisions",
      [("tach", ["cli_lifecycle", "revisions"])]),
-    ("cli-migrate-imports-lifecycle", "cli_migrate", "from knowledge import lifecycle",
+    ("cli-migrate-imports-lifecycle", "cli_migrate", "from knowledge.app import lifecycle",
      [("tach", ["cli_migrate", "lifecycle"])]),
-    ("pipeline-imports-lifecycle", "build", "from knowledge import lifecycle",
+    ("pipeline-imports-lifecycle", "build", "from knowledge.app import lifecycle",
      [("tach", ["build", "lifecycle"])]),
-    ("ingest-step-imports-inbox", "facts", "from knowledge import inbox",
+    ("ingest-step-imports-inbox", "facts", "from knowledge.inbox import inbox",
      [("tach", ["facts", "inbox"])]),
-    ("paths-from-non-allowlisted-lib", "modes", "from knowledge import paths",
+    ("paths-from-non-allowlisted-lib", "modes", "from knowledge.base import paths",
      [("tach", ["modes", "paths"])]),
-    ("paths-lazy-from-import", "claims_audit", "def f():\n    from knowledge.paths import PRIVATE_DATA_DIR",
+    ("paths-lazy-from-import", "claims_audit", "def f():\n    from knowledge.base.paths import PRIVATE_DATA_DIR",
      [("tach", ["claims_audit", "paths"])]),
-    ("paths-from-serving", "inbox", "from knowledge import paths",
+    ("paths-from-serving", "inbox", "from knowledge.base import paths",
      [("tach", ["inbox", "paths"])]),
-    ("paths-from-script-not-allowlisted", "seed_artist_members", "from knowledge import paths",
+    ("paths-from-script-not-allowlisted", "seed_artist_members", "from knowledge.base import paths",
      [("tach", ["seed_artist_members", "paths"])]),
-    ("private-git-from-non-allowlisted-module", "claims_audit", "from knowledge import private_git",
+    ("private-git-from-non-allowlisted-module", "claims_audit", "from knowledge.base import private_git",
      [("tach", ["claims_audit", "private_git"])]),
     ("subprocess-in-library", "review", "import subprocess",
      [("import-linter", ["import subprocess", "kn.review", "subprocess"])]),
@@ -425,17 +425,17 @@ CASES = [
      [("import-linter", ["kn.inbox", "subprocess"])]),
     ("subprocess-lazy-in-pipeline", "build", "def f():\n    import subprocess",
      [("import-linter", ["kn.build", "subprocess"])]),
-    ("library-cycle-via-upward-import", "revisions", "from knowledge import review",
+    ("library-cycle-via-upward-import", "revisions", "from knowledge.app import review",
      [("tach", ["revisions", "review"])]),
-    ("library-cycle-lazy", "private_git", "def f():\n    from knowledge import add_fact",
+    ("library-cycle-lazy", "private_git", "def f():\n    from knowledge.app import add_fact",
      [("tach", ["private_git", "add_fact"])]),
-    ("independent-siblings-import-each-other", "clock", "from knowledge import paths",
+    ("independent-siblings-import-each-other", "clock", "from knowledge.base import paths",
      [("tach", ["clock", "paths"])]),
-    ("lib-typechecking-import-of-cli", "modes", "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from knowledge import cli_main",
+    ("lib-typechecking-import-of-cli", "modes", "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from knowledge.app import cli_main",
      [("import-linter", ["kn.modes", "kn.cli_main"])]),
-    ("ingest-step-imports-cli", "seed_sources", "from knowledge import cli_main as knowledge",
+    ("ingest-step-imports-cli", "seed_sources", "from knowledge.app import cli_main as knowledge",
      [("tach", ["seed_sources", "cli_main"])]),
-    ("ingest-step-imports-unlisted-library", "measurements", "from knowledge import add_fact",
+    ("ingest-step-imports-unlisted-library", "measurements", "from knowledge.app import add_fact",
      [("tach", ["measurements", "add_fact"])]),
     # ---- onion: the domain (privacy) never touches infrastructure or its own adapter
     ("domain-imports-sqlite", "privacy", "import sqlite3",
@@ -446,103 +446,103 @@ CASES = [
      [("import-linter", ["kn.privacy", "pathlib"])]),
     ("domain-imports-subprocess", "privacy", "import subprocess",
      [("import-linter", ["kn.privacy", "subprocess"])]),
-    ("domain-imports-its-adapter", "privacy", "from knowledge import privacy_store",
+    ("domain-imports-its-adapter", "privacy", "from knowledge.entities import privacy_store",
      [("tach", ["privacy", "privacy_store"]), ("import-linter", ["kn.privacy", "kn.privacy_store"])]),
-    ("domain-imports-clock", "privacy", "from knowledge import clock",
+    ("domain-imports-clock", "privacy", "from knowledge.base import clock",
      [("tach", ["privacy", "clock"]), ("import-linter", ["kn.privacy", "kn.clock"])]),
     ("domain-modes-imports-sqlite", "modes", "import sqlite3",
      [("import-linter", ["never touch the file system", "kn.modes", "sqlite3"])]),
-    ("domain-modes-imports-its-adapter", "modes", "from knowledge import modes_store",
+    ("domain-modes-imports-its-adapter", "modes", "from knowledge.recall import modes_store",
      [("tach", ["modes", "modes_store"]), ("import-linter", ["kn.modes", "kn.modes_store"])]),
-    ("model-imports-domain-service", "timestamps", "from knowledge import privacy",
+    ("model-imports-domain-service", "timestamps", "from knowledge.privacy import privacy",
      [("tach", ["timestamps", "privacy"]), ("import-linter", ["kn.timestamps", "kn.privacy"])]),
-    ("model-imports-application-service", "fact_rules", "from knowledge import add_fact_service",
+    ("model-imports-application-service", "fact_rules", "from knowledge.intake import add_fact_service",
      [("tach", ["fact_rules", "add_fact_service"]), ("import-linter", ["kn.fact_rules", "kn.add_fact_service"])]),
-    ("domain-modes-imports-revisions", "modes", "from knowledge import revisions",
+    ("domain-modes-imports-revisions", "modes", "from knowledge.facts import revisions",
      [("tach", ["modes", "revisions"])]),   # revisions is a domain module now: only the tach allowlist stops it
-    ("domain-claims-audit-imports-clock", "claims_audit", "from knowledge import clock",
+    ("domain-claims-audit-imports-clock", "claims_audit", "from knowledge.base import clock",
      [("tach", ["claims_audit", "clock"]), ("import-linter", ["kn.claims_audit", "kn.clock"])]),
     ("domain-claims-audit-imports-sqlite", "claims_audit", "import sqlite3",
      [("import-linter", ["kn.claims_audit", "sqlite3"])]),
     ("domain-timestamps-imports-os", "timestamps", "import os",
      [("import-linter", ["kn.timestamps", "os"])]),
-    ("adapter-modes-store-imports-upward", "modes_store", "from knowledge import lifecycle",
+    ("adapter-modes-store-imports-upward", "modes_store", "from knowledge.app import lifecycle",
      [("tach", ["modes_store", "lifecycle"])]),
-    ("serving-imports-claims-store", "inbox", "from knowledge import claims_store",
+    ("serving-imports-claims-store", "inbox", "from knowledge.claims import claims_store",
      [("tach", ["inbox", "claims_store"]), ("import-linter", ["only through modes", "kn.claims_store"])]),
     ("domain-revisions-imports-sqlite", "revisions", "import sqlite3",
      [("import-linter", ["never touch the file system", "kn.revisions", "sqlite3"])]),
     ("domain-revisions-imports-os", "revisions", "def f():\n    import os",
      [("import-linter", ["kn.revisions", "os"])]),
-    ("domain-revisions-imports-add-fact", "revisions", "from knowledge import add_fact",
+    ("domain-revisions-imports-add-fact", "revisions", "from knowledge.app import add_fact",
      [("tach", ["revisions", "add_fact"]), ("import-linter", ["kn.revisions", "kn.add_fact"])]),
-    ("domain-revisions-imports-clock", "revisions", "from knowledge import clock",
+    ("domain-revisions-imports-clock", "revisions", "from knowledge.base import clock",
      [("tach", ["revisions", "clock"]), ("import-linter", ["kn.revisions", "kn.clock"])]),
-    ("domain-revisions-imports-its-adapter", "revisions", "from knowledge import revisions_store",
+    ("domain-revisions-imports-its-adapter", "revisions", "from knowledge.facts import revisions_store",
      [("tach", ["revisions", "revisions_store"]), ("import-linter", ["kn.revisions", "kn.revisions_store"])]),
-    ("domain-review-rules-imports-review-store", "review_rules", "from knowledge import review_store",
+    ("domain-review-rules-imports-review-store", "review_rules", "from knowledge.review import review_store",
      [("tach", ["review_rules", "review_store"]), ("import-linter", ["kn.review_rules", "kn.review_store"])]),
     ("domain-review-rules-imports-subprocess", "review_rules", "import subprocess",
      [("import-linter", ["kn.review_rules", "subprocess"])]),
     ("domain-fact-rules-imports-sqlite", "fact_rules", "import sqlite3",
      [("import-linter", ["kn.fact_rules", "sqlite3"])]),
-    ("adapter-revisions-store-imports-review", "revisions_store", "from knowledge import review",
+    ("adapter-revisions-store-imports-review", "revisions_store", "from knowledge.app import review",
      [("tach", ["revisions_store", "review"])]),
-    ("serving-imports-revisions-store", "inbox", "from knowledge import revisions_store",
+    ("serving-imports-revisions-store", "inbox", "from knowledge.facts import revisions_store",
      [("tach", ["inbox", "revisions_store"]), ("import-linter", ["only through modes", "kn.revisions_store"])]),
-    ("serving-imports-review-store", "inbox", "from knowledge import review_store",
+    ("serving-imports-review-store", "inbox", "from knowledge.review import review_store",
      [("tach", ["inbox", "review_store"]), ("import-linter", ["only through modes", "kn.review_store"])]),
     ("domain-new-fact-imports-sqlite", "new_fact", "import sqlite3",
      [("import-linter", ["never touch the file system", "kn.new_fact", "sqlite3"])]),
-    ("domain-new-fact-imports-clock", "new_fact", "from knowledge import clock",
+    ("domain-new-fact-imports-clock", "new_fact", "from knowledge.base import clock",
      [("tach", ["new_fact", "clock"]), ("import-linter", ["kn.new_fact", "kn.clock"])]),
     ("domain-new-fact-imports-uuid", "new_fact", "import uuid",
      [("import-linter", ["kn.new_fact", "uuid"])]),
-    ("domain-new-fact-imports-its-adapter", "new_fact", "from knowledge import add_fact_store",
+    ("domain-new-fact-imports-its-adapter", "new_fact", "from knowledge.facts import add_fact_store",
      [("tach", ["new_fact", "add_fact_store"]), ("import-linter", ["kn.new_fact", "kn.add_fact_store"])]),
     ("domain-lifecycle-rules-imports-sqlite", "lifecycle_rules", "import sqlite3",
      [("import-linter", ["kn.lifecycle_rules", "sqlite3"])]),
-    ("domain-lifecycle-rules-imports-use-case", "lifecycle_rules", "from knowledge import lifecycle",
+    ("domain-lifecycle-rules-imports-use-case", "lifecycle_rules", "from knowledge.app import lifecycle",
      [("tach", ["lifecycle_rules", "lifecycle"]), ("import-linter", ["kn.lifecycle_rules", "kn.lifecycle"])]),
-    ("domain-lifecycle-rules-imports-review", "lifecycle_rules", "from knowledge import review",
+    ("domain-lifecycle-rules-imports-review", "lifecycle_rules", "from knowledge.app import review",
      [("tach", ["lifecycle_rules", "review"]), ("import-linter", ["kn.lifecycle_rules", "kn.review"])]),
-    ("adapter-add-fact-store-imports-upward", "add_fact_store", "from knowledge import add_fact",
+    ("adapter-add-fact-store-imports-upward", "add_fact_store", "from knowledge.app import add_fact",
      [("tach", ["add_fact_store", "add_fact"])]),
-    ("serving-imports-add-fact-store", "inbox", "from knowledge import add_fact_store",
+    ("serving-imports-add-fact-store", "inbox", "from knowledge.facts import add_fact_store",
      [("tach", ["inbox", "add_fact_store"]), ("import-linter", ["only through modes", "kn.add_fact_store"])]),
     ("domain-facts-batch-rules-imports-sqlite", "facts_batch_rules", "import sqlite3",
      [("import-linter", ["never touch the file system", "kn.facts_batch_rules", "sqlite3"])]),
-    ("domain-facts-batch-rules-imports-use-case", "facts_batch_rules", "from knowledge import facts_batch",
+    ("domain-facts-batch-rules-imports-use-case", "facts_batch_rules", "from knowledge.app import facts_batch",
      [("tach", ["facts_batch_rules", "facts_batch"]), ("import-linter", ["kn.facts_batch_rules", "kn.facts_batch"])]),
     ("domain-migrate-memory-rules-imports-os", "migrate_memory_rules", "import os",
      [("import-linter", ["kn.migrate_memory_rules", "os"])]),
-    ("domain-migrate-memory-rules-imports-clock", "migrate_memory_rules", "from knowledge import clock",
+    ("domain-migrate-memory-rules-imports-clock", "migrate_memory_rules", "from knowledge.base import clock",
      [("tach", ["migrate_memory_rules", "clock"]), ("import-linter", ["kn.migrate_memory_rules", "kn.clock"])]),
     ("domain-migrate-memory-rules-imports-glob", "migrate_memory_rules", "import glob",
      [("import-linter", ["kn.migrate_memory_rules", "glob"])]),
-    ("adapter-migrate-memory-store-imports-use-case", "migrate_memory_store", "from knowledge import migrate_memory",
+    ("adapter-migrate-memory-store-imports-use-case", "migrate_memory_store", "from knowledge.app import migrate_memory",
      [("tach", ["migrate_memory_store", "migrate_memory"])]),
     ("domain-normal-rules-imports-sqlite", "normal_rules", "import sqlite3",
      [("import-linter", ["never touch the file system", "kn.normal_rules", "sqlite3"])]),
     ("domain-normal-rules-imports-tempfile", "normal_rules", "import tempfile",
      [("import-linter", ["kn.normal_rules", "tempfile"])]),
-    ("domain-normal-rules-imports-adapter", "normal_rules", "from knowledge import normal_db",
+    ("domain-normal-rules-imports-adapter", "normal_rules", "from knowledge.app import normal_db",
      [("tach", ["normal_rules", "normal_db"]), ("import-linter", ["kn.normal_rules", "kn.normal_db"])]),
     ("domain-leak-rules-imports-sqlite", "leak_rules", "import sqlite3",
      [("import-linter", ["kn.leak_rules", "sqlite3"])]),
-    ("domain-leak-rules-imports-leak-test", "leak_rules", "from knowledge import leak_test",
+    ("domain-leak-rules-imports-leak-test", "leak_rules", "from knowledge.app import leak_test",
      [("tach", ["leak_rules", "leak_test"]), ("import-linter", ["kn.leak_rules", "kn.leak_test"])]),
-    ("serving-imports-migrate-memory-store", "inbox", "from knowledge import migrate_memory_store",
+    ("serving-imports-migrate-memory-store", "inbox", "from knowledge.intake import migrate_memory_store",
      [("tach", ["inbox", "migrate_memory_store"]), ("import-linter", ["only through modes", "kn.migrate_memory_store"])]),
-    ("service-imports-adapter", "review_service", "from knowledge import revisions_store",
+    ("service-imports-adapter", "review_service", "from knowledge.facts import revisions_store",
      [("tach", ["review_service", "revisions_store"]), ("import-linter", ["never an adapter", "kn.review_service", "kn.revisions_store"])]),
-    ("service-lazy-imports-adapter", "lifecycle_service", "def f():\n    from knowledge import revisions_store",
+    ("service-lazy-imports-adapter", "lifecycle_service", "def f():\n    from knowledge.facts import revisions_store",
      [("tach", ["lifecycle_service", "revisions_store"]), ("import-linter", ["kn.lifecycle_service", "kn.revisions_store"])]),
-    ("service-imports-git-adapter", "lifecycle_service", "from knowledge import private_git",
+    ("service-imports-git-adapter", "lifecycle_service", "from knowledge.base import private_git",
      [("tach", ["lifecycle_service", "private_git"]), ("import-linter", ["kn.lifecycle_service", "kn.private_git"])]),
-    ("service-imports-its-facade", "add_fact_service", "from knowledge import add_fact",
+    ("service-imports-its-facade", "add_fact_service", "from knowledge.app import add_fact",
      [("tach", ["add_fact_service", "add_fact"]), ("import-linter", ["kn.add_fact_service", "kn.add_fact"])]),
-    ("service-imports-clock", "facts_batch_service", "from knowledge import clock",
+    ("service-imports-clock", "facts_batch_service", "from knowledge.base import clock",
      [("tach", ["facts_batch_service", "clock"]), ("import-linter", ["kn.facts_batch_service", "kn.clock"])]),
     ("service-imports-sqlite", "migrate_memory_service", "import sqlite3",
      [("import-linter", ["never an adapter", "kn.migrate_memory_service", "sqlite3"])]),
@@ -550,7 +550,7 @@ CASES = [
      [("import-linter", ["kn.review_service", "subprocess"])]),
     ("service-imports-uuid", "add_fact_service", "import uuid",
      [("import-linter", ["kn.add_fact_service", "uuid"])]),
-    ("ids-adapter-imports-upward", "ids", "from knowledge import add_fact",
+    ("ids-adapter-imports-upward", "ids", "from knowledge.app import add_fact",
      [("tach", ["ids", "add_fact"])]),
     ("cli-imports-sqlite", "cli_main", "import sqlite3",
      [("import-linter", ["reach infrastructure only through use cases", "kn.cli_main", "sqlite3"])]),
@@ -558,45 +558,45 @@ CASES = [
      [("import-linter", ["kn.cli_main", "subprocess"])]),
     ("cli-imports-os", "cli_lifecycle", "import os",
      [("import-linter", ["kn.cli_lifecycle", "os"])]),
-    ("cli-imports-write-adapter", "cli_migrate", "from knowledge import add_fact_store",
+    ("cli-imports-write-adapter", "cli_migrate", "from knowledge.facts import add_fact_store",
      [("tach", ["cli_migrate", "add_fact_store"]), ("import-linter", ["kn.cli_migrate", "kn.add_fact_store"])]),
-    ("cli-imports-ids-adapter", "cli_main", "from knowledge import ids",
+    ("cli-imports-ids-adapter", "cli_main", "from knowledge.base import ids",
      [("tach", ["cli_main", "ids"]), ("import-linter", ["kn.cli_main", "kn.ids"])]),
-    ("cli-imports-clock", "cli_facts_batch", "from knowledge import clock",
+    ("cli-imports-clock", "cli_facts_batch", "from knowledge.base import clock",
      [("tach", ["cli_facts_batch", "clock"]), ("import-linter", ["kn.cli_facts_batch", "kn.clock"])]),
     ("inbox-imports-os", "inbox", "import os",
      [("import-linter", ["kn.inbox", "os"])]),
-    ("serving-imports-fact-queries", "inbox", "from knowledge import fact_queries",
+    ("serving-imports-fact-queries", "inbox", "from knowledge.recall import fact_queries",
      [("tach", ["inbox", "fact_queries"]), ("import-linter", ["only through modes", "kn.fact_queries"])]),
     ("subprocess-in-the-cli-app", "cli_main", "import subprocess",
      [("import-linter", ["import subprocess", "kn.cli_main", "subprocess"])]),
     # ---- a store never reaches back into a use case (the dependency points inward, never outward)
-    ("store-imports-a-service", "revisions_store", "from knowledge import review_service",
+    ("store-imports-a-service", "revisions_store", "from knowledge.review import review_service",
      [("tach", ["revisions_store", "review_service"])]),
-    ("store-imports-rules-edit-service", "privacy_store", "from knowledge import rules_edit_service",
+    ("store-imports-rules-edit-service", "privacy_store", "from knowledge.privacy import rules_edit_service",
      [("tach", ["privacy_store", "rules_edit_service"])]),
-    ("store-imports-the-rules-edit-facade", "privacy_store", "from knowledge import rules_edit",
+    ("store-imports-the-rules-edit-facade", "privacy_store", "from knowledge.app import rules_edit",
      [("tach", ["privacy_store", "rules_edit"])]),
-    ("lock-adapter-imports-a-store", "locks", "from knowledge import add_fact_store",
+    ("lock-adapter-imports-a-store", "locks", "from knowledge.facts import add_fact_store",
      [("tach", ["locks", "add_fact_store"])]),
     # ---- knowledge composes nothing itself: no store, no git (rules go through the rules_edit facade)
-    ("knowledge-imports-privacy-store", "cli_main", "from knowledge import privacy_store",
+    ("knowledge-imports-privacy-store", "cli_main", "from knowledge.entities import privacy_store",
      [("tach", ["cli_main", "privacy_store"]), ("import-linter", ["reach infrastructure only through use cases", "kn.cli_main", "kn.privacy_store"])]),
-    ("knowledge-imports-private-git", "cli_main", "from knowledge import private_git",
+    ("knowledge-imports-private-git", "cli_main", "from knowledge.base import private_git",
      [("tach", ["cli_main", "private_git"]), ("import-linter", ["reach infrastructure only through use cases", "kn.cli_main", "kn.private_git"])]),
-    ("knowledge-imports-revisions-store", "cli_main", "from knowledge import revisions_store",
+    ("knowledge-imports-revisions-store", "cli_main", "from knowledge.facts import revisions_store",
      [("tach", ["cli_main", "revisions_store"]), ("import-linter", ["reach infrastructure only through use cases", "kn.cli_main", "kn.revisions_store"])]),
-    ("knowledge-imports-rules-edit-service", "cli_main", "from knowledge import rules_edit_service",
+    ("knowledge-imports-rules-edit-service", "cli_main", "from knowledge.privacy import rules_edit_service",
      [("tach", ["cli_main", "rules_edit_service"])]),
-    ("rules-edit-service-imports-adapter", "rules_edit_service", "from knowledge import privacy_store",
+    ("rules-edit-service-imports-adapter", "rules_edit_service", "from knowledge.entities import privacy_store",
      [("tach", ["rules_edit_service", "privacy_store"]), ("import-linter", ["never an adapter", "kn.rules_edit_service", "kn.privacy_store"])]),
-    ("script-runner-imports-upward", "script_runner", "from knowledge import cli_main as knowledge",
+    ("script-runner-imports-upward", "script_runner", "from knowledge.app import cli_main as knowledge",
      [("tach", ["script_runner", "cli_main"]), ("import-linter", ["kn.script_runner", "kn.cli_main"])]),
     ("domain-artist-rules-imports-sqlite", "artist_rules", "import sqlite3",
      [("import-linter", ["never touch the file system", "kn.artist_rules", "sqlite3"])]),
     ("domain-fact-ingest-rules-imports-os", "fact_ingest_rules", "import os",
      [("import-linter", ["kn.fact_ingest_rules", "os"])]),
-    ("domain-fact-ingest-rules-imports-add-fact", "fact_ingest_rules", "from knowledge import add_fact",
+    ("domain-fact-ingest-rules-imports-add-fact", "fact_ingest_rules", "from knowledge.app import add_fact",
      [("tach", ["fact_ingest_rules", "add_fact"]), ("import-linter", ["kn.fact_ingest_rules", "kn.add_fact"])]),
     ("domain-source-ingest-rules-imports-glob", "source_ingest_rules", "import glob",
      [("import-linter", ["kn.source_ingest_rules", "glob"])]),
@@ -613,19 +613,19 @@ CASES = [
      [("import-linter", ["kn.music_ingest_rules", "pathlib"])]),
     ("domain-measurement-rules-imports-sqlite", "measurement_rules", "import sqlite3",
      [("import-linter", ["kn.measurement_rules", "sqlite3"])]),
-    ("domain-measurement-rules-imports-paths", "measurement_rules", "from knowledge import paths",
+    ("domain-measurement-rules-imports-paths", "measurement_rules", "from knowledge.base import paths",
      [("tach", ["measurement_rules", "paths"]), ("import-linter", ["kn.measurement_rules", "kn.paths"])]),
     ("domain-build-rules-imports-shutil", "build_rules", "import shutil",
      [("import-linter", ["kn.build_rules", "shutil"])]),
-    ("domain-build-rules-imports-clock", "build_rules", "from knowledge import clock",
+    ("domain-build-rules-imports-clock", "build_rules", "from knowledge.base import clock",
      [("tach", ["build_rules", "clock"]), ("import-linter", ["kn.build_rules", "kn.clock"])]),
-    ("domain-backfill-rules-imports-lock", "backfill_rules", "from knowledge import add_fact_store",
+    ("domain-backfill-rules-imports-lock", "backfill_rules", "from knowledge.facts import add_fact_store",
      [("tach", ["backfill_rules", "add_fact_store"]), ("import-linter", ["kn.backfill_rules", "kn.add_fact_store"])]),
-    ("build-imports-a-use-case", "build", "from knowledge import review_service",
+    ("build-imports-a-use-case", "build", "from knowledge.review import review_service",
      [("tach", ["build", "review_service"])]),
-    ("adapter-imports-upward", "privacy_store", "from knowledge import add_fact",
+    ("adapter-imports-upward", "privacy_store", "from knowledge.app import add_fact",
      [("tach", ["privacy_store", "add_fact"])]),
-    ("serving-imports-privacy-adapter", "inbox", "from knowledge import privacy_store",
+    ("serving-imports-privacy-adapter", "inbox", "from knowledge.entities import privacy_store",
      [("tach", ["inbox", "privacy_store"]), ("import-linter", ["only through modes", "kn.privacy_store"])]),
 ]
 
@@ -660,8 +660,8 @@ def test_the_only_tach_ignore_is_the_cli_inbox_launcher_import():
         for line in _read(path).splitlines():
             if "tach-ignore" in line:
                 found.append((os.path.basename(path), line.strip()))
-    assert found == [("cli_inbox.py", "from knowledge import inbox  # tach-ignore knowledge.inbox")], found
-    assert "tach-ignore" not in _read(TACH_TOML).replace("`# tach-ignore`", "").replace("# tach-ignore knowledge.inbox", "")
+    assert found == [("cli_inbox.py", "from knowledge.inbox import inbox  # tach-ignore knowledge.inbox.inbox")], found
+    assert "tach-ignore" not in _read(TACH_TOML).replace("`# tach-ignore`", "").replace("# tach-ignore knowledge.inbox.inbox", "")
 
 
 def test_exception_lists_are_exactly_the_documented_ones():
@@ -808,7 +808,7 @@ CONFIGURATION_READERS = {"container", "build", "normal_db"}   # the tools reach 
 def test_only_entry_points_read_the_configuration():
     """`paths` is how configuration is read. Only the places a process starts may import it; everything else is
     handed a Locations. tach's allowlist is the enforcement, this pins who is on it."""
-    importers = {n for n, m in _tach_modules(_read(TACH_TOML)).items() if "knowledge.paths" in m.get("depends_on", [])}
+    importers = {n for n, m in _tach_modules(_read(TACH_TOML)).items() if "knowledge.base.paths" in m.get("depends_on", [])}
     assert importers == CONFIGURATION_READERS, (
         f"unexpected: {sorted(importers - CONFIGURATION_READERS)}; gone: {sorted(CONFIGURATION_READERS - importers)}")
 
@@ -944,9 +944,9 @@ def test_build_steps_do_no_file_or_database_io_of_their_own():
 
 def test_the_clock_has_no_ambient_value():
     """Time is a Clock object handed to whoever needs it: no module-level now()/frozen(), no ContextVar."""
-    text = _read(os.path.join(CODE, "clock.py"))
+    text = _read(os.path.join(CODE, "base", "clock.py"))
     assert "contextvars" not in text and "global " not in text
-    from knowledge import clock
+    from knowledge.base import clock
     assert not any(hasattr(clock, n) for n in ("now", "now_iso", "frozen"))
 
 
@@ -992,7 +992,7 @@ def test_composition_roots_import_only_what_they_use():
 def test_inbox_imports_only_pure_rule_modules_and_the_standard_library():
     """Direct check on the real file, independent of both tools: serving holds no write logic."""
     import ast
-    tree = codebase.parse(_read(os.path.join(CODE, "inbox.py")))
+    tree = codebase.parse(_read(os.path.join(CODE, "inbox", "inbox.py")))
     local = set(ac.importable_stems(CODE))
     imported = set()
     for node in ast.walk(tree):
@@ -1007,7 +1007,7 @@ def test_inbox_imports_only_pure_rule_modules_and_the_standard_library():
 def test_unregistered_module_is_reported_by_tach(tree):
     """root_module = forbid: a new .py that is not in tach.toml fails, so adding a module forces
     choosing its layer and allowed imports."""
-    (tree / ac.CODE / "brand_new.py").write_text("from knowledge import privacy\n")
+    (tree / ac.CODE / "brand_new.py").write_text("from knowledge.privacy import privacy\n")
     rc, out = _check(tree, "tach")
     assert rc != 0 and "brand_new" in out, out
 
@@ -1036,9 +1036,9 @@ def test_git_scan_allows_private_git(tree):
 
 
 @pytest.mark.parametrize("code", [
-    'from knowledge import private_git\nprivate_git.ensure_clean_tree("repo")',
-    'from knowledge.private_git import commit_private_change as commit\ncommit([], "message", "repo")',
-    'from knowledge import private_git as pg\npg.describe_repo("repo")',
+    'from knowledge.base import private_git\nprivate_git.ensure_clean_tree("repo")',
+    'from knowledge.base.private_git import commit_private_change as commit\ncommit([], "message", "repo")',
+    'from knowledge.base import private_git as pg\npg.describe_repo("repo")',
 ])
 def test_git_scan_requires_the_private_git_port(tree, code):
     _offend(tree, "cli_entities", code)
@@ -1063,7 +1063,7 @@ def test_shadow_rewrites_lazy_and_aliased_imports(tmp_path):
 def test_unused_allowlist_entry_is_reported_by_tach(tree):
     """`exact = true`: a depends_on entry that is not imported any more fails, so the allowlists
     (including the `paths` one) cannot silently stay wider than the code."""
-    (tree / ac.CODE / "add_fact.py").write_text(
-        "".join(f"import {d}\n" for d in _tach_modules(_read(TACH_TOML))["add_fact"]["depends_on"] if d != "knowledge.private_git"))
+    _module_path(tree, "add_fact").write_text(
+        "".join(f"import {d}\n" for d in _tach_modules(_read(TACH_TOML))["add_fact"]["depends_on"] if d != "knowledge.base.private_git"))
     rc, out = _check(tree, "tach")
     assert rc != 0 and "private_git" in out, out

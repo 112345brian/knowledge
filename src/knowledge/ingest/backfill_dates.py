@@ -32,10 +32,10 @@ import argparse
 import os
 import sys
 
-from knowledge.ingest import backfill_rules
+from knowledge.build import backfill_rules
 from knowledge.ingest import backfill_source_keys
-from knowledge import revisions
-from knowledge.locations import join_path
+from knowledge.facts import revisions
+from knowledge.base.locations import join_path
 
 FILE_DATES = dict(revisions.ENTRY_FILES)
 
@@ -93,7 +93,7 @@ def main(argv=None):
     args = p.parse_args(argv)
     if args.apply and args.dry_run:
         p.error("--apply and --dry-run are mutually exclusive")
-    from knowledge.container import Container
+    from knowledge.app.container import Container
     app = Container()
     data_dir = args.data_dir or app.locations.private_data_dir
     return run(app.datafiles, data_dir, apply=args.apply)

@@ -16,7 +16,7 @@ the fact itself: every revision snapshot of a private fact is raised to private 
 
 __arbor__ = {"ring": "pipeline"}
 
-from knowledge import revision_apply_service
+from knowledge.facts import revision_apply_service
 
 
 def run(con, ctx):

@@ -2,7 +2,7 @@
 review page, or a later database write path)."""
 import pytest
 
-from knowledge.fact_state import FactState
+from knowledge.base.fact_state import FactState
 from test_fact_revisions import world, entry, T1, T2, T3  # noqa: F401  (world is a fixture)
 from appctx import system_clock
 

@@ -5,6 +5,7 @@ the public store functions (`revisions_store.apply_revisions`, `privacy_store.ap
 `entity_link_service.link_facts`), their result shapes, their transaction behaviour, and the order and failure of the
 two build steps that call them. In-memory databases and temp files only.
 """
+import codebase
 from codebase import CODE_ROOT as CODE
 import json
 import os
@@ -12,13 +13,13 @@ import sqlite3
 
 import pytest
 
-from knowledge import entity_link_service
-from knowledge import entity_repository_store
-from knowledge import entity_rules
-from knowledge import privacy
-from knowledge import privacy_store
-from knowledge import revisions
-from knowledge import revisions_store
+from knowledge.entities import entity_link_service
+from knowledge.entities import entity_repository_store
+from knowledge.entities import entity_rules
+from knowledge.privacy import privacy
+from knowledge.entities import privacy_store
+from knowledge.facts import revisions
+from knowledge.facts import revisions_store
 from appctx import locs
 from test_add_fact import REPO
 
@@ -256,7 +257,7 @@ def test_link_facts_reports_every_unprotected_fact_in_id_order():
 
 def load_step(name):
     import importlib.util
-    spec = importlib.util.spec_from_file_location("pin_" + name, os.path.join(CODE, "ingest", name))
+    spec = importlib.util.spec_from_file_location("pin_" + name, codebase.path("ingest/" + name))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod

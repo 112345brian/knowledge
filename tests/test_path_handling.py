@@ -7,10 +7,10 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from knowledge import locations  # noqa: E402
+from knowledge.base import locations  # noqa: E402
 from config_files import write_config  # noqa: E402
-from knowledge import paths  # noqa: E402
-from knowledge.locations import Locations, canonical_path, expand_home, join_path  # noqa: E402
+from knowledge.base import paths  # noqa: E402
+from knowledge.base.locations import Locations, canonical_path, expand_home, join_path  # noqa: E402
 
 WIN = "C:" + chr(92) + "Users" + chr(92) + "x"
 BS = chr(92)
@@ -86,8 +86,8 @@ def test_the_stored_forms_are_canonical_whatever_the_config_wrote():
 
 def test_a_database_records_the_platform_that_wrote_it(tmp_path):
     import sqlite3
-    from knowledge import build_info_store
-    from knowledge.build_port import InputState, Provenance, RepoState
+    from knowledge.recall import build_info_store
+    from knowledge.build.build_port import InputState, Provenance, RepoState
     con = sqlite3.connect(":memory:")
     from schema_helper import full_schema
     con.executescript(full_schema())

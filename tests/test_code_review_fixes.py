@@ -18,9 +18,9 @@ import types
 import pytest
 
 from test_fact_revisions import world, T1, T2  # noqa: F401  (fixture import)
-from knowledge import new_fact
+from knowledge.facts import new_fact
 from appctx import app
-from knowledge import local_buildfiles
+from knowledge.build import local_buildfiles
 
 NAME = "Quenbyx"  # synthetic; the keyword the rules list
 
@@ -51,7 +51,9 @@ def write_rules(world, tags=None, keywords=(NAME.lower(),)):
 def mods(world):
     names = ("privacy", "privacy_store", "review", "review_service", "review_store", "review_rules", "lifecycle", "lifecycle_service", "lifecycle_rules", "normal_db")
     saved = {m: reload.unload(m) for m in names if "knowledge." + m in sys.modules}
-    from knowledge import privacy, privacy_store, review, lifecycle, normal_db
+    from knowledge.privacy import privacy
+    from knowledge.entities import privacy_store
+    from knowledge.app import review, lifecycle, normal_db
     yield types.SimpleNamespace(privacy=privacy, privacy_store=privacy_store, review=review, lifecycle=lifecycle, normal_db=normal_db)
     # put the originals back: other tests in this worker hold them (e.g. PrivacyRulesError identity)
     for m in names:
@@ -165,7 +167,7 @@ def test_rebuild_checks_citation_text_too(world):
     con.execute("INSERT INTO sources (id, name, source_type) VALUES (1, 'A paper', 'primary')")
     con.execute("INSERT INTO fact_sources (fact_id, source_id, locator, quote) VALUES (1, 1, 'p. 3', ?)",
                 (f"{NAME} wrote this",))
-    from knowledge import privacy_store
+    from knowledge.entities import privacy_store
     applied = privacy_store.apply_rules_to_db(con, privacy_store.load_rules(os.path.join(world.env.data_dir, "privacy_rules.json")))
     assert [fid for fid, _ in applied["raised"]] == [1]
     assert con.execute("SELECT visibility FROM facts").fetchone()[0] == "private"

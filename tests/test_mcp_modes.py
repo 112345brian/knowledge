@@ -14,10 +14,10 @@ import pytest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import config_files  # noqa: E402
-from knowledge import mcp_moded_store  # noqa: E402
-from knowledge import modes  # noqa: E402
-from knowledge import paths  # noqa: E402
-from knowledge.fact_reads_port import DatabaseNotFound  # noqa: E402
+from knowledge.mcp import mcp_moded_store  # noqa: E402
+from knowledge.privacy import modes  # noqa: E402
+from knowledge.base import paths  # noqa: E402
+from knowledge.recall.fact_reads_port import DatabaseNotFound  # noqa: E402
 from test_mcp_server import FACT, lines, run_server  # noqa: E402
 from test_private_git import GitEnv  # noqa: E402
 
@@ -112,7 +112,7 @@ def test_an_off_server_refuses_add_and_search_over_stdio_and_writes_nothing(tmp_
 
 
 def test_the_shell_is_wired_to_the_moded_adapters_not_the_unfiltered_queries():
-    src = open(os.path.join(CODE, "mcp_server.py"), encoding="utf-8").read()
+    src = open(os.path.join(CODE, "app", "mcp_server.py"), encoding="utf-8").read()
     assert "app.queries" not in src and "app.mcp_lookup" in src and "app.mcp_capture" in src
 
 

@@ -7,13 +7,13 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from knowledge import leak_scan_store  # noqa: E402
-from knowledge import leak_test  # noqa: E402
-from knowledge import local_buildfiles  # noqa: E402
-from knowledge import normal_db_store  # noqa: E402
-from knowledge import sql_runner_store  # noqa: E402
-from knowledge.normal_rules import FullDbRows, Integrity, NormalDbError, TABLES, TableRows, select_content, verify_integrity  # noqa: E402
-from knowledge import privacy  # noqa: E402
+from knowledge.normaltier import leak_scan_store  # noqa: E402
+from knowledge.app import leak_test  # noqa: E402
+from knowledge.build import local_buildfiles  # noqa: E402
+from knowledge.normaltier import normal_db_store  # noqa: E402
+from knowledge.base import sql_runner_store  # noqa: E402
+from knowledge.normaltier.normal_rules import FullDbRows, Integrity, NormalDbError, TABLES, TableRows, select_content, verify_integrity  # noqa: E402
+from knowledge.privacy import privacy  # noqa: E402
 
 M = leak_test.MARKERS
 

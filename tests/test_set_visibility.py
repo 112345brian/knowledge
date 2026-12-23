@@ -9,13 +9,13 @@ import sys
 
 import pytest
 
-from knowledge import privacy
-from knowledge import privacy_store
+from knowledge.privacy import privacy
+from knowledge.entities import privacy_store
 from test_fact_revisions import world, entry, T1, T2, T3  # noqa: F401  (world is a fixture)
 from test_review import rw, make_repo, git, file_hashes  # noqa: F401  (rw is a fixture)
 from test_lifecycle import lw, kw, history, Cli  # noqa: F401  (lw is a fixture)
 from appctx import app, fixed_clock
-from knowledge import local_buildfiles
+from knowledge.build import local_buildfiles
 
 
 def write_rules(w, tags=None, keywords=None):
@@ -277,7 +277,7 @@ def test_dirty_tree_refused_and_failed_commit_is_not_ok(lw):
 
 def _normal_statements(w, tmp_path, name):
     """Rebuild the full db from the data files, build the normal-only db from it, list its facts."""
-    from knowledge import normal_db
+    from knowledge.app import normal_db
     con = w.build()
     full = str(tmp_path / f"{name}-full.db")
     out = sqlite3.connect(full)

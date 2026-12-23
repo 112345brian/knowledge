@@ -13,9 +13,9 @@ import sqlite3
 
 import pytest
 
-from knowledge import subject_hierarchy_service as svc
-from knowledge import subject_identity_service
-from knowledge import subject_repository_store
+from knowledge.subjects import subject_hierarchy_service as svc
+from knowledge.subjects import subject_identity_service
+from knowledge.subjects import subject_repository_store
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CODE = os.path.join(REPO, "src", "knowledge")

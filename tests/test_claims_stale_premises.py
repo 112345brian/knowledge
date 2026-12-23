@@ -9,7 +9,7 @@ from datetime import date
 
 import pytest
 
-from knowledge import claims_store as ca
+from knowledge.claims import claims_store as ca
 from conftest import REPO
 from test_claims_audit import add_claim, add_fact, load_seed, new_db
 from appctx import locs
@@ -126,9 +126,9 @@ def test_today_is_given_by_the_caller_as_a_string_or_a_date_object():
 
 
 def test_the_read_service_takes_today_from_its_injected_clock():
-    from knowledge import queries_service
-    from knowledge.clock import FixedClock
-    from knowledge.locations import Locations
+    from knowledge.recall import queries_service
+    from knowledge.base.clock import FixedClock
+    from knowledge.base.locations import Locations
     seen = []
 
     class Reads:

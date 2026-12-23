@@ -10,7 +10,7 @@ from knowledge.client.artist_directory import ArtistDirectory
 from knowledge.client.artist_rules import parse_artist_rules
 from fake_build_repositories import fake_session
 from fake_client_repositories import FakeClientState, FakeMusic
-from knowledge.locations import Locations
+from knowledge.base.locations import Locations
 from music_fakes import FakeInputs
 from knowledge.client import music_service as svc
 

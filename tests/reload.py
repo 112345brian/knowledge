@@ -21,7 +21,8 @@ def unload(name):
     """Forget `knowledge.<name>` (or a top-level module of that name, such as one a test loaded by path); returns
     what was there."""
     found = None
-    for full in (name, name if name.startswith("knowledge") else "knowledge." + name):
+    inside = [n for n in sys.modules if n.startswith("knowledge.") and n.rsplit(".", 1)[-1] == name]
+    for full in (name, *inside, name if name.startswith("knowledge") else "knowledge." + name):
         found = sys.modules.pop(full, None) or found
         _attach(full, None)
     return found

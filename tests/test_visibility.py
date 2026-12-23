@@ -16,8 +16,8 @@ import pytest
 
 from test_add_fact import Env, REPO
 from test_fact_ingest import F, ingest  # noqa: F401  (fixture)
-from knowledge import fact_rules
-from knowledge import new_fact
+from knowledge.facts import fact_rules
+from knowledge.facts import new_fact
 from appctx import app, locs
 
 FACT_COLUMNS_BEFORE_VISIBILITY = [
@@ -87,8 +87,9 @@ def test_valid_values_agree_across_schema_ingest_and_add_fact(ingest):
     schema = open(os.path.join(CODE, "schema.sql")).read()
     m = re.search(r"visibility\s+TEXT NOT NULL[^,]*?CHECK \(visibility IN \(([^)]*)\)\)", schema)
     in_schema = {v.strip().strip("'") for v in m.group(1).split(",")}
-    from knowledge import add_fact, fact_rules
-    from knowledge.ingest import fact_ingest_rules
+    from knowledge.app import add_fact
+    from knowledge.facts import fact_rules
+    from knowledge.build import fact_ingest_rules
     assert in_schema == {"private", "normal"}
     # one definition now: the ingest rules (steps 04 and 11) and add_fact both take it from fact_rules
     assert in_schema == set(fact_rules.VALID_VISIBILITY) == set(fact_rules.VALID_VISIBILITY)
@@ -120,19 +121,19 @@ def test_cli_rejects_invalid_visibility_and_writes_nothing(env, bad):
 
 
 def test_function_api_rejects_invalid_visibility_including_non_strings(ingest):
-    from knowledge import add_fact
+    from knowledge.app import add_fact
     for bad in ("public", None, 1, ["normal"]):
         errors, _ = app().add_fact.validate_fact(new_fact.NewFact(statement="s", subject="x", no_decay=True, recheck_rationale="no decay", trust_level="low", visibility=bad))
         assert any("visibility" in e for e in errors), bad
 
 
 def test_new_fact_defaults_to_private_when_visibility_is_omitted(ingest):
-    from knowledge import add_fact
+    from knowledge.app import add_fact
     assert new_fact.NewFact(statement="s", subject="x", no_decay=True, recheck_rationale="no decay", trust_level="low").visibility == "private"
 
 
 def test_add_then_rebuild_round_trip(ingest):
-    from knowledge import add_fact
+    from knowledge.app import add_fact
     path = os.path.join(ingest.env.data_dir, "general_facts.json")
     nodb = os.path.join(ingest.env.root, "none.db")
     app().add_fact.append_fact(new_fact.NewFact(statement="Open.", subject="x", no_decay=True, recheck_rationale="no decay", trust_level="low", visibility="normal"), data_path=path, db_path=nodb)
@@ -161,6 +162,6 @@ def test_callers_of_the_validating_functions_do_not_discard_the_result():
 
 
 def test_add_fact_main_checks_ok_before_reporting_success():
-    src = open(os.path.join(CODE, "cli_add_fact.py")).read()
+    src = open(os.path.join(CODE, "app", "cli_add_fact.py")).read()
     main_src = src[src.index("def cmd_add_fact("):]
     assert "result.ok" in main_src

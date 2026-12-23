@@ -7,7 +7,7 @@ import os
 import re
 import tomllib
 
-from knowledge import mcp_rules
+from knowledge.mcp import mcp_rules
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

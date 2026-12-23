@@ -17,11 +17,11 @@ from datetime import date
 
 import pytest
 
-from knowledge import claims_audit as ca
-from knowledge import claims_store
+from knowledge.claims import claims_audit as ca
+from knowledge.claims import claims_store
 from conftest import REPO
 from appctx import locs
-from knowledge import local_buildfiles
+from knowledge.build import local_buildfiles
 
 TODAY = date(2026, 10, 4)
 
@@ -279,9 +279,9 @@ def test_seed_rejects_bad_input_loudly(claim, msg):
 # ------------------------------------------------------------------ normal-only DB
 
 def test_claims_stay_out_of_the_normal_db_entirely():
-    from knowledge import leak_test
-    from knowledge import normal_db
-    from knowledge import privacy
+    from knowledge.app import leak_test
+    from knowledge.app import normal_db
+    from knowledge.privacy import privacy
     with tempfile.TemporaryDirectory() as d:
         full = leak_test.build_fixture(local_buildfiles, d)
         path, _ = normal_db.build_normal_atomic(local_buildfiles, full, d, privacy.Rules())

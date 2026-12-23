@@ -4,6 +4,7 @@ issue #16 (importable functions, locked atomic append, clean errors).
 Every test redirects the data/db locations to a temp dir via KNOWLEDGE_PRIVATE_DIR
 (issue #15), so nothing here can touch the real general_facts.json.
 """
+import codebase
 import reload
 import concurrent.futures
 import importlib.util
@@ -15,14 +16,14 @@ import subprocess
 import sys
 
 import pytest
-from knowledge import new_fact
+from knowledge.facts import new_fact
 from appctx import app
 from config_files import write_unused_inputs_config
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CODE = os.path.join(REPO, "src", "knowledge")
-ADD_FACT = os.path.join(CODE, "add_fact.py")  # the library facade, imported in-process
-KNOWLEDGE = os.path.join(REPO, "src", "knowledge", "cli_main.py")
+ADD_FACT = os.path.join(CODE, "app", "add_fact.py")  # the library facade, imported in-process
+KNOWLEDGE = codebase.path("cli_main.py")
 
 ORDERED_FULL_KEYS = ["source_key", "subject", "statement", "trust_level", "is_original_claim", "is_personal", "date_added", "visibility", "status", "freshness", "kind",
                      "domain", "trust_rationale", "notes", "recheck_by", "recheck_rationale",

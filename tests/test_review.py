@@ -13,7 +13,7 @@ import sys
 import pytest
 
 from test_fact_revisions import world, entry, T1, T2, T3  # noqa: F401  (world is a fixture)
-from knowledge import new_fact
+from knowledge.facts import new_fact
 from appctx import app, system_clock
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -25,7 +25,7 @@ def rw(world, monkeypatch):
     """The world fixture plus the review module, imported after it so both share `revisions`."""
     for _m in ("review", "review_service", "review_store", "review_rules"):
         reload.unload(_m)
-    from knowledge import review
+    from knowledge.app import review
     world.review = review
     for k, v in GIT_ENV.items():
         monkeypatch.setenv(k, v)

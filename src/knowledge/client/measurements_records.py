@@ -10,7 +10,7 @@ Domain service ring: frozen dataclasses, no I/O.
 from dataclasses import dataclass
 from typing import Mapping, NewType, Optional
 
-from knowledge.build_records import SourceId, SubjectId
+from knowledge.base.build_records import SourceId, SubjectId
 
 MetricId = NewType("MetricId", int)
 

@@ -21,10 +21,10 @@ import pytest
 from test_add_fact import Env, REPO, env  # noqa: F401  (env is a fixture)
 from test_fact_ingest import F, ingest, LEGACY_04  # noqa: F401  (ingest is a fixture)
 from test_fact_revisions import world, entry, rec, write_log, T1, T2, T3  # noqa: F401  (world is a fixture)
-from knowledge import new_fact
-from knowledge import migrate_memory_rules
+from knowledge.facts import new_fact
+from knowledge.intake import migrate_memory_rules
 from appctx import app, locs
-from knowledge import local_buildfiles
+from knowledge.build import local_buildfiles
 
 sys.path.insert(0, REPO)
 
@@ -211,7 +211,7 @@ def test_a_refused_library_add_writes_nothing(world, tmp_path):
 
 @pytest.fixture
 def fb(world):
-    from knowledge import facts_batch
+    from knowledge.app import facts_batch
     world.fb = facts_batch
     return world
 
@@ -251,9 +251,9 @@ def test_batch_accepts_each_valid_combination_and_records_it(fb):
 
 def test_migrate_memory_facts_are_recheck_with_a_recheck_by():
     # the mapping to a NewFact lives in the domain module; the use case must not set freshness itself
-    src = open(os.path.join(CODE, "migrate_memory_rules.py")).read()
+    src = open(os.path.join(CODE, "intake", "migrate_memory_rules.py")).read()
     assert "recheck_by=recheck" in src and "no_decay" not in src
-    assert "no_decay" not in open(os.path.join(CODE, "migrate_memory.py")).read()
+    assert "no_decay" not in open(os.path.join(CODE, "app", "migrate_memory.py")).read()
 
 
 # ------------------------------------------------------------------ ingest: 04 (legacy files) and 11
@@ -327,7 +327,7 @@ def test_ingest_allows_no_decay_with_and_without_a_recheck_by(ingest, run):
 
 
 def test_the_legacy_rule_does_not_apply_to_general_facts_json(ingest, monkeypatch):
-    from knowledge import revisions
+    from knowledge.facts import revisions
     assert "general_facts.json" not in revisions.LEGACY_FILES
     assert set(revisions.LEGACY_FILES) == {"pilot_facts.json", "facts_batch1.json", "facts_batch2.json", "facts_batch3.json", "facts_batch4.json"}
 
@@ -430,10 +430,10 @@ def test_the_build_accepts_a_valid_hand_written_line(world):
 # ------------------------------------------------------------------ normal db
 
 def test_normal_db_copies_freshness_with_the_same_checks():
-    from knowledge import leak_test
-    from knowledge import normal_db
+    from knowledge.app import leak_test
+    from knowledge.app import normal_db
     import tempfile
-    from knowledge import privacy
+    from knowledge.privacy import privacy
     with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as conns:
         full = leak_test.build_fixture(local_buildfiles, tmp)
         out = os.path.join(tmp, "out")

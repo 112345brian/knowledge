@@ -4,7 +4,7 @@ import os
 import sqlite3
 from types import SimpleNamespace
 
-from knowledge import subject_repository_store
+from knowledge.subjects import subject_repository_store
 from knowledge.client import measurements_service
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

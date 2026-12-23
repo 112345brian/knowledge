@@ -110,9 +110,9 @@ NOT_YET_DESCRIBED = frozenset(
     "ingest.apply_fact_revisions",
     "ingest.backfill_dates",
     "ingest.backfill_extracted_hashes",
-    "ingest.backfill_rules",
+    "backfill_rules",
     "ingest.backfill_source_keys",
-    "ingest.fact_ingest_rules",
+    "fact_ingest_rules",
     "ingest.facts",
     "ingest.link_entities",
     "ingest.link_source_relations",
@@ -120,9 +120,9 @@ NOT_YET_DESCRIBED = frozenset(
     "ingest.seed_general_facts",
     "ingest.seed_sources",
     "ingest.seed_subject_hierarchy",
-    "ingest.shared",
-    "ingest.source_ingest_rules",
-    "ingest.source_readers",
+    "shared",
+    "source_ingest_rules",
+    "source_readers",
     "inputs_port",
     "cli_main",
     "leak_rules",
@@ -199,11 +199,11 @@ NOT_YET_DESCRIBED = frozenset(
 
 def _layers():
     with open(os.path.join(REPO, "tach.toml"), "rb") as f:
-        return {m["path"].removeprefix("knowledge."): m["layer"] for m in tomllib.load(f)["modules"] if m.get("layer")}
+        return {codebase.bare(m["path"]).removeprefix("knowledge."): m["layer"] for m in tomllib.load(f)["modules"] if m.get("layer")}
 
 
 def _source(module):
-    return os.path.join(REPO, "src", "knowledge", module.replace(".", os.sep) + ".py")
+    return codebase.source(module.replace(".", "/"))
 
 
 def _public_defs(tree):

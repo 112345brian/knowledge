@@ -11,24 +11,24 @@ import sqlite3
 
 import pytest
 
-from knowledge import entity_link_rules
-from knowledge import entity_link_service
-from knowledge import entity_repository_store
-from knowledge import fact_state
-from knowledge import build_records as r
-from knowledge.entity_files_port import EntityRepository
-from knowledge.entity_rules import Entity
-from knowledge import privacy
-from knowledge import privacy_floor_service
-from knowledge import privacy_store
-from knowledge import revision_apply_rules
-from knowledge import revision_apply_service
-from knowledge import revisions
-from knowledge import revisions_store
-from knowledge.privacy_rules_port import PrivacyRepository
-from knowledge.fact_repository_port import RevisionRepository
-from knowledge.build_steps_port import UnitOfWork
-from knowledge.privacy_floor_service import FloorFact, FloorRows
+from knowledge.entities import entity_link_rules
+from knowledge.entities import entity_link_service
+from knowledge.entities import entity_repository_store
+from knowledge.base import fact_state
+from knowledge.base import build_records as r
+from knowledge.entities.entity_files_port import EntityRepository
+from knowledge.entities.entity_rules import Entity
+from knowledge.privacy import privacy
+from knowledge.privacy import privacy_floor_service
+from knowledge.entities import privacy_store
+from knowledge.facts import revision_apply_rules
+from knowledge.facts import revision_apply_service
+from knowledge.facts import revisions
+from knowledge.facts import revisions_store
+from knowledge.privacy.privacy_rules_port import PrivacyRepository
+from knowledge.facts.fact_repository_port import RevisionRepository
+from knowledge.base.build_steps_port import UnitOfWork
+from knowledge.privacy.privacy_floor_service import FloorFact, FloorRows
 from test_add_fact import REPO
 
 T1, T2, T3 = "2026-10-01T08:00:00+00:00", "2026-10-02T09:00:00+00:00", "2026-10-03T10:00:00+00:00"
@@ -449,7 +449,7 @@ def test_every_fake_and_adapter_has_exactly_the_ports_methods():
 def test_the_interactive_rules_port_is_the_foundations_load_rules_by_name_and_parameters():
     """privacy_rules_port.Rules keeps `load_rules` only as the editing services' slice of PrivacyRepository; the
     two must not drift apart (name and parameters)."""
-    from knowledge import privacy_rules_port
+    from knowledge.privacy import privacy_rules_port
     ours = inspect.signature(privacy_rules_port.Rules.load_rules)
     theirs = inspect.signature(PrivacyRepository.load_rules)
     assert list(ours.parameters) == list(theirs.parameters)
@@ -490,4 +490,4 @@ def test_only_the_entity_repository_adapter_writes_the_entity_tables():
         if m.name + ".py" not in allowed and writer.search(open(m.path, encoding="utf-8").read()):
             offenders.append(m.rel)
     assert offenders == []
-    assert writer.search(open(os.path.join(CODE, "entity_repository_store.py"), encoding="utf-8").read())
+    assert writer.search(open(os.path.join(CODE, "entities", "entity_repository_store.py"), encoding="utf-8").read())

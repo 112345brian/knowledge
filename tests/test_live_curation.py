@@ -10,8 +10,8 @@ from types import SimpleNamespace
 import pytest
 
 from test_fact_revisions import world, entry, locs  # noqa: F401  (world is a fixture)
-from knowledge import local_stores
-from knowledge.locations import Locations
+from knowledge.build import local_stores
+from knowledge.base.locations import Locations
 from test_private_git import git
 from test_live_wiring import REPO, Env, env, ok, untouched  # noqa: F401  (env is a fixture)
 

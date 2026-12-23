@@ -7,9 +7,9 @@ import os
 
 import pytest
 
-from knowledge import paths
+from knowledge.base import paths
 from config_files import write_config
-from knowledge.paths import ConfigError
+from knowledge.base.paths import ConfigError
 
 NAMES = ("db_dir", "data_dir", "notes_vault", "health_dir")
 
@@ -248,7 +248,7 @@ def test_a_bad_local_file_is_refused_like_the_main_one(default_dir):
 def test_only_the_two_process_adapters_name_the_config_variable_and_they_agree():
     """The variable is the protocol between the adapter that starts a child (script_runner) and the loader that reads
     it (paths). Neither the model ring, the use cases nor the composition root may mention it: they pass a config file."""
-    from knowledge import script_runner
+    from knowledge.base import script_runner
     spelled = sorted(m.rel for m in codebase.modules() if '"KNOWLEDGE_CONFIG"' in open(m.path, encoding="utf-8").read())
     assert spelled == ["paths.py", "script_runner.py"]
     assert script_runner.CONFIG_ENV_VAR == paths.CONFIG_ENV_VAR

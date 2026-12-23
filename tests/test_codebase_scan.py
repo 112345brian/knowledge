@@ -26,8 +26,8 @@ def test_a_scan_of_the_wrong_folder_fails_loudly(monkeypatch, root):
 
 
 def test_a_scan_sees_through_the_package_name():
-    tree = codebase.parse("from knowledge import privacy, ids as i\nfrom knowledge.ingest import facts\n"
-                          "import knowledge.client.music_store\n")
-    first, second, third = tree.body
-    assert [(a.name, a.asname) for a in first.names] == [("privacy", None), ("ids", "i")]
-    assert (second.module, third.names[0].name) == ("ingest", "client.music_store")
+    tree = codebase.parse("from knowledge.privacy import privacy, privacy_store as i\nfrom knowledge.ingest import facts\n"
+                          "import knowledge.client.music_store\nfrom knowledge.base.ids import x\n")
+    first, second, third, fourth = tree.body
+    assert [(a.name, a.asname) for a in first.names] == [("privacy", None), ("privacy_store", "i")]
+    assert (second.module, third.names[0].name, fourth.module) == ("ingest", "client.music_store", "ids")

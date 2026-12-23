@@ -7,8 +7,8 @@ this module by name from its own code; it is loaded by path.
 
 Domain ring declaration only: it builds values from `client_registry`, does no I/O.
 """
-from knowledge.client_registry import ClientRegistry, ClientSource, Input, Step, Tool
-from knowledge.client_registry import TableSpec
+from knowledge.build.client_registry import ClientRegistry, ClientSource, Input, Step, Tool
+from knowledge.build.client_registry import TableSpec
 
 AFTER_FACTS = "ingest/facts.py"
 AFTER_GENERAL_FACTS = "ingest/seed_general_facts.py"      # claims may cite general facts, so they load last

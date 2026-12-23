@@ -3,7 +3,7 @@ nothing here reads the real knowledge-private data."""
 import reload
 from codebase import CODE_ROOT as CODE
 import codebase
-from knowledge import client_bootstrap
+from knowledge.app import client_bootstrap
 import ast
 import importlib.util
 import json
@@ -15,11 +15,11 @@ import sys
 import pytest
 
 from test_add_fact import Env, REPO
-from knowledge import fact_rules
-from knowledge.locations import canonical_path   # paths.load hands the build canonical (forward-slash) paths
-from knowledge import new_fact
+from knowledge.facts import fact_rules
+from knowledge.base.locations import canonical_path   # paths.load hands the build canonical (forward-slash) paths
+from knowledge.facts import new_fact
 from appctx import app, fixed_clock, locs, system_clock
-from knowledge import local_datafiles
+from knowledge.facts import local_datafiles
 
 T1 = "2026-10-01T08:00:00+00:00"
 T2 = "2026-10-02T09:00:00+00:00"
@@ -45,14 +45,14 @@ def world(tmp_path, monkeypatch):
     monkeypatch.syspath_prepend(REPO)
 
     def load(name):
-        spec = importlib.util.spec_from_file_location("w_" + name, os.path.join(CODE, "ingest" if os.path.exists(os.path.join(CODE, "ingest", name)) else "", name))
+        spec = importlib.util.spec_from_file_location("w_" + name, codebase.path(name))
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         return mod
 
-    from knowledge import revisions
-    from knowledge import revisions_store
-    from knowledge import add_fact
+    from knowledge.facts import revisions
+    from knowledge.facts import revisions_store
+    from knowledge.app import add_fact
 
     class W:
         env = e
@@ -393,7 +393,7 @@ def test_a_log_without_a_trailing_newline_gets_one_before_the_next_line(world):
 def test_concurrent_appends_from_several_processes_lose_nothing(world):
     world.seed(general=[entry("k1")])
     n = 8
-    script = ("import sys; from knowledge import clock, revisions_store; "
+    script = ("import sys; from knowledge.base import clock; from knowledge.facts import revisions_store; "
               "r = revisions_store.append_revision('k1', {'notes': sys.argv[2]}, 'r', 'cli', data_dir=sys.argv[1], "
               "clock=clock.from_environment()); "
               "sys.exit(0 if r.ok else 1)")
@@ -476,10 +476,10 @@ def test_invalid_logs_fail_the_build_naming_the_line(world, lines, pattern):
 
 
 def test_step_12_is_registered_after_the_fact_loaders_and_raises_on_a_bad_log(world):
-    from knowledge import build
+    from knowledge.app import build
     world.seed(general=[entry("k1")])
     write_log(world, rec(revision=5))
-    from knowledge import build_rules
+    from knowledge.build import build_rules
     steps = client_bootstrap.registry().steps_for(client_bootstrap.registry().names)
     assert "ingest/apply_fact_revisions.py" in steps
     assert steps.index("ingest/apply_fact_revisions.py") > steps.index("ingest/seed_general_facts.py")
@@ -644,7 +644,7 @@ def test_backfill_cannot_lose_a_concurrent_add_fact_append(world, tmp_path):
     os.makedirs(d)
     legacy = [{"subject": "g", "statement": f"Legacy {i}.", "trust_level": "low", "freshness": "no-decay", "recheck_rationale": "no decay"} for i in range(3)]
     open(os.path.join(d, "general_facts.json"), "w").write(json.dumps(legacy, indent=2) + "\n")
-    script = ("import sys; from knowledge import container, new_fact; "
+    script = ("import sys; from knowledge.app import container; from knowledge.facts import new_fact; "
               "r = container.Container().add_fact.append_fact(new_fact.NewFact(sys.argv[2], 'g', 'low', no_decay=True, recheck_rationale='r'), data_path=sys.argv[1] + '/general_facts.json'); "
               "sys.exit(0 if r.ok else 1)")
     env = {**world.env.env, "PYTHONPATH": REPO}

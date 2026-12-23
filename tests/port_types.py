@@ -3,102 +3,102 @@
 Run with ``uv run mypy``. These assignments supplement the runtime name/signature checks
 in ``test_ports.py`` with mypy's structural type checks.
 """
-from knowledge.build_files_port import BuildFiles
-from knowledge.add_fact_port import AddFact
-from knowledge.client_registry import ClientSources
-from knowledge.datafiles_port import DataFiles
-from knowledge.fact_reads_port import FactReads
-from knowledge.mcp_port import FactCapture, FactLookup, Session
-from knowledge.sources_port import SourcePages
-from knowledge.fact_ingest_port import Identity
-from knowledge.inputs_port import Inputs
-from knowledge.script_runner_port import ScriptRunner
-from knowledge.docs_files_port import DocsFiles
-from knowledge.autobuild_port import AutobuildWorld, Builder
-from knowledge import autobuild
-from knowledge import autobuild_store
-from knowledge.snapshot_port import SchemaMigrations, Snapshots, TableRestore
-from knowledge.switch_port import SwitchStore
-from knowledge.switch_back_port import SwitchBackStore
-from knowledge.side_by_side_port import Builds, SecondDatabase
-from knowledge.export_port import ExportFiles, ExportReads, ExportScope, ImportTarget, NotesFiles
-from knowledge.build_port import BuildOutputs, BuildSession, ProvenanceReader, SessionFactory, StepRegistry
-from knowledge.clock_port import Clock
-from knowledge.entity_files_port import EntityRepository
-from knowledge.entity_files_port import EntityFileReader, EntityFiles
-from knowledge.entity_migration_port import EntityMigration
-from knowledge.entity_queries_port import EntityQueries
-from knowledge.build_steps_port import UnitOfWork
-from knowledge.fact_ingest_port import FactRevisionWriter, FactStore, PrivacyFloor
-from knowledge.facts_file_port import FactsFile
-from knowledge.ids_port import Ids
-from knowledge.memory_files_port import MemoryFiles
+from knowledge.build.build_files_port import BuildFiles
+from knowledge.intake.add_fact_port import AddFact
+from knowledge.build.client_registry import ClientSources
+from knowledge.facts.datafiles_port import DataFiles
+from knowledge.recall.fact_reads_port import FactReads
+from knowledge.mcp.mcp_port import FactCapture, FactLookup, Session
+from knowledge.sources.sources_port import SourcePages
+from knowledge.build.fact_ingest_port import Identity
+from knowledge.base.inputs_port import Inputs
+from knowledge.base.script_runner_port import ScriptRunner
+from knowledge.docgen.docs_files_port import DocsFiles
+from knowledge.autobuild.autobuild_port import AutobuildWorld, Builder
+from knowledge.app import autobuild
+from knowledge.autobuild import autobuild_store
+from knowledge.database.snapshot_port import SchemaMigrations, Snapshots, TableRestore
+from knowledge.cutover.switch_port import SwitchStore
+from knowledge.cutover.switch_back_port import SwitchBackStore
+from knowledge.cutover.side_by_side_port import Builds, SecondDatabase
+from knowledge.database.export_port import ExportFiles, ExportReads, ExportScope, ImportTarget, NotesFiles
+from knowledge.build.build_port import BuildOutputs, BuildSession, ProvenanceReader, SessionFactory, StepRegistry
+from knowledge.base.clock_port import Clock
+from knowledge.entities.entity_files_port import EntityRepository
+from knowledge.entities.entity_files_port import EntityFileReader, EntityFiles
+from knowledge.entities.entity_migration_port import EntityMigration
+from knowledge.base.entity_queries_port import EntityQueries
+from knowledge.base.build_steps_port import UnitOfWork
+from knowledge.build.fact_ingest_port import FactRevisionWriter, FactStore, PrivacyFloor
+from knowledge.intake.facts_file_port import FactsFile
+from knowledge.base.ids_port import Ids
+from knowledge.intake.memory_files_port import MemoryFiles
 from knowledge.client.music_export_port import MusicExportReads
 from knowledge.client.music_port import MusicRepository
-from knowledge.normal_db_port import LeakScan, NormalSink, NormalSource
-from knowledge.private_git_port import PrivateGit
-from knowledge.privacy_rules_port import Rules
-from knowledge.sql_runner_port import SqlRunner
-from knowledge.review_reads_port import ReviewReads
-from knowledge.subject_files_port import SubjectFiles
-from knowledge.privacy_rules_port import PrivacyRepository
-from knowledge.fact_repository_port import RevisionRepository
-from knowledge.subject_files_port import SubjectRepository
-from knowledge.build_steps_port import UnitOfWork
-from knowledge.privacy_floor_service import FloorRows
-from knowledge import local_stores
+from knowledge.normaltier.normal_db_port import LeakScan, NormalSink, NormalSource
+from knowledge.base.private_git_port import PrivateGit
+from knowledge.privacy.privacy_rules_port import Rules
+from knowledge.base.sql_runner_port import SqlRunner
+from knowledge.review.review_reads_port import ReviewReads
+from knowledge.subjects.subject_files_port import SubjectFiles
+from knowledge.privacy.privacy_rules_port import PrivacyRepository
+from knowledge.facts.fact_repository_port import RevisionRepository
+from knowledge.subjects.subject_files_port import SubjectRepository
+from knowledge.base.build_steps_port import UnitOfWork
+from knowledge.privacy.privacy_floor_service import FloorRows
+from knowledge.build import local_stores
 import sqlite3
-from knowledge import add_fact_store
-from knowledge import add_fact
-from knowledge import mcp
-from knowledge import source_page_store
-from knowledge import queries
-from knowledge import build
-from knowledge import normal_outputs
-from knowledge import curation_store
-from knowledge import database_curation
-from knowledge.curation_port import CurationStore
-from knowledge.subject_files_port import SubjectMerge
-from knowledge import client_registry
-from knowledge import build_info_store
-from knowledge import docs_store
-from knowledge import export_store
-from knowledge import snapshot_store
-from knowledge import switch_store
-from knowledge import switch_back_store
-from knowledge import side_by_side_store
-from knowledge.client_registry import ClientRegistry
-from knowledge import add_fact_store
-from knowledge import client_bootstrap
-from knowledge import fact_ingest
-from knowledge import fact_reads_store
-from knowledge import local_datafiles
-from knowledge import local_inputs
-from knowledge import review
-from knowledge import script_runner
-from knowledge import building
-from knowledge import local_buildfiles
-from knowledge import clock
+from knowledge.facts import add_fact_store
+from knowledge.app import add_fact
+from knowledge.app import mcp
+from knowledge.sources import source_page_store
+from knowledge.app import queries
+from knowledge.app import build
+from knowledge.app import normal_outputs
+from knowledge.curation import curation_store
+from knowledge.app import database_curation
+from knowledge.curation.curation_port import CurationStore
+from knowledge.subjects.subject_files_port import SubjectMerge
+from knowledge.build import client_registry
+from knowledge.recall import build_info_store
+from knowledge.docgen import docs_store
+from knowledge.database import export_store
+from knowledge.database import snapshot_store
+from knowledge.cutover import switch_store
+from knowledge.cutover import switch_back_store
+from knowledge.cutover import side_by_side_store
+from knowledge.build.client_registry import ClientRegistry
+from knowledge.facts import add_fact_store
+from knowledge.app import client_bootstrap
+from knowledge.app import fact_ingest
+from knowledge.recall import fact_reads_store
+from knowledge.facts import local_datafiles
+from knowledge.build import local_inputs
+from knowledge.app import review
+from knowledge.base import script_runner
+from knowledge.app import building
+from knowledge.build import local_buildfiles
+from knowledge.base import clock
 import sqlite3
-from knowledge import entities_store
-from knowledge import entity_migration_store
-from knowledge import entity_queries_store
-from knowledge import entity_repository_store
-from knowledge import fact_ingest_store
-from knowledge import ids
-from knowledge import leak_scan_store
-from knowledge import local_stores
-from knowledge import migrate_memory_store
+from knowledge.entities import entities_store
+from knowledge.entities import entity_migration_store
+from knowledge.recall import entity_queries_store
+from knowledge.entities import entity_repository_store
+from knowledge.build import fact_ingest_store
+from knowledge.base import ids
+from knowledge.normaltier import leak_scan_store
+from knowledge.build import local_stores
+from knowledge.intake import migrate_memory_store
 from knowledge.client import music_export_store, music_store
-from knowledge import normal_db_store
-from knowledge import privacy_store
-from knowledge import private_git
-from knowledge import review_store
-from knowledge import revisions_store
+from knowledge.normaltier import normal_db_store
+from knowledge.entities import privacy_store
+from knowledge.base import private_git
+from knowledge.review import review_store
+from knowledge.facts import revisions_store
 import sqlite3
-from knowledge import subject_repository_store
-from knowledge import sql_runner_store
-from knowledge import subjects_store
+from knowledge.subjects import subject_repository_store
+from knowledge.base import sql_runner_store
+from knowledge.subjects import subjects_store
 
 git: PrivateGit = private_git
 rules: Rules = privacy_store
@@ -175,14 +175,14 @@ fact_reads: FactReads = fact_reads_store
 identity: Identity = fact_ingest.BuildIdentity(None, None, local_inputs)
 inputs: Inputs = local_inputs
 script_runner_port: ScriptRunner = script_runner
-from knowledge import refresh  # noqa: E402
-from knowledge import refresh_store  # noqa: E402
-from knowledge.refresh_port import RefreshStore, ScratchBuild  # noqa: E402
+from knowledge.app import refresh  # noqa: E402
+from knowledge.cutover import refresh_store  # noqa: E402
+from knowledge.cutover.refresh_port import RefreshStore, ScratchBuild  # noqa: E402
 refresh_stores: RefreshStore = refresh_store.SqliteRefreshStore("")
 scratch_build: ScratchBuild = refresh.BuildScratch(None, local_buildfiles, print)
-from knowledge import fact_repository_store  # noqa: E402
-from knowledge import privacy_store  # noqa: E402
-from knowledge.fact_repository_port import FactChange, FactEntityLinks, FactRepositories, FactRepository  # noqa: E402
+from knowledge.facts import fact_repository_store  # noqa: E402
+from knowledge.entities import privacy_store  # noqa: E402
+from knowledge.facts.fact_repository_port import FactChange, FactEntityLinks, FactRepositories, FactRepository  # noqa: E402
 file_facts: FactRepository = fact_repository_store.FileFactRepository("")
 file_fact_repositories: FactRepositories = fact_repository_store.FileFactRepositories(private_git)
 database_facts: FactRepository = fact_repository_store.SqliteFactRepository("", privacy_store, "")

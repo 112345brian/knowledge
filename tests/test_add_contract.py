@@ -11,10 +11,10 @@ import sqlite3
 
 import pytest
 
-from knowledge import database_facts
-from knowledge import new_fact
-from knowledge import paths
-from knowledge import wiring
+from knowledge.app import database_facts
+from knowledge.facts import new_fact
+from knowledge.base import paths
+from knowledge.app import wiring
 from appctx import app
 from test_fact_repository import database_repository
 from test_fact_revisions import REPO, world, entry  # noqa: F401  (world is a fixture)
@@ -222,7 +222,7 @@ def test_every_unreadable_fact_file_is_the_same_refusal(world, tmp_path, name, s
 
 
 def test_a_batch_reads_the_subjects_file_a_fixed_number_of_times(world, tmp_path, monkeypatch):  # noqa: F811
-    from knowledge import subjects_store
+    from knowledge.subjects import subjects_store
     names = [f"s{i}" for i in range(20)]
     world.seed(general=[entry(n, subject=n, statement=n, date_added="2026-09-01") for n in names])
     with open(os.path.join(world.env.data_dir, "subjects.json"), "w") as f:
@@ -298,7 +298,7 @@ def test_a_second_entry_that_cannot_be_inserted_takes_the_first_with_it(database
 def test_a_fact_saved_but_not_published_is_reported(database, monkeypatch):
     def fail(*a, **k):
         raise OSError("disk full")
-    monkeypatch.setattr("knowledge.normal_db_service.build_normal_atomic", fail)
+    monkeypatch.setattr("knowledge.normaltier.normal_db_service.build_normal_atomic", fail)
     result = database.add("Fresh.")
     assert result.ok and "disk full" in result.commit_error
     assert "Fresh." in database.stored()
@@ -342,7 +342,7 @@ def dropped_answers(source):
 
 def test_every_add_service_reads_what_the_repository_answers():
     for name in SERVICES:
-        with open(os.path.join(CODE, name), encoding="utf-8") as f:
+        with open(codebase.path(name), encoding="utf-8") as f:
             assert dropped_answers(f.read()) == [], name
 
 

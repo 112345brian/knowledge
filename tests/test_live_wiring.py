@@ -8,11 +8,11 @@ import sys
 
 import pytest
 
-from knowledge import migration_rules
-from knowledge import database_facts
-from knowledge import database_revision_service
-from knowledge import paths
-from knowledge import private_git
+from knowledge.database import migration_rules
+from knowledge.app import database_facts
+from knowledge.curation import database_revision_service
+from knowledge.base import paths
+from knowledge.base import private_git
 from appctx import app
 from test_fact_revisions import world, entry  # noqa: F401  (world is a fixture)
 from test_private_git import GIT_ENV, git
@@ -79,7 +79,7 @@ class Env:
                 return {s: (status, vis) for s, status, vis in con.execute("SELECT statement, status, visibility FROM facts")}
             finally:
                 con.close()
-        from knowledge import revisions_store
+        from knowledge.facts import revisions_store
         states = revisions_store.load_current(self.data_dir).states
         return {s["statement"]: (s["status"], s["visibility"]) for s in states.values()}
 

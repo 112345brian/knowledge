@@ -15,10 +15,10 @@ import time
 import pytest
 
 from test_fact_revisions import world  # noqa: F401  (fixture)
-from knowledge import add_fact_store
-from knowledge import modes
-from knowledge import new_fact
-from knowledge import facts_batch_rules
+from knowledge.facts import add_fact_store
+from knowledge.privacy import modes
+from knowledge.facts import new_fact
+from knowledge.intake import facts_batch_rules
 from appctx import app
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -31,7 +31,7 @@ RULES = {"version": 1, "subject_tags": {"health": "private", "coffee": "normal",
 def fb(world, monkeypatch):
     for _m in ("facts_batch", "facts_batch_service", "facts_batch_rules"):
         reload.unload(_m)
-    from knowledge import facts_batch
+    from knowledge.app import facts_batch
     world.fb = facts_batch
     for k, v in GIT_ENV.items():
         monkeypatch.setenv(k, v)
@@ -392,7 +392,7 @@ def test_the_scan_catches_a_discarded_call():
 
 
 def test_cli_checks_every_outcome_not_just_did_not_raise():
-    src = open(os.path.join(CODE, "cli_facts_batch.py")).read()
+    src = open(os.path.join(CODE, "app", "cli_facts_batch.py")).read()
     assert "result.commit_error" in src and "result.ok" in src
 
 
@@ -464,9 +464,9 @@ def test_cli_commit_failure_exits_3_with_the_facts_written(fb):
 
 
 def test_cli_is_one_added_line_in_knowledge_py_and_registered_for_parity():
-    from knowledge import cli_parity
+    from knowledge.app import cli_parity
     assert cli_parity.ACTIONS["add_facts"] == ("add-facts",)
-    src = open(os.path.join(CODE, "cli_main.py")).read()
+    src = open(os.path.join(CODE, "app", "cli_main.py")).read()
     assert len([l for l in src.splitlines() if "cli_facts_batch" in l]) == 1
 
 

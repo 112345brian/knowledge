@@ -11,7 +11,7 @@ import pytest
 
 from test_add_fact import Env
 from test_fact_ingest import F, ingest  # noqa: F401  (fixture)
-from knowledge import new_fact
+from knowledge.facts import new_fact
 from appctx import app, fixed_clock, locs
 
 FROZEN = "2026-10-03T08:00:00+00:00"
@@ -25,7 +25,7 @@ def env(tmp_path):
 
 @pytest.fixture
 def af(ingest):  # noqa: F811  (add_fact imported against the throwaway private dir)
-    from knowledge import add_fact
+    from knowledge.app import add_fact
     return add_fact
 
 

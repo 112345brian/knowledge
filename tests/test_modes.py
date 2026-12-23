@@ -15,14 +15,14 @@ import threading
 
 import pytest
 
-from knowledge import cli_main as knowledge
-from knowledge import modes
-from knowledge import modes_store
-from knowledge import privacy
-from knowledge import revisions
-from knowledge import revisions_store
+from knowledge.app import cli_main as knowledge
+from knowledge.privacy import modes
+from knowledge.recall import modes_store
+from knowledge.privacy import privacy
+from knowledge.facts import revisions
+from knowledge.facts import revisions_store
 from test_add_fact import REPO
-from knowledge import fact_queries
+from knowledge.recall import fact_queries
 
 T1 = "2026-10-01T08:00:00+00:00"
 T2 = "2026-10-02T09:00:00+00:00"
@@ -649,7 +649,7 @@ def test_the_scan_would_catch_a_bypass(tmp_path):
 
 
 def test_modes_itself_never_writes_sql():
-    src = open(os.path.join(CODE, "modes.py"), encoding="utf-8").read()
+    src = open(os.path.join(CODE, "privacy", "modes.py"), encoding="utf-8").read()
     assert not re.search(r"\b(INSERT|UPDATE|DELETE|DROP|ALTER|REPLACE|PRAGMA|ATTACH)\b", src.split('"""', 2)[2])
 
 

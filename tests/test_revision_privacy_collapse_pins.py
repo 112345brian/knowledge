@@ -13,10 +13,10 @@ import sqlite3
 
 import pytest
 
-from knowledge import privacy
-from knowledge import privacy_store
-from knowledge import revisions
-from knowledge import revisions_store
+from knowledge.privacy import privacy
+from knowledge.entities import privacy_store
+from knowledge.facts import revisions
+from knowledge.facts import revisions_store
 from appctx import locs
 from test_add_fact import REPO
 from test_revision_privacy_link_pins import (T1, T2, T3, add_fact, load_step, new_db, private_dir,  # noqa: F401

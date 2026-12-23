@@ -9,9 +9,9 @@ import sqlite3
 
 import pytest
 
-from knowledge import database_facts
-from knowledge import local_buildfiles
-from knowledge import paths
+from knowledge.app import database_facts
+from knowledge.build import local_buildfiles
+from knowledge.base import paths
 from appctx import fixed_clock
 from test_fact_repository import database_repository
 from test_fact_revisions import world, entry, REPO, T1, T2  # noqa: F401  (world is a fixture)
@@ -80,7 +80,7 @@ def test_a_normal_database_that_cannot_be_rebuilt_is_removed(published, monkeypa
 
     def fail(*a, **k):
         raise OSError("disk full")
-    monkeypatch.setattr("knowledge.normal_db_service.build_normal_atomic", fail)
+    monkeypatch.setattr("knowledge.normaltier.normal_db_service.build_normal_atomic", fail)
     change = repo.begin().change
     result = change.append_revision("a", {"visibility": "private"}, "because", "cli", clock=fixed_clock(T2))
     published = change.publish("m")
@@ -105,7 +105,7 @@ def test_only_the_composition_root_constructs_the_bare_database_adapter():
 
 
 def _count_builds(monkeypatch, error=None):
-    from knowledge import normal_db_service
+    from knowledge.normaltier import normal_db_service
     built, real = [], normal_db_service.build_normal_atomic
 
     def build(*args, **kwargs):
@@ -113,7 +113,7 @@ def _count_builds(monkeypatch, error=None):
         if error:
             raise OSError(error)
         return real(*args, **kwargs)
-    monkeypatch.setattr("knowledge.normal_db_service.build_normal_atomic", build)
+    monkeypatch.setattr("knowledge.normaltier.normal_db_service.build_normal_atomic", build)
     return built
 
 

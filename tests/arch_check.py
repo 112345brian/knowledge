@@ -31,7 +31,13 @@ CODE = os.path.join("src", ROOT_PKG)
 # The ETL steps and helpers live in ingest/ (a plain directory on the source path, not a package), so their
 # names are bare module names like every other module. Everything below treats the repo root and ingest/ as one
 # flat namespace.
-PACKAGE_DIRS = ("ingest", "client")   # the sub-packages whose modules are flattened into the shadow
+def _package_dirs():
+    """ingest/, client/ and the responsibility packages: the folders whose modules are flattened into the shadow."""
+    code = os.path.join(REPO, CODE)
+    return tuple(sorted(d for d in os.listdir(code) if os.path.isfile(os.path.join(code, d, "__init__.py"))))
+
+
+PACKAGE_DIRS = _package_dirs()
 
 
 def _source_files(src_dir):
@@ -80,17 +86,19 @@ def planned_modules(text):
 
 
 def _shadow_name(name, pkg):
-    """The shadow name of an imported module: `knowledge.x` and `knowledge.ingest.x` are both `kn.x` (the shadow is
-    flat)."""
+    """The shadow name of an imported module: `knowledge.privacy.modes` and `knowledge.ingest.facts` are `kn.modes`
+    and `kn.facts` (the shadow is flat), and a package alone is `kn`."""
     if name == ROOT_PKG:
         return pkg
-    name = name.removeprefix(ROOT_PKG + ".")
-    if name in PACKAGE_DIRS:
-        return pkg
-    for package in PACKAGE_DIRS:
-        if name.startswith(package + "."):
-            return f"{pkg}.{name[len(package) + 1:]}"
-    return f"{pkg}.{name}"
+    parts = name.removeprefix(ROOT_PKG + ".").split(".")
+    if parts[0] in PACKAGE_DIRS:
+        parts = parts[1:]
+    return ".".join([pkg, *parts])
+
+
+def _is_folder(module):
+    """`knowledge` or one of its packages: what is imported from it is a module."""
+    return module == ROOT_PKG or module in {f"{ROOT_PKG}.{p}" for p in PACKAGE_DIRS}
 
 
 def _rewrite_internal_imports(source, names, pkg=SHADOW_PKG):
@@ -227,11 +235,11 @@ def scan_git_usage(src_dir, allowed=("private_git",)):
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:
-                    if alias.name.removeprefix(ROOT_PKG + ".") == "private_git":
+                    if _shadow_name(alias.name, "").endswith(".private_git") or alias.name == "private_git":
                         git_module_aliases.add(alias.asname or alias.name)
-            elif isinstance(node, ast.ImportFrom) and node.module == ROOT_PKG:
+            elif isinstance(node, ast.ImportFrom) and _is_folder(node.module or ""):
                 git_module_aliases.update(a.asname or a.name for a in node.names if a.name == "private_git")
-            elif isinstance(node, ast.ImportFrom) and (node.module or "").removeprefix(ROOT_PKG + ".") == "private_git":
+            elif isinstance(node, ast.ImportFrom) and (node.module or "").split(".")[-1] == "private_git":
                 for alias in node.names:
                     if alias.name in {"find_repo", "ensure_clean_tree", "commit_private_change", "is_detached", "describe_repo"}:
                         git_function_aliases.add(alias.asname or alias.name)

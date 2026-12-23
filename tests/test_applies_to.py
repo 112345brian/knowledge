@@ -17,11 +17,11 @@ import pytest
 
 from test_add_fact import REPO
 from test_fact_ingest import F, ingest  # noqa: F401  (fixture)
-from knowledge import facts_batch_rules
-from knowledge import new_fact
-from knowledge import fact_queries
+from knowledge.intake import facts_batch_rules
+from knowledge.facts import new_fact
+from knowledge.recall import fact_queries
 from appctx import app, system_clock
-from knowledge import local_buildfiles
+from knowledge.build import local_buildfiles
 
 
 @pytest.fixture(autouse=True)
@@ -32,7 +32,7 @@ def _restore_modules():
 
 
 def nf(**kw):
-    from knowledge import add_fact
+    from knowledge.app import add_fact
     base = dict(statement="S.", subject="x", trust_level="low", no_decay=True, recheck_rationale="r")
     base.update(kw)
     return new_fact.NewFact(**base)
@@ -49,7 +49,7 @@ def _con():
 # ------------------------------------------------------------------ writers
 
 def test_add_fact_stores_stripped_text_and_omits_blank_and_none():
-    from knowledge import add_fact
+    from knowledge.app import add_fact
     assert app().add_fact.build_entry(nf(applies_to="  adult men, 18-35  "))["applies_to"] == "adult men, 18-35"
     for blank in (None, "", "   ", "\n\t "):
         assert "applies_to" not in app().add_fact.build_entry(nf(applies_to=blank)), repr(blank)
@@ -59,7 +59,7 @@ def test_add_fact_stores_stripped_text_and_omits_blank_and_none():
 
 
 def test_explicit_general_is_kept_and_distinct_from_absent():
-    from knowledge import add_fact
+    from knowledge.app import add_fact
     assert app().add_fact.build_entry(nf(applies_to="general"))["applies_to"] == "general"
     assert "applies_to" not in app().add_fact.build_entry(nf())
 
@@ -74,7 +74,7 @@ def test_cli_flag_round_trips(tmp_path):
 
 
 def test_batch_items_take_applies_to():
-    from knowledge import facts_batch
+    from knowledge.app import facts_batch
     assert "applies_to" in facts_batch_rules.ITEM_KEYS
 
 
@@ -110,7 +110,7 @@ def test_ingest_fails_loudly_on_non_text(ingest):
 # ------------------------------------------------------------------ revisions
 
 def test_clean_applies_to():
-    from knowledge import revisions
+    from knowledge.facts import revisions
     assert revisions.clean_applies_to(None) is None
     assert revisions.clean_applies_to("  x ") == "x"
     assert revisions.clean_applies_to(" \n ") is None
@@ -119,7 +119,7 @@ def test_clean_applies_to():
 
 
 def test_revision_record_shape_for_applies_to():
-    from knowledge import revisions
+    from knowledge.facts import revisions
     snap = revisions.entry_snapshot({"statement": "x", "trust_level": "low", "freshness": "no-decay",
                                      "recheck_rationale": "r", "applies_to": " men "})
     assert snap["applies_to"] == "men"
@@ -145,9 +145,9 @@ def test_append_revision_normalizes_blank_to_null_and_round_trips_through_as_of(
 
 
 def test_append_revision_library_cleans_the_value(tmp_path, monkeypatch):
-    from knowledge import revisions_store
+    from knowledge.facts import revisions_store
     # the real append path: a log file in a throwaway data dir with one entry
-    from knowledge import revisions
+    from knowledge.facts import revisions
     d = tmp_path / "data"
     d.mkdir()
     (d / "general_facts.json").write_text(json.dumps([{
@@ -174,7 +174,7 @@ def _facts_db():
 
 
 def test_fts_indexes_applies_to_and_follows_updates():
-    from knowledge import cli_main as knowledge
+    from knowledge.app import cli_main as knowledge
     con = _facts_db()
     assert [r["id"] for r in fact_queries.search_facts(con, "example population")] == [1]
     assert [r["id"] for r in fact_queries.search_facts(con, "creatine")] == [1, 2] or {r["id"] for r in fact_queries.search_facts(con, "creatine")} == {1, 2}
@@ -186,9 +186,9 @@ def test_fts_indexes_applies_to_and_follows_updates():
 
 
 def test_rows_carry_applies_to_in_both_layers():
-    from knowledge import cli_main as knowledge
-    from knowledge import modes
-    from knowledge import modes_store
+    from knowledge.app import cli_main as knowledge
+    from knowledge.privacy import modes
+    from knowledge.recall import modes_store
     con = _facts_db()
     rows = {r["id"]: r for r in fact_queries.list_facts(con)}
     assert rows[1]["applies_to"] == "example population" and rows[2]["applies_to"] is None
@@ -213,8 +213,8 @@ def test_cli_search_and_facts_show_applies_to(tmp_path):
 # ------------------------------------------------------------------ privacy + normal-only DB
 
 def test_a_rule_keyword_inside_applies_to_makes_the_fact_private():
-    from knowledge import privacy
-    from knowledge import privacy_store
+    from knowledge.privacy import privacy
+    from knowledge.entities import privacy_store
     rules = privacy.Rules(keywords=("zorbak",))
     res = privacy.resolve_visibility("s", "Innocent statement.", "normal", rules, extra_text=(None, "applies to Zorbak relatives"))
     assert res.visibility == "private"
@@ -227,7 +227,7 @@ def test_a_rule_keyword_inside_applies_to_makes_the_fact_private():
 
 
 def test_add_fact_resolution_scans_applies_to(tmp_path):
-    from knowledge import add_fact
+    from knowledge.app import add_fact
     data = tmp_path / "data"
     data.mkdir()
     (data / "privacy_rules.json").write_text(json.dumps({"keywords": ["zorbak"]}))
@@ -241,9 +241,9 @@ def test_add_fact_resolution_scans_applies_to(tmp_path):
 
 
 def test_normal_db_includes_applies_to_scans_it_and_indexes_it():
-    from knowledge import leak_test
-    from knowledge import normal_db
-    from knowledge import privacy
+    from knowledge.app import leak_test
+    from knowledge.app import normal_db
+    from knowledge.privacy import privacy
     with tempfile.TemporaryDirectory() as d, contextlib.ExitStack() as conns:
         full = leak_test.build_fixture(local_buildfiles, d)
         c = sqlite3.connect(full)

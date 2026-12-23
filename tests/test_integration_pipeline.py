@@ -21,14 +21,14 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from knowledge import build  # noqa: E402
-from knowledge import building  # noqa: E402
-from knowledge import build_rules  # noqa: E402
-from knowledge import clock as clocks  # noqa: E402
-from knowledge import client_bootstrap  # noqa: E402
-from knowledge import local_buildfiles  # noqa: E402
-from knowledge import normal_db  # noqa: E402
-from knowledge import paths  # noqa: E402
+from knowledge.app import build  # noqa: E402
+from knowledge.app import building  # noqa: E402
+from knowledge.build import build_rules  # noqa: E402
+from knowledge.base import clock as clocks  # noqa: E402
+from knowledge.app import client_bootstrap  # noqa: E402
+from knowledge.build import local_buildfiles  # noqa: E402
+from knowledge.app import normal_db  # noqa: E402
+from knowledge.base import paths  # noqa: E402
 from pipeline_world import build_world  # noqa: E402
 
 T0 = "2026-10-01T00:00:00+00:00"
@@ -183,8 +183,8 @@ def test_the_same_world_and_clock_rebuild_to_the_same_rows(tmp_path, monkeypatch
 
 
 def test_two_containers_in_one_process_share_neither_configuration_nor_time(tmp_path, monkeypatch):
-    from knowledge import container
-    from knowledge.new_fact import NewFact
+    from knowledge.app import container
+    from knowledge.facts.new_fact import NewFact
     loc_a = make_locations(tmp_path / "a", monkeypatch, ("concerts",))
     loc_b = make_locations(tmp_path / "b", monkeypatch, ())
     assert loc_a.private_data_dir != loc_b.private_data_dir and loc_a.db_dir != loc_b.db_dir

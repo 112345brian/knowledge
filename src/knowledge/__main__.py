@@ -4,6 +4,6 @@ __arbor__ = {"ring": "cli"}
 
 import sys
 
-from knowledge.cli_main import main
+from knowledge.app.cli_main import main
 
 sys.exit(main())

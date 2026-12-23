@@ -10,8 +10,8 @@ import pytest
 from test_fact_revisions import world, entry, T1, T2, T3  # noqa: F401  (world is a fixture)
 from test_review import rw, make_repo, git, pend  # noqa: F401  (rw is a fixture)
 from test_lifecycle import lw, kw  # noqa: F401  (lw is a fixture)
-from knowledge import privacy
-from knowledge import review_rules
+from knowledge.privacy import privacy
+from knowledge.review import review_rules
 from appctx import app
 
 

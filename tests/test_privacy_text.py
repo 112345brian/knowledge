@@ -6,10 +6,10 @@ import os
 
 import pytest
 
-from knowledge import lifecycle_rules
-from knowledge import privacy
-from knowledge import privacy_store
-from knowledge import review_rules
+from knowledge.review import lifecycle_rules
+from knowledge.privacy import privacy
+from knowledge.entities import privacy_store
+from knowledge.review import review_rules
 from test_fact_revisions import world, entry, T3  # noqa: F401  (world is a fixture)
 from test_review import rw  # noqa: F401
 from test_lifecycle import lw, kw  # noqa: F401

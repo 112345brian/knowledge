@@ -33,10 +33,10 @@ import argparse
 import os
 import sys
 
-from knowledge.ingest import backfill_rules
-from knowledge import revisions
-from knowledge.ingest.backfill_rules import rewrite_text, source_key_adder  # noqa: F401  (the public API)
-from knowledge.locations import join_path
+from knowledge.build import backfill_rules
+from knowledge.facts import revisions
+from knowledge.build.backfill_rules import rewrite_text, source_key_adder  # noqa: F401  (the public API)
+from knowledge.base.locations import join_path
 
 
 def _backfill_file(files, path, name, adders, apply):
@@ -99,7 +99,7 @@ def main(argv=None):
     args = p.parse_args(argv)
     if args.apply and args.dry_run:
         p.error("--apply and --dry-run are mutually exclusive")
-    from knowledge.container import Container
+    from knowledge.app.container import Container
     app = Container()
     data_dir = args.data_dir or app.locations.private_data_dir
     return run(app.datafiles, data_dir, apply=args.apply)

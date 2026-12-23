@@ -1,67 +1,67 @@
 {
  "units": [
   {
-   "path": "src/knowledge/acquisition_rules.py",
+   "path": "src/knowledge/sources/acquisition_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'model'"
   },
   {
-   "path": "src/knowledge/acquisition_store.py",
+   "path": "src/knowledge/sources/acquisition_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/add_fact.py",
+   "path": "src/knowledge/app/add_fact.py",
    "layer": "frameworks",
    "basis": "tach.toml layer 'composition'"
   },
   {
-   "path": "src/knowledge/add_fact_port.py",
+   "path": "src/knowledge/intake/add_fact_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/add_fact_service.py",
+   "path": "src/knowledge/intake/add_fact_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },
   {
-   "path": "src/knowledge/add_fact_store.py",
+   "path": "src/knowledge/facts/add_fact_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/audit_rules.py",
+   "path": "src/knowledge/database/audit_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
   {
-   "path": "src/knowledge/autobuild.py",
+   "path": "src/knowledge/app/autobuild.py",
    "layer": "frameworks",
    "basis": "tach.toml layer 'composition'"
   },
   {
-   "path": "src/knowledge/autobuild_port.py",
+   "path": "src/knowledge/autobuild/autobuild_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/autobuild_rules.py",
+   "path": "src/knowledge/autobuild/autobuild_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
   {
-   "path": "src/knowledge/autobuild_service.py",
+   "path": "src/knowledge/autobuild/autobuild_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },
   {
-   "path": "src/knowledge/autobuild_store.py",
+   "path": "src/knowledge/autobuild/autobuild_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/build.py",
+   "path": "src/knowledge/app/build.py",
    "layer": "frameworks",
    "basis": "tach.toml layer 'pipeline'"
   },
@@ -71,147 +71,147 @@
    "basis": "tach.toml layer 'composition'"
   },
   {
-   "path": "src/knowledge/build_files_port.py",
+   "path": "src/knowledge/build/build_files_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/build_info_store.py",
+   "path": "src/knowledge/recall/build_info_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/build_port.py",
+   "path": "src/knowledge/build/build_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/build_records.py",
+   "path": "src/knowledge/base/build_records.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
   {
-   "path": "src/knowledge/build_rules.py",
+   "path": "src/knowledge/build/build_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
   {
-   "path": "src/knowledge/build_service.py",
+   "path": "src/knowledge/build/build_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },
   {
-   "path": "src/knowledge/build_steps_port.py",
+   "path": "src/knowledge/base/build_steps_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/building.py",
+   "path": "src/knowledge/app/building.py",
    "layer": "frameworks",
    "basis": "tach.toml layer 'composition'"
   },
   {
-   "path": "src/knowledge/claims_audit.py",
+   "path": "src/knowledge/claims/claims_audit.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
   {
-   "path": "src/knowledge/claims_rules.py",
+   "path": "src/knowledge/claims/claims_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
   {
-   "path": "src/knowledge/claims_store.py",
+   "path": "src/knowledge/claims/claims_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/cli_add_fact.py",
+   "path": "src/knowledge/app/cli_add_fact.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'cli'"
   },
   {
-   "path": "src/knowledge/cli_audits.py",
+   "path": "src/knowledge/app/cli_audits.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'cli'"
   },
   {
-   "path": "src/knowledge/cli_build.py",
+   "path": "src/knowledge/app/cli_build.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'cli'"
   },
   {
-   "path": "src/knowledge/cli_common.py",
+   "path": "src/knowledge/app/cli_common.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'cli'"
   },
   {
-   "path": "src/knowledge/cli_docs.py",
+   "path": "src/knowledge/app/cli_docs.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'cli'"
   },
   {
-   "path": "src/knowledge/cli_entities.py",
+   "path": "src/knowledge/app/cli_entities.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'cli'"
   },
   {
-   "path": "src/knowledge/cli_export.py",
+   "path": "src/knowledge/app/cli_export.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'cli'"
   },
   {
-   "path": "src/knowledge/cli_facts.py",
+   "path": "src/knowledge/app/cli_facts.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'cli'"
   },
   {
-   "path": "src/knowledge/cli_facts_batch.py",
+   "path": "src/knowledge/app/cli_facts_batch.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'cli'"
   },
   {
-   "path": "src/knowledge/cli_inbox.py",
+   "path": "src/knowledge/app/cli_inbox.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'cli'"
   },
   {
-   "path": "src/knowledge/cli_lifecycle.py",
+   "path": "src/knowledge/app/cli_lifecycle.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'cli'"
   },
   {
-   "path": "src/knowledge/cli_migrate.py",
+   "path": "src/knowledge/app/cli_migrate.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'cli'"
   },
   {
-   "path": "src/knowledge/cli_parity.py",
+   "path": "src/knowledge/app/cli_parity.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'cli'"
   },
   {
-   "path": "src/knowledge/cli_privacy.py",
+   "path": "src/knowledge/app/cli_privacy.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'cli'"
   },
   {
-   "path": "src/knowledge/cli_review.py",
+   "path": "src/knowledge/app/cli_review.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'cli'"
   },
   {
-   "path": "src/knowledge/cli_snapshot.py",
+   "path": "src/knowledge/app/cli_snapshot.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'cli'"
   },
   {
-   "path": "src/knowledge/cli_sources.py",
+   "path": "src/knowledge/app/cli_sources.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'cli'"
   },
   {
-   "path": "src/knowledge/cli_subjects.py",
+   "path": "src/knowledge/app/cli_subjects.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'cli'"
   },
@@ -371,302 +371,302 @@
    "basis": "docs/architecture.md says 'infrastructure'"
   },
   {
-   "path": "src/knowledge/codepaths.py",
+   "path": "src/knowledge/base/codepaths.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/client_bootstrap.py",
+   "path": "src/knowledge/app/client_bootstrap.py",
    "layer": "frameworks",
    "basis": "tach.toml layer 'composition'"
   },
   {
-   "path": "src/knowledge/client_registry.py",
+   "path": "src/knowledge/build/client_registry.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
   {
-   "path": "src/knowledge/clock.py",
+   "path": "src/knowledge/base/clock.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/clock_port.py",
+   "path": "src/knowledge/base/clock_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/container.py",
+   "path": "src/knowledge/app/container.py",
    "layer": "frameworks",
    "basis": "tach.toml layer 'composition'"
   },
   {
-   "path": "src/knowledge/database_facts.py",
+   "path": "src/knowledge/app/database_facts.py",
    "layer": "frameworks",
    "basis": "tach.toml layer composition"
   },
   {
-   "path": "src/knowledge/database_revision_service.py",
+   "path": "src/knowledge/curation/database_revision_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer application"
   },
   {
-   "path": "src/knowledge/datafiles_port.py",
+   "path": "src/knowledge/facts/datafiles_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/db_export.py",
+   "path": "src/knowledge/app/db_export.py",
    "layer": "frameworks",
    "basis": "tach.toml layer 'composition'"
   },
   {
-   "path": "src/knowledge/db_snapshot.py",
+   "path": "src/knowledge/app/db_snapshot.py",
    "layer": "frameworks",
    "basis": "tach.toml layer 'composition'"
   },
   {
-   "path": "src/knowledge/docs.py",
+   "path": "src/knowledge/app/docs.py",
    "layer": "frameworks",
    "basis": "tach.toml layer 'composition'"
   },
   {
-   "path": "src/knowledge/docs_files_port.py",
+   "path": "src/knowledge/docgen/docs_files_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/docs_rules.py",
+   "path": "src/knowledge/docgen/docs_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
   {
-   "path": "src/knowledge/docs_service.py",
+   "path": "src/knowledge/docgen/docs_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },
   {
-   "path": "src/knowledge/docs_store.py",
+   "path": "src/knowledge/docgen/docs_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/entities.py",
+   "path": "src/knowledge/app/entities.py",
    "layer": "frameworks",
    "basis": "tach.toml layer 'composition'"
   },
   {
-   "path": "src/knowledge/entities_service.py",
+   "path": "src/knowledge/entities/entities_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },
   {
-   "path": "src/knowledge/entities_store.py",
+   "path": "src/knowledge/entities/entities_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/entity_files_port.py",
+   "path": "src/knowledge/entities/entity_files_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/entity_link_rules.py",
+   "path": "src/knowledge/entities/entity_link_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
   {
-   "path": "src/knowledge/entity_link_service.py",
+   "path": "src/knowledge/entities/entity_link_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },
   {
-   "path": "src/knowledge/entity_migration_port.py",
+   "path": "src/knowledge/entities/entity_migration_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/entity_migration_rules.py",
+   "path": "src/knowledge/entities/entity_migration_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
   {
-   "path": "src/knowledge/entity_migration_store.py",
+   "path": "src/knowledge/entities/entity_migration_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/entity_queries_port.py",
+   "path": "src/knowledge/base/entity_queries_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/entity_queries_store.py",
+   "path": "src/knowledge/recall/entity_queries_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/entity_repository_store.py",
+   "path": "src/knowledge/entities/entity_repository_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/entity_rules.py",
+   "path": "src/knowledge/entities/entity_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'model'"
   },
   {
-   "path": "src/knowledge/export_port.py",
+   "path": "src/knowledge/database/export_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/export_rules.py",
+   "path": "src/knowledge/database/export_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
   {
-   "path": "src/knowledge/export_service.py",
+   "path": "src/knowledge/database/export_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },
   {
-   "path": "src/knowledge/export_store.py",
+   "path": "src/knowledge/database/export_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/fact_entry.py",
+   "path": "src/knowledge/facts/fact_entry.py",
    "layer": "entities",
    "basis": "tach.toml layer 'model'"
   },
   {
-   "path": "src/knowledge/fact_ingest.py",
+   "path": "src/knowledge/app/fact_ingest.py",
    "layer": "frameworks",
    "basis": "tach.toml layer 'composition'"
   },
   {
-   "path": "src/knowledge/fact_ingest_decisions.py",
+   "path": "src/knowledge/build/fact_ingest_decisions.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
   {
-   "path": "src/knowledge/fact_ingest_port.py",
+   "path": "src/knowledge/build/fact_ingest_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/fact_ingest_service.py",
+   "path": "src/knowledge/build/fact_ingest_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },
   {
-   "path": "src/knowledge/fact_ingest_store.py",
+   "path": "src/knowledge/build/fact_ingest_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/fact_queries.py",
+   "path": "src/knowledge/recall/fact_queries.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/fact_reads_port.py",
+   "path": "src/knowledge/recall/fact_reads_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/fact_reads_store.py",
+   "path": "src/knowledge/recall/fact_reads_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/fact_repository_port.py",
+   "path": "src/knowledge/facts/fact_repository_port.py",
    "layer": "entities",
    "basis": "tach.toml layer domain_services"
   },
   {
-   "path": "src/knowledge/fact_repository_store.py",
+   "path": "src/knowledge/facts/fact_repository_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer infrastructure"
   },
   {
-   "path": "src/knowledge/fact_rules.py",
+   "path": "src/knowledge/facts/fact_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'model'"
   },
   {
-   "path": "src/knowledge/fact_state.py",
+   "path": "src/knowledge/base/fact_state.py",
    "layer": "entities",
    "basis": "tach.toml layer 'model'"
   },
   {
-   "path": "src/knowledge/facts_batch.py",
+   "path": "src/knowledge/app/facts_batch.py",
    "layer": "frameworks",
    "basis": "tach.toml layer 'composition'"
   },
   {
-   "path": "src/knowledge/facts_batch_rules.py",
+   "path": "src/knowledge/intake/facts_batch_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
   {
-   "path": "src/knowledge/facts_batch_service.py",
+   "path": "src/knowledge/intake/facts_batch_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },
   {
-   "path": "src/knowledge/facts_file_port.py",
+   "path": "src/knowledge/intake/facts_file_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/fixity_rules.py",
+   "path": "src/knowledge/sources/fixity_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'model'"
   },
   {
-   "path": "src/knowledge/fixity_store.py",
+   "path": "src/knowledge/sources/fixity_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/identifiers.py",
+   "path": "src/knowledge/sources/identifiers.py",
    "layer": "entities",
    "basis": "tach.toml layer 'model'"
   },
   {
-   "path": "src/knowledge/identity_rules.py",
+   "path": "src/knowledge/sources/identity_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
   {
-   "path": "src/knowledge/identity_service.py",
+   "path": "src/knowledge/sources/identity_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },
   {
-   "path": "src/knowledge/subject_identity_service.py",
+   "path": "src/knowledge/subjects/subject_identity_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },
   {
-   "path": "src/knowledge/ids.py",
+   "path": "src/knowledge/base/ids.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/ids_port.py",
+   "path": "src/knowledge/base/ids_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/import_service.py",
+   "path": "src/knowledge/database/import_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },
   {
-   "path": "src/knowledge/inbox.py",
+   "path": "src/knowledge/inbox/inbox.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'serving'"
   },
@@ -686,7 +686,7 @@
    "basis": "tach.toml layer 'pipeline'"
   },
   {
-   "path": "src/knowledge/ingest/backfill_rules.py",
+   "path": "src/knowledge/build/backfill_rules.py",
    "layer": "frameworks",
    "basis": "tach.toml layer 'pipeline'"
   },
@@ -696,7 +696,7 @@
    "basis": "tach.toml layer 'pipeline'"
   },
   {
-   "path": "src/knowledge/ingest/fact_ingest_rules.py",
+   "path": "src/knowledge/build/fact_ingest_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
@@ -736,47 +736,47 @@
    "basis": "tach.toml layer 'pipeline'"
   },
   {
-   "path": "src/knowledge/ingest/shared.py",
+   "path": "src/knowledge/build/shared.py",
    "layer": "frameworks",
    "basis": "tach.toml layer 'pipeline'"
   },
   {
-   "path": "src/knowledge/ingest/source_ingest_rules.py",
+   "path": "src/knowledge/sources/source_ingest_rules.py",
    "layer": "frameworks",
    "basis": "tach.toml layer 'pipeline'"
   },
   {
-   "path": "src/knowledge/ingest/source_readers.py",
+   "path": "src/knowledge/sources/source_readers.py",
    "layer": "frameworks",
    "basis": "tach.toml layer 'pipeline'"
   },
   {
-   "path": "src/knowledge/inputs_port.py",
+   "path": "src/knowledge/base/inputs_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/cli_main.py",
+   "path": "src/knowledge/app/cli_main.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'cli'"
   },
   {
-   "path": "src/knowledge/leak_rules.py",
+   "path": "src/knowledge/normaltier/leak_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
   {
-   "path": "src/knowledge/leak_scan_store.py",
+   "path": "src/knowledge/normaltier/leak_scan_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/leak_test.py",
+   "path": "src/knowledge/app/leak_test.py",
    "layer": "frameworks",
    "basis": "tach.toml layer 'pipeline'"
   },
   {
-   "path": "src/knowledge/lifecycle.py",
+   "path": "src/knowledge/app/lifecycle.py",
    "layer": "frameworks",
    "basis": "tach.toml layer 'composition'"
   },
@@ -786,12 +786,12 @@
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/lifecycle_rules.py",
+   "path": "src/knowledge/review/lifecycle_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
   {
-   "path": "src/knowledge/lifecycle_service.py",
+   "path": "src/knowledge/review/lifecycle_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },
@@ -801,262 +801,262 @@
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/live_schema_store.py",
+   "path": "src/knowledge/database/live_schema_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/local_buildfiles.py",
+   "path": "src/knowledge/build/local_buildfiles.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/local_datafiles.py",
+   "path": "src/knowledge/facts/local_datafiles.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/local_inputs.py",
+   "path": "src/knowledge/build/local_inputs.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/local_stores.py",
+   "path": "src/knowledge/build/local_stores.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/locations.py",
+   "path": "src/knowledge/base/locations.py",
    "layer": "entities",
    "basis": "tach.toml layer 'model'"
   },
   {
-   "path": "src/knowledge/locks.py",
+   "path": "src/knowledge/base/locks.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/mcp.py",
+   "path": "src/knowledge/app/mcp.py",
    "layer": "frameworks",
    "basis": "tach.toml layer 'composition'"
   },
   {
-   "path": "src/knowledge/mcp_moded_store.py",
+   "path": "src/knowledge/mcp/mcp_moded_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/mcp_port.py",
+   "path": "src/knowledge/mcp/mcp_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/mcp_rules.py",
+   "path": "src/knowledge/mcp/mcp_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
   {
-   "path": "src/knowledge/mcp_server.py",
+   "path": "src/knowledge/app/mcp_server.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'serving'"
   },
   {
-   "path": "src/knowledge/mcp_service.py",
+   "path": "src/knowledge/mcp/mcp_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },
   {
-   "path": "src/knowledge/memory_files_port.py",
+   "path": "src/knowledge/intake/memory_files_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/migrate_memory.py",
+   "path": "src/knowledge/app/migrate_memory.py",
    "layer": "frameworks",
    "basis": "tach.toml layer 'composition'"
   },
   {
-   "path": "src/knowledge/migrate_memory_rules.py",
+   "path": "src/knowledge/intake/migrate_memory_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
   {
-   "path": "src/knowledge/migrate_memory_service.py",
+   "path": "src/knowledge/intake/migrate_memory_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },
   {
-   "path": "src/knowledge/migrate_memory_store.py",
+   "path": "src/knowledge/intake/migrate_memory_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/migration_rules.py",
+   "path": "src/knowledge/database/migration_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
   {
-   "path": "src/knowledge/migration_service.py",
+   "path": "src/knowledge/database/migration_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },
   {
-   "path": "src/knowledge/modes.py",
+   "path": "src/knowledge/privacy/modes.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
   {
-   "path": "src/knowledge/modes_store.py",
+   "path": "src/knowledge/recall/modes_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/new_fact.py",
+   "path": "src/knowledge/facts/new_fact.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
   {
-   "path": "src/knowledge/normal_db.py",
+   "path": "src/knowledge/app/normal_db.py",
    "layer": "frameworks",
    "basis": "tach.toml layer 'pipeline'"
   },
   {
-   "path": "src/knowledge/normal_db_port.py",
+   "path": "src/knowledge/normaltier/normal_db_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/normal_db_service.py",
+   "path": "src/knowledge/normaltier/normal_db_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },
   {
-   "path": "src/knowledge/normal_db_store.py",
+   "path": "src/knowledge/normaltier/normal_db_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/normal_outputs.py",
+   "path": "src/knowledge/app/normal_outputs.py",
    "layer": "frameworks",
    "basis": "tach.toml layer composition"
   },
   {
-   "path": "src/knowledge/normal_rules.py",
+   "path": "src/knowledge/normaltier/normal_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
   {
-   "path": "src/knowledge/paths.py",
+   "path": "src/knowledge/base/paths.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/pipeline_context.py",
+   "path": "src/knowledge/base/pipeline_context.py",
    "layer": "entities",
    "basis": "tach.toml layer 'model'"
   },
   {
-   "path": "src/knowledge/privacy.py",
+   "path": "src/knowledge/privacy/privacy.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
   {
-   "path": "src/knowledge/privacy_floor_service.py",
+   "path": "src/knowledge/privacy/privacy_floor_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },
   {
-   "path": "src/knowledge/privacy_rules_port.py",
+   "path": "src/knowledge/privacy/privacy_rules_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/privacy_store.py",
+   "path": "src/knowledge/entities/privacy_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/private_edit_store.py",
+   "path": "src/knowledge/base/private_edit_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/private_git.py",
+   "path": "src/knowledge/base/private_git.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/private_git_port.py",
+   "path": "src/knowledge/base/private_git_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/queries.py",
+   "path": "src/knowledge/app/queries.py",
    "layer": "frameworks",
    "basis": "tach.toml layer 'composition'"
   },
   {
-   "path": "src/knowledge/queries_service.py",
+   "path": "src/knowledge/recall/queries_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },
   {
-   "path": "src/knowledge/quote_check_rules.py",
+   "path": "src/knowledge/sources/quote_check_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
   {
-   "path": "src/knowledge/refresh.py",
+   "path": "src/knowledge/app/refresh.py",
    "layer": "frameworks",
    "basis": "tach.toml layer composition"
   },
   {
-   "path": "src/knowledge/refresh_port.py",
+   "path": "src/knowledge/cutover/refresh_port.py",
    "layer": "entities",
    "basis": "tach.toml layer domain_services"
   },
   {
-   "path": "src/knowledge/refresh_rules.py",
+   "path": "src/knowledge/cutover/refresh_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer domain_services"
   },
   {
-   "path": "src/knowledge/refresh_service.py",
+   "path": "src/knowledge/cutover/refresh_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer application"
   },
   {
-   "path": "src/knowledge/refresh_store.py",
+   "path": "src/knowledge/cutover/refresh_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer infrastructure"
   },
   {
-   "path": "src/knowledge/restore_tables_service.py",
+   "path": "src/knowledge/database/restore_tables_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },
   {
-   "path": "src/knowledge/review.py",
+   "path": "src/knowledge/app/review.py",
    "layer": "frameworks",
    "basis": "tach.toml layer 'composition'"
   },
   {
-   "path": "src/knowledge/review_reads_port.py",
+   "path": "src/knowledge/review/review_reads_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/review_rules.py",
+   "path": "src/knowledge/review/review_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
   {
-   "path": "src/knowledge/review_service.py",
+   "path": "src/knowledge/review/review_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },
   {
-   "path": "src/knowledge/review_store.py",
+   "path": "src/knowledge/review/review_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
@@ -1066,17 +1066,17 @@
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/revision_apply_rules.py",
+   "path": "src/knowledge/facts/revision_apply_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
   {
-   "path": "src/knowledge/revision_apply_service.py",
+   "path": "src/knowledge/facts/revision_apply_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },
   {
-   "path": "src/knowledge/revisions.py",
+   "path": "src/knowledge/facts/revisions.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
@@ -1086,162 +1086,162 @@
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/revisions_store.py",
+   "path": "src/knowledge/facts/revisions_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/rules_edit.py",
+   "path": "src/knowledge/app/rules_edit.py",
    "layer": "frameworks",
    "basis": "tach.toml layer 'composition'"
   },
   {
-   "path": "src/knowledge/rules_edit_service.py",
+   "path": "src/knowledge/privacy/rules_edit_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },
   {
-   "path": "src/knowledge/script_runner.py",
+   "path": "src/knowledge/base/script_runner.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/script_runner_port.py",
+   "path": "src/knowledge/base/script_runner_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/scripts.py",
+   "path": "src/knowledge/app/scripts.py",
    "layer": "frameworks",
    "basis": "tach.toml layer 'composition'"
   },
   {
-   "path": "src/knowledge/scripts_service.py",
+   "path": "src/knowledge/app/scripts_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },
   {
-   "path": "src/knowledge/snapshot_port.py",
+   "path": "src/knowledge/database/snapshot_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/snapshot_rules.py",
+   "path": "src/knowledge/database/snapshot_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'domain_services'"
   },
   {
-   "path": "src/knowledge/snapshot_service.py",
+   "path": "src/knowledge/database/snapshot_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },
   {
-   "path": "src/knowledge/snapshot_store.py",
+   "path": "src/knowledge/database/snapshot_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/source_ingest_service.py",
+   "path": "src/knowledge/sources/source_ingest_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },
   {
-   "path": "src/knowledge/source_page_store.py",
+   "path": "src/knowledge/sources/source_page_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/source_record.py",
+   "path": "src/knowledge/sources/source_record.py",
    "layer": "entities",
    "basis": "tach.toml layer 'model'"
   },
   {
-   "path": "src/knowledge/source_repository_store.py",
+   "path": "src/knowledge/sources/source_repository_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/source_status.py",
+   "path": "src/knowledge/sources/source_status.py",
    "layer": "entities",
    "basis": "tach.toml layer 'model'"
   },
   {
-   "path": "src/knowledge/source_status_store.py",
+   "path": "src/knowledge/sources/source_status_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/sources_port.py",
+   "path": "src/knowledge/sources/sources_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/sql_runner_port.py",
+   "path": "src/knowledge/base/sql_runner_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/sql_runner_store.py",
+   "path": "src/knowledge/base/sql_runner_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/step_stores_port.py",
+   "path": "src/knowledge/build/step_stores_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/subject_files_port.py",
+   "path": "src/knowledge/subjects/subject_files_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/subject_hierarchy_service.py",
+   "path": "src/knowledge/subjects/subject_hierarchy_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },
   {
-   "path": "src/knowledge/subject_repository_store.py",
+   "path": "src/knowledge/subjects/subject_repository_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/subject_rules.py",
+   "path": "src/knowledge/subjects/subject_rules.py",
    "layer": "entities",
    "basis": "tach.toml layer 'model'"
   },
   {
-   "path": "src/knowledge/subjects.py",
+   "path": "src/knowledge/app/subjects.py",
    "layer": "frameworks",
    "basis": "tach.toml layer 'composition'"
   },
   {
-   "path": "src/knowledge/subjects_service.py",
+   "path": "src/knowledge/subjects/subjects_service.py",
    "layer": "use-cases",
    "basis": "tach.toml layer 'application'"
   },
   {
-   "path": "src/knowledge/subjects_store.py",
+   "path": "src/knowledge/subjects/subjects_store.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },
   {
-   "path": "src/knowledge/textmatch.py",
+   "path": "src/knowledge/base/textmatch.py",
    "layer": "entities",
    "basis": "tach.toml layer 'model'"
   },
   {
-   "path": "src/knowledge/timestamps.py",
+   "path": "src/knowledge/base/timestamps.py",
    "layer": "entities",
    "basis": "tach.toml layer 'model'"
   },
   {
-   "path": "src/knowledge/validtime.py",
+   "path": "src/knowledge/base/validtime.py",
    "layer": "entities",
    "basis": "tach.toml layer 'model'"
   },
   {
-   "path": "src/knowledge/wiring.py",
+   "path": "src/knowledge/app/wiring.py",
    "layer": "frameworks",
    "basis": "tach.toml layer 'composition'"
   }

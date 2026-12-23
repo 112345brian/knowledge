@@ -9,14 +9,14 @@ from types import SimpleNamespace
 
 import pytest
 
-from knowledge import build_records as records
-from knowledge import source_ingest_service as svc
+from knowledge.base import build_records as records
+from knowledge.sources import source_ingest_service as svc
 from fake_build_repositories import FakeSources, FakeState
-from knowledge.ingest import source_readers
-from knowledge.locations import Locations
-from knowledge.source_record import SourceRecord
-from knowledge.source_repository_store import SqliteSourceRepository
-from knowledge.source_status import Relation, SourceState, SourceStatusError
+from knowledge.sources import source_readers
+from knowledge.base.locations import Locations
+from knowledge.sources.source_record import SourceRecord
+from knowledge.sources.source_repository_store import SqliteSourceRepository
+from knowledge.sources.source_status import Relation, SourceState, SourceStatusError
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CODE = os.path.join(REPO, "src", "knowledge")

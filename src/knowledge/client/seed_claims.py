@@ -8,8 +8,8 @@ qualifier and note are stored as NULL; an unknown role fails the build. Normaliz
 `claims_rules` (pure); the INSERTs are the repository adapter `claims_store`, reached through `ctx.stores`."""
 import json
 
-from knowledge import claims_rules
-from knowledge import locations
+from knowledge.claims import claims_rules
+from knowledge.base import locations
 
 
 def load_claims(inputs, data_dir):

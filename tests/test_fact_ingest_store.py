@@ -11,9 +11,9 @@ import sqlite3
 
 import pytest
 
-from knowledge import build_records as r
-from knowledge import fact_ingest_store as store
-from knowledge import wiring
+from knowledge.base import build_records as r
+from knowledge.build import fact_ingest_store as store
+from knowledge.app import wiring
 from test_add_fact import REPO
 
 
@@ -84,7 +84,7 @@ def test_ids_are_allocated_in_call_order_and_a_repeated_key_raises(con):
 
 
 def test_a_revision_row_is_written_for_the_fact(con):
-    from knowledge import revisions
+    from knowledge.facts import revisions
     subject = subject_id(con, "coffee")
     fact_id = store.SqliteFactRepository(con).add(fact(subject))
     entry = {"statement": "S.", "trust_level": "low", "freshness": "recheck", "recheck_by": "2027-01-01", "date_added": "2026-01-02"}

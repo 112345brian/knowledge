@@ -5,6 +5,7 @@ read-only connection.
 Everything runs against a small fixture DB built from the repo's real schema.sql
 in a temp dir, reached via KNOWLEDGE_PRIVATE_DIR, so the live db is never touched.
 """
+import codebase
 import reload
 import json
 import os
@@ -13,12 +14,12 @@ import subprocess
 import sys
 
 import pytest
-from knowledge import fact_queries
+from knowledge.recall import fact_queries
 from config_files import write_unused_inputs_config
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CODE = os.path.join(REPO, "src", "knowledge")
-KNOWLEDGE = os.path.join(REPO, "src", "knowledge", "cli_main.py")
+KNOWLEDGE = codebase.path("cli_main.py")
 
 
 class Env:

@@ -11,12 +11,12 @@ import os
 
 import pytest
 
-from knowledge import build_records as r
-from knowledge import fact_ingest_decisions as decisions
-from knowledge import fact_ingest_service as svc
+from knowledge.base import build_records as r
+from knowledge.build import fact_ingest_decisions as decisions
+from knowledge.build import fact_ingest_service as svc
 from appctx import synthetic_locations
 from fake_build_repositories import FakeFacts, FakeRevisions, FakeSources, FakeState, FakeUnitOfWork
-from knowledge.revisions import RevisionError
+from knowledge.facts.revisions import RevisionError
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CODE = os.path.join(REPO, "src", "knowledge")
@@ -393,7 +393,7 @@ def test_each_entry_writes_its_fact_then_its_revision_then_its_source_link_in_en
 # ------------------------------------------------------------------ one implementation, results read
 
 def _parse(name):
-    with open(os.path.join(CODE, name), encoding="utf-8") as f:
+    with open(codebase.path(name), encoding="utf-8") as f:
         return codebase.parse(f.read())
 
 
@@ -435,8 +435,8 @@ def test_no_caller_discards_an_ingest_report():
 def test_the_lane_declares_no_fact_repository_of_its_own_and_asks_for_nothing_measurement_related():
     """The foundation's FactRepository is the one contract; the ingest declares only the part it calls, and that
     part has no measurement linking (client logic)."""
-    from knowledge import build_port
-    from knowledge import fact_ingest_port
+    from knowledge.build import build_port
+    from knowledge.build import fact_ingest_port
     assert not hasattr(fact_ingest_port, "FactRepository")
     members = {m for m in vars(fact_ingest_port.FactStore) if not m.startswith("_")}
     assert members <= set(vars(build_port.FactRepository)) and "link_measurements" not in members

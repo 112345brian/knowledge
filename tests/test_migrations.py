@@ -7,10 +7,10 @@ import sqlite3
 
 import pytest
 
-from knowledge import migration_rules
-from knowledge import clock
-from knowledge import db_snapshot
-from knowledge import migration_rules as rules
+from knowledge.database import migration_rules
+from knowledge.base import clock
+from knowledge.app import db_snapshot
+from knowledge.database import migration_rules as rules
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CODE = os.path.join(REPO, "src", "knowledge")

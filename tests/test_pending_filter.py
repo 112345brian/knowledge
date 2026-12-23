@@ -14,7 +14,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from test_knowledge import Env as BaseEnv, ok, L1, L2, L3, L4, L5, lib  # noqa: E402,F401
-from knowledge import fact_queries
+from knowledge.recall import fact_queries
 
 
 class Env(BaseEnv):

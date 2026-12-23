@@ -12,7 +12,7 @@ Until the file exists no hierarchy is loaded and a note says so.
 
 __arbor__ = {"ring": "pipeline"}
 
-from knowledge import subject_hierarchy_service
+from knowledge.subjects import subject_hierarchy_service
 
 
 def run(con, ctx):

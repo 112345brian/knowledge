@@ -8,7 +8,7 @@ import sys
 
 import pytest
 
-from knowledge import migration_rules
+from knowledge.database import migration_rules
 from pipeline_world import build_world
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

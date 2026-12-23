@@ -7,9 +7,9 @@ import sqlite3
 
 import pytest
 
-from knowledge import migration_rules
-from knowledge import refresh_rules
-from knowledge.refresh_store import SqliteRefreshStore
+from knowledge.database import migration_rules
+from knowledge.cutover import refresh_rules
+from knowledge.cutover.refresh_store import SqliteRefreshStore
 from test_refresh import cli, rows, sql, world  # noqa: F401  (world is a fixture)
 
 

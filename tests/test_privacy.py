@@ -14,10 +14,10 @@ import pytest
 from test_add_fact import REPO
 from test_fact_ingest import F, ingest  # noqa: F401  (fixture)
 
-from knowledge import privacy
-from knowledge import privacy_store
-from knowledge.privacy import Rules, resolve_visibility as rv
-from knowledge import new_fact
+from knowledge.privacy import privacy
+from knowledge.entities import privacy_store
+from knowledge.privacy.privacy import Rules, resolve_visibility as rv
+from knowledge.facts import new_fact
 from appctx import app
 
 SYNTHETIC_NAMES = ["Zorblax", "Quenby", "Wumpfel"]
@@ -296,7 +296,7 @@ def test_subject_private_column_is_constrained(ingest):
 # ----------------------------------------------------------------- add_fact
 
 def _add(ingest, fact, **kw):
-    from knowledge import add_fact
+    from knowledge.app import add_fact
     path = os.path.join(ingest.env.data_dir, "general_facts.json")
     kw.setdefault("db_path", os.path.join(ingest.env.root, "none.db"))
     return app().add_fact.append_fact(fact, data_path=path, **kw)
@@ -315,7 +315,7 @@ def _db_with(ingest, *subjects):
 
 def test_add_fact_stores_the_resolved_visibility_and_explains_it(ingest):
     write_rules(ingest, subject_tags={"family": "private"}, keywords=["quenby"])
-    from knowledge import add_fact
+    from knowledge.app import add_fact
     N = new_fact.NewFact
     a = _add(ingest, N(statement="Plain.", subject="family", trust_level="low", no_decay=True, recheck_rationale="no decay", visibility="normal"))
     b = _add(ingest, N(statement="Saw Quenby.", subject="work", trust_level="low", no_decay=True, recheck_rationale="no decay", visibility="normal"))
@@ -327,7 +327,7 @@ def test_add_fact_stores_the_resolved_visibility_and_explains_it(ingest):
 
 def test_add_fact_unknown_subject_is_private_when_a_db_exists(ingest):
     db = _db_with(ingest, ("known", None))
-    from knowledge import add_fact
+    from knowledge.app import add_fact
     N = new_fact.NewFact
     a = _add(ingest, N(statement="x", subject="known", trust_level="low", no_decay=True, recheck_rationale="no decay", visibility="normal"), db_path=db)
     b = _add(ingest, N(statement="y", subject="brand-new", trust_level="low", no_decay=True, recheck_rationale="no decay", visibility="normal"), db_path=db)
@@ -340,7 +340,7 @@ def test_add_fact_unknown_subject_is_private_when_a_db_exists(ingest):
 def test_add_fact_uses_the_db_tree_for_tag_inheritance(ingest):
     write_rules(ingest, subject_tags={"family": "private"})
     db = _db_with(ingest, ("family", None), ("cousins", "family"))
-    from knowledge import add_fact
+    from knowledge.app import add_fact
     r = _add(ingest, new_fact.NewFact(statement="x", subject="cousins", trust_level="low", no_decay=True, recheck_rationale="no decay", visibility="normal"), db_path=db)
     assert r.entry["visibility"] == "private"
 
@@ -348,14 +348,14 @@ def test_add_fact_uses_the_db_tree_for_tag_inheritance(ingest):
 def test_add_fact_with_a_corrupt_rules_file_refuses_and_writes_nothing(ingest):
     with open(os.path.join(ingest.env.data_dir, "privacy_rules.json"), "w") as f:
         f.write("{oops")
-    from knowledge import add_fact
+    from knowledge.app import add_fact
     r = _add(ingest, new_fact.NewFact(statement="x", subject="s", trust_level="low", no_decay=True, recheck_rationale="no decay", visibility="normal"))
     assert not r.ok and "privacy_rules.json" in r.errors[0]
     assert not os.path.exists(os.path.join(ingest.env.data_dir, "general_facts.json"))
 
 
 def test_add_fact_without_rules_keeps_todays_behavior(ingest):
-    from knowledge import add_fact
+    from knowledge.app import add_fact
     r = _add(ingest, new_fact.NewFact(statement="x", subject="s", trust_level="low", no_decay=True, recheck_rationale="no decay", visibility="normal"))
     assert r.ok and r.entry["visibility"] == "normal" and r.privacy.visibility == "normal"
 
@@ -369,7 +369,7 @@ def test_add_fact_cli_applies_the_rules(ingest):
 
 def test_add_then_remove_rule_then_rebuild_keeps_the_fact_private(ingest):
     write_rules(ingest, keywords=["quenby"])
-    from knowledge import add_fact
+    from knowledge.app import add_fact
     _add(ingest, new_fact.NewFact(statement="Saw Quenby.", subject="work", trust_level="low", no_decay=True, recheck_rationale="no decay", visibility="normal"))
     write_rules(ingest, keywords=[])
     path = os.path.join(ingest.env.data_dir, "general_facts.json")
@@ -433,13 +433,13 @@ def test_the_fact_ingest_applies_the_privacy_rules_after_its_last_insert():
     """04 and 11 re-apply the current rules to every fact after the inserts (raise-only). The adapter that inserts
     holds no rules; the service that drives it must load them first and apply them after the insert loop."""
     for adapter, service in WRITES_FACTS_FOR.items():
-        assert "INSERT INTO facts" in open(os.path.join(CODE, adapter)).read()
-        src = open(os.path.join(CODE, service)).read()
+        assert "INSERT INTO facts" in open(codebase.path(adapter)).read()
+        src = open(codebase.path(service)).read()
         assert 0 <= src.index("load_privacy_rules") < src.index("facts.add(") < src.rindex("apply_privacy_rules"), service
 
 
 def test_add_fact_passes_the_resolved_value_to_build_entry():
-    tree = codebase.parse(open(os.path.join(CODE, "add_fact_service.py")).read())
+    tree = codebase.parse(open(os.path.join(CODE, "intake", "add_fact_service.py")).read())
     fn = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "append_fact")
     calls = [n for n in ast.walk(fn) if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "build_entry"]
     assert calls and all(any(k.arg == "visibility" for k in c.keywords) for c in calls)
@@ -448,7 +448,7 @@ def test_add_fact_passes_the_resolved_value_to_build_entry():
 def test_rules_keeps_its_positional_field_order_and_entities_come_last():
     """`entities` was inserted between keywords and parents, so Rules(tags, kw, parents, known) bound parents to it."""
     import dataclasses
-    from knowledge import privacy
+    from knowledge.privacy import privacy
     names = [f.name for f in dataclasses.fields(privacy.Rules)]
     assert names == ["subject_tags", "keywords", "parents", "known_subjects", "entities"]
     r = privacy.Rules({"s": "private"}, ("k",), {"c": "p"}, frozenset({"c"}))

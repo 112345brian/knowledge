@@ -10,8 +10,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from knowledge import claims_rules
-from knowledge import claims_store
+from knowledge.claims import claims_rules
+from knowledge.claims import claims_store
 from conftest import REPO
 
 

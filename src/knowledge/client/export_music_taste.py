@@ -62,7 +62,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     from knowledge.client import music_export_store
-    from knowledge.container import Container
+    from knowledge.app.container import Container
     app = Container()
     return run(music_export_store.open_reads(app.locations.db_path), app.datafiles, args.output)
 

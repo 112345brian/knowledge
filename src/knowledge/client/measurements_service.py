@@ -10,10 +10,10 @@ dropped with it: nothing survives between runs and nothing is module state.
 from dataclasses import dataclass
 from typing import Any, Dict, Iterable, Mapping, Optional, Protocol, Sequence
 
-from knowledge import build_records as r
-from knowledge.subject_identity_service import SubjectIdentity
-from knowledge.sources_port import SourceRepository
-from knowledge.build_steps_port import UnitOfWork
+from knowledge.base import build_records as r
+from knowledge.subjects.subject_identity_service import SubjectIdentity
+from knowledge.sources.sources_port import SourceRepository
+from knowledge.base.build_steps_port import UnitOfWork
 from knowledge.client import measurement_rules
 from knowledge.client import measurements_records as mr
 from knowledge.client.measurements_port import MeasurementRepository

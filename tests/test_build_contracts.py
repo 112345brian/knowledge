@@ -12,10 +12,10 @@ import typing
 
 import pytest
 
-from knowledge import build_records as r
-from knowledge import build_port as ports
-from knowledge import build_steps_port as steps
-from knowledge import wiring
+from knowledge.base import build_records as r
+from knowledge.build import build_port as ports
+from knowledge.base import build_steps_port as steps
+from knowledge.app import wiring
 from fake_build_repositories import (CollectingDiagnostics, FakeState,
                                      fake_session)
 
@@ -48,7 +48,7 @@ def test_a_port_exposes_no_sql_execution_surface(name):
 def test_the_port_modules_import_no_database_or_file_module():
     banned = {"sqlite3", "os", "pathlib", "subprocess", "shutil", "tempfile", "glob", "io", "json"}
     for module in ("build_port", "build_steps_port", "build_records", "identity_rules"):
-        tree = codebase.parse(open(os.path.join(CODE, module + ".py"), encoding="utf-8").read())
+        tree = codebase.parse(open(codebase.path(module + ".py"), encoding="utf-8").read())
         for node in ast.walk(tree):
             names = [a.name.split(".")[0] for a in node.names] if isinstance(node, ast.Import) else \
                 [(node.module or "").split(".")[0]] if isinstance(node, ast.ImportFrom) else []
@@ -64,7 +64,7 @@ def test_every_repository_method_is_annotated():
 
 
 def test_every_record_is_a_frozen_dataclass():
-    records = [c for _, c in inspect.getmembers(r, inspect.isclass) if c.__module__ == "knowledge.build_records"]
+    records = [c for _, c in inspect.getmembers(r, inspect.isclass) if c.__module__ == "knowledge.base.build_records"]
     assert len(records) >= 12
     for cls in records:
         assert dataclasses.is_dataclass(cls) and cls.__dataclass_params__.frozen, cls.__name__  # type: ignore[attr-defined]
@@ -79,7 +79,7 @@ def test_the_session_holds_exactly_the_ports_and_is_frozen():
 
 
 def test_pipeline_session_exposes_commit_only_through_unit_of_work():
-    from knowledge import build_port
+    from knowledge.build import build_port
     assert "commit" not in vars(build_port.BuildSession)
     assert {name for name, fn in vars(ports.UnitOfWork).items() if callable(fn) and not name.startswith("_")} == {"commit"}
     assert "unit_of_work" in build_port.BuildSession.__annotations__

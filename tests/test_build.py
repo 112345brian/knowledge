@@ -4,7 +4,7 @@ data). Everything runs against a temp dir with a tiny schema and fake steps, so
 the real knowledge.db and the real ingest scripts are never touched.
 """
 import codebase
-from knowledge import client_bootstrap
+from knowledge.app import client_bootstrap
 import os
 import sqlite3
 import sys
@@ -14,14 +14,14 @@ import pytest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CODE = os.path.join(REPO, "src", "knowledge")
 sys.path.insert(0, REPO)
-from knowledge import build  # noqa: E402
-from knowledge import migration_rules
-from knowledge import build_service  # noqa: E402
-from knowledge import building  # noqa: E402
-from knowledge import local_buildfiles  # noqa: E402
-from knowledge.build_port import NormalBuild  # noqa: E402
-from knowledge.locations import Locations  # noqa: E402
-from knowledge.script_runner_port import ScriptSettings  # noqa: E402
+from knowledge.app import build  # noqa: E402
+from knowledge.database import migration_rules
+from knowledge.build import build_service  # noqa: E402
+from knowledge.app import building  # noqa: E402
+from knowledge.build import local_buildfiles  # noqa: E402
+from knowledge.build.build_port import NormalBuild  # noqa: E402
+from knowledge.base.locations import Locations  # noqa: E402
+from knowledge.base.script_runner_port import ScriptSettings  # noqa: E402
 
 SCHEMA_SQL = "CREATE TABLE t (id INTEGER PRIMARY KEY, v TEXT);\n"
 GOOD_STEP = "def run(con, locations):\n    con.execute(\"INSERT INTO t (v) VALUES ('{v}')\")\n    con.commit()\n"
@@ -89,7 +89,7 @@ def env(tmp_path):
     e.files, e.outputs = RecordingFiles(), NoOutputs()
 
     def make_app(clock=None):
-        from knowledge import clock as clocks
+        from knowledge.base import clock as clocks
         registry = building.Registry(e.files, str(steps_dir), only=["a_step.py", "b_step.py"])
         return building.compose(e.locations, clock or clocks.SystemClock(), e.outputs, files=e.files,
                                 code_dir_path=str(steps_dir), registry=registry, provenance=NoProvenance())
@@ -184,23 +184,23 @@ class _FakeRunner:
 
 
 def _checkout_locations(config_file="/checkout/A/config.toml"):
-    from knowledge.locations import Locations
+    from knowledge.base.locations import Locations
     return Locations(knowledge_db_dir="/x/db", private_data_dir="/x/data", notes_vault="/x/v",
                      health_dir="/x/h", config_file=config_file)
 
 
 def test_the_build_command_runs_the_build_module_through_the_script_runner_port():
-    from knowledge import clock
-    from knowledge import scripts
-    from knowledge import scripts_service
-    from knowledge import script_runner
+    from knowledge.base import clock
+    from knowledge.app import scripts
+    from knowledge.app import scripts_service
+    from knowledge.base import script_runner
     runner = _FakeRunner(code=7)
     deps = scripts_service.ScriptsDeps(runner=runner, clock=clock.SystemClock(), locations=_checkout_locations())
     assert scripts_service.build(deps) == 7
     assert scripts_service.build(deps, check=True) == 7
     assert scripts_service.run_tool(deps, "client.clean_concerts_csv") == 7
     settings = ScriptSettings("/checkout/A/config.toml")
-    assert runner.calls == [("module", "knowledge.build", [], settings), ("module", "knowledge.build", ["--check"], settings),
+    assert runner.calls == [("module", "knowledge.app.build", [], settings), ("module", "knowledge.app.build", ["--check"], settings),
                             ("module", "client.clean_concerts_csv", [], settings)]
     composed = scripts.compose(_checkout_locations(), clock.SystemClock())
     assert composed.deps.runner is script_runner      # the composition root binds the real adapter
@@ -209,9 +209,9 @@ def test_the_build_command_runs_the_build_module_through_the_script_runner_port(
 def test_a_child_is_started_for_the_containers_configuration_not_the_environments(monkeypatch):
     """Container(locations=A, clock=fixed).scripts must not launch a child configured for whatever the
     environment holds (B): it hands over A's checkout and the fixed instant."""
-    from knowledge import clock
-    from knowledge import container
-    from knowledge import script_runner
+    from knowledge.base import clock
+    from knowledge.app import container
+    from knowledge.base import script_runner
     monkeypatch.setenv("KNOWLEDGE_CONFIG", "/checkout/B/config.toml")
     monkeypatch.setenv("KNOWLEDGE_FROZEN_NOW", "2001-01-01T00:00:00+00:00")
     app = container.Container(_checkout_locations("/checkout/A/config.toml"), clock.FixedClock("2026-10-03T08:00:00+00:00"))
@@ -230,8 +230,8 @@ def test_a_child_is_started_for_the_containers_configuration_not_the_environment
 
 
 def test_locations_that_did_not_come_from_a_config_file_cannot_start_a_script():
-    from knowledge import clock
-    from knowledge import scripts_service
+    from knowledge.base import clock
+    from knowledge.app import scripts_service
     deps = scripts_service.ScriptsDeps(runner=_FakeRunner(), clock=clock.SystemClock(),
                                        locations=_checkout_locations(config_file=None))
     with pytest.raises(ValueError, match="not read from a config file"):
@@ -384,7 +384,7 @@ def test_swapped_db_has_normal_file_mode_not_mkstemp_0600(env):
 
 
 def test_backups_are_never_overwritten_even_under_a_fixed_clock(env):
-    from knowledge import clock
+    from knowledge.base import clock
     fixed = clock.FixedClock("2026-10-03T08:00:00+00:00")
     app = env.make_app(fixed)
     run_main(env, app=app)                                    # first build: no live db to back up yet
@@ -403,7 +403,7 @@ def test_backups_are_never_overwritten_even_under_a_fixed_clock(env):
 def test_twelve_rebuilds_under_one_frozen_clock_keep_distinct_backups_and_the_newest_five(env):
     """The names under one instant are `name`, `name-2`... `name-12`: as strings `-10` sorts before `-2`, so a
     string sort would prune the newest backups. Each backup holds the build it replaced."""
-    from knowledge import clock
+    from knowledge.base import clock
     app = env.make_app(clock.FixedClock("2026-10-03T08:00:00+00:00"))
     for i in range(13):                          # build 0 has nothing to back up; builds 1..12 each back up the one before
         env.write_step("b_step.py", GOOD_STEP.format(v=f"build{i}"))
@@ -485,7 +485,7 @@ def test_a_bad_privacy_rules_file_removes_the_stale_normal_db_with_the_real_outp
     stale = env.db_dir / "knowledge-normal.db"
     stale.write_text("stale")
     (env.db_dir / "knowledge-normal.db-wal").write_text("stale sidecar")
-    from knowledge import clock
+    from knowledge.base import clock
     real = building.compose(env.locations, clock.SystemClock(), build.NormalOutputs(local_buildfiles, env.locations),
                             files=local_buildfiles, code_dir_path=str(env.steps_dir), provenance=NoProvenance(),
                             registry=building.Registry(local_buildfiles, str(env.steps_dir), only=["a_step.py", "b_step.py"]))
@@ -518,10 +518,10 @@ def test_check_mode_normal_failure_exits_nonzero_and_discards_nothing_that_exist
 def test_a_real_schema_build_records_provenance_rows_in_step_order(tmp_path):
     """Synthetic steps over the real schema.sql and the real provenance adapter: the build_info row, one
     build_inputs row per input by stable key, the step order, and the swap."""
-    from knowledge import clock
-    from knowledge import private_git
+    from knowledge.base import clock
+    from knowledge.base import private_git
     import shutil
-    from knowledge import build_info_store
+    from knowledge.recall import build_info_store
     code = tmp_path / "code"
     code.mkdir()
     shutil.copy(os.path.join(CODE, "schema.sql"), code / "schema.sql")
@@ -585,7 +585,7 @@ class _RecordingApp:
 def test_a_rebuild_waits_for_one_already_running(tmp_path):
     import threading
     import time
-    from knowledge import locks
+    from knowledge.base import locks
     from types import SimpleNamespace
     locations = SimpleNamespace(db_path=str(tmp_path / "knowledge.db"))
     events = []
@@ -600,7 +600,7 @@ def test_a_rebuild_waits_for_one_already_running(tmp_path):
 
 
 def test_a_check_build_takes_no_lock(tmp_path):
-    from knowledge import locks
+    from knowledge.base import locks
     from types import SimpleNamespace
     locations = SimpleNamespace(db_path=str(tmp_path / "knowledge.db"))
     events = []
@@ -674,7 +674,7 @@ def test_application_id_of_anything_that_is_not_a_marked_database_is_zero(tmp_pa
 
 def test_a_child_does_not_import_a_stray_package_from_the_current_folder(tmp_path, monkeypatch):
     """`know build` run from a folder holding a `knowledge.py` (an old checkout) still starts the installed one."""
-    from knowledge import script_runner
+    from knowledge.base import script_runner
     (tmp_path / "knowledge.py").write_text("raise SystemExit(7)\n")
     monkeypatch.chdir(tmp_path)
     assert script_runner.run_module("knowledge", ["--help"]) == 0

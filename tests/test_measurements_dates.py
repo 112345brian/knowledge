@@ -13,7 +13,7 @@ from schema_helper import full_schema
 
 from test_add_fact import Env, REPO
 from appctx import locs
-from knowledge import local_datafiles
+from knowledge.facts import local_datafiles
 
 SNAPSHOT = "2026-09-11"
 

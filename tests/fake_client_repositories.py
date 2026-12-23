@@ -7,7 +7,7 @@ in the same test. The core's fakes know nothing here.
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
-from knowledge import build_records as r
+from knowledge.base import build_records as r
 from knowledge.client import claims_port as cp
 from knowledge.client import measurements_records as mr
 from knowledge.client import music_records as mu

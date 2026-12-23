@@ -16,7 +16,7 @@ import pytest
 from config_files import write_unused_inputs_config
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-KNOWLEDGE = os.path.join(REPO, "src", "knowledge", "cli_main.py")
+KNOWLEDGE = codebase.path("cli_main.py")
 
 # Calls that write a private data file or commit one. Method names on the write ports (facts_file_port,
 # fact_repository_port, privacy_rules_port, the private_edit_store flow, private_git_port).

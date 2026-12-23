@@ -1,6 +1,7 @@
 """#48: persistent identifiers for sources. Normalization and checksums, loading from frontmatter and
 manual_sources.json, duplicate detection (reported, never merged), `source ids`, `--identifier`, and the
 normal-only DB. Temp dirs only; no network."""
+import codebase
 import reload
 from codebase import CODE_ROOT as CODE
 import contextlib
@@ -13,12 +14,12 @@ import tempfile
 
 import pytest
 
-from knowledge import identifiers as ids
+from knowledge.sources import identifiers as ids
 from test_add_fact import REPO
 from test_fact_ingest import F, ingest  # noqa: F401  (fixture)
-from knowledge import fact_queries
+from knowledge.recall import fact_queries
 from appctx import locs
-from knowledge import local_buildfiles
+from knowledge.build import local_buildfiles
 
 
 @pytest.fixture(autouse=True)
@@ -121,7 +122,7 @@ def test_filter_clause_uses_bound_parameters():
 # ------------------------------------------------------------------ loading
 
 def load(name, tag="m"):
-    spec = importlib.util.spec_from_file_location(f"{tag}_{name}", os.path.join(CODE, "ingest" if os.path.exists(os.path.join(CODE, "ingest", name)) else "", name))
+    spec = importlib.util.spec_from_file_location(f"{tag}_{name}", codebase.path(name))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -205,12 +206,12 @@ def test_duplicates_are_reported_with_both_citekeys_and_not_merged(ingest, tmp_p
 
 def test_the_same_identifier_twice_on_one_source_is_not_a_conflict(ingest, tmp_path, capsys):
     con = run02(ingest, tmp_path, {"a2020": {"doi": "10.1210/x1234", "pmid": "123"}})
-    from knowledge.source_record import SourceRecord
-    from knowledge.source_repository_store import SqliteSourceRepository
+    from knowledge.sources.source_record import SourceRecord
+    from knowledge.sources.source_repository_store import SqliteSourceRepository
     repo = SqliteSourceRepository(con)
     record = SourceRecord(citekey="b2020", name="B", source_type="primary",
                           identifiers=(("doi", "10.1210/y1"), ("doi", "10.1210/y1")))
-    from knowledge import source_ingest_service
+    from knowledge.sources import source_ingest_service
     source_ingest_service.add_sources(repo, [record], report=print)     # the same pair twice on one source: no second row, no conflict
     assert "duplicate" not in capsys.readouterr().out and con.execute("SELECT COUNT(*) FROM source_identifiers").fetchone()[0] == 3
 
@@ -256,9 +257,9 @@ def _qdb():
 
 
 def test_identifier_filter_matches_any_spelling_in_both_layers():
-    from knowledge import cli_main as knowledge
-    from knowledge import modes
-    from knowledge import modes_store
+    from knowledge.app import cli_main as knowledge
+    from knowledge.privacy import modes
+    from knowledge.recall import modes_store
     con = _qdb()
     for ref in ("10.1210/JC.2007-1692", "https://doi.org/10.1210/jc.2007-1692", "doi:10.1210/jc.2007-1692", "19135656", "PMID 19135656"):
         assert [r["id"] for r in fact_queries.list_facts(con, identifier=ref)] == [1, 3], ref
@@ -300,9 +301,9 @@ def test_cli_source_ids_and_search_identifier(tmp_path):
 # ------------------------------------------------------------------ normal-only DB
 
 def test_normal_db_carries_identifiers_of_included_sources_only():
-    from knowledge import leak_test
-    from knowledge import normal_db
-    from knowledge import privacy
+    from knowledge.app import leak_test
+    from knowledge.app import normal_db
+    from knowledge.privacy import privacy
     with tempfile.TemporaryDirectory() as d, contextlib.ExitStack() as conns:
         full = leak_test.build_fixture(local_buildfiles, d)
         c = sqlite3.connect(full)

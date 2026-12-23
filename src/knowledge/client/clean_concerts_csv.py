@@ -35,7 +35,7 @@ def clean(files, csv_path, stdout=None):
 
 
 def main():
-    from knowledge.container import Container
+    from knowledge.app.container import Container
     app = Container()
     csv_path = app.locations.client_input("CONCERTS_CSV")
     if csv_path is None:

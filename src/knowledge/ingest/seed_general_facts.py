@@ -16,8 +16,8 @@ depends on it either.
 
 __arbor__ = {"ring": "pipeline"}
 
-from knowledge import fact_ingest
-from knowledge.fact_ingest_decisions import render
+from knowledge.app import fact_ingest
+from knowledge.build.fact_ingest_decisions import render
 
 
 def run(con, ctx):

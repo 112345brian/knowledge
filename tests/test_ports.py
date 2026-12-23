@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from knowledge import wiring  # noqa: E402
+from knowledge.app import wiring  # noqa: E402
 from appctx import app
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -30,8 +30,8 @@ SERVICES = ("review_service", "lifecycle_service", "add_fact_service", "facts_ba
 def test_composing_every_root_verifies_its_adapters_against_their_ports():
     """compose() calls wiring.verify, so building the whole container is the check: a renamed method, a changed
     parameter or a missing attribute on any adapter raises PortMismatch here, and at every real startup."""
-    from knowledge.locations import Locations
-    from knowledge import container
+    from knowledge.base.locations import Locations
+    from knowledge.app import container
     loc = Locations(knowledge_db_dir="/x/db", private_data_dir="/x/data", notes_vault="/x/vault", health_dir="/x/h")
     app = container.Container(loc)
     for name in ("review", "lifecycle", "add_fact", "facts_batch", "migrate_memory", "rules_edit", "entities", "subjects",
@@ -91,8 +91,8 @@ def test_application_services_commit_only_through_unit_of_work():
 
 
 def test_verify_rejects_a_wrong_adapter_a_renamed_method_and_an_unknown_port():
-    from knowledge import review_service
-    from knowledge.locations import Locations
+    from knowledge.review import review_service
+    from knowledge.base.locations import Locations
     loc = Locations(knowledge_db_dir="/x/db", private_data_dir="/x/data", notes_vault="/x/vault", health_dir="/x/h")
 
     class Bad:
@@ -100,7 +100,10 @@ def test_verify_rejects_a_wrong_adapter_a_renamed_method_and_an_unknown_port():
             return None
     problems = wiring.conformance_problems("git", Bad())
     assert any("find_repo" in p for p in problems) and any("ensure_clean_tree is missing" in p for p in problems)
-    from knowledge import private_git, privacy_store, review_store, fact_repository_store
+    from knowledge.base import private_git
+    from knowledge.entities import privacy_store
+    from knowledge.review import review_store
+    from knowledge.facts import fact_repository_store
     ok = dict(fact_repositories=fact_repository_store.FileFactRepositories(private_git), rules=privacy_store, reads=review_store,
               clock=FakeClock(), locations=loc)
     assert wiring.verify(review_service.ReviewDeps(**ok)) is not None
@@ -170,28 +173,28 @@ class FakeFacts:
         raise AssertionError("no fact id was given")
 
     def load(self):
-        from knowledge.fact_repository_port import Loaded
-        from knowledge.fact_save import Snapshot
+        from knowledge.facts.fact_repository_port import Loaded
+        from knowledge.facts.fact_save import Snapshot
         return Loaded(True, Snapshot({k: dict(v) for k, v in self.states.items()}, {}, {}, {}))
 
     def begin(self, publish=True, allow_dirty=False):
-        from knowledge.fact_repository_port import Begun
+        from knowledge.facts.fact_repository_port import Begun
         return Begun(True, self)
 
     def append_revision(self, source_key, changes, reason, via, session_id=None, expect=None, *, clock):
-        from knowledge import revisions
+        from knowledge.facts import revisions
         self.calls.append((source_key, changes, reason, expect))
         return revisions.RevisionResult(True, revision={"source_key": source_key, **changes})
 
     def publish(self, message):
-        from knowledge.fact_repository_port import Published
+        from knowledge.facts.fact_repository_port import Published
         self.published.append(message)
         return Published("/memory")
 
 
 def test_review_service_approves_against_in_memory_fakes():
     """No tmp dir, no git repo, no db: the use case only needs its ports."""
-    from knowledge import review_service
+    from knowledge.review import review_service
     fake_facts = FakeFacts({"k1": {"status": "pending"}, "k2": {"status": "active"}})
     p = review_service.ReviewDeps(fact_repositories=fake_facts, rules=Untouched("rules"), reads=Untouched("reads"),
                                   clock=FakeClock(), locations=_fake_locations())
@@ -203,8 +206,8 @@ def test_review_service_approves_against_in_memory_fakes():
 
 
 def test_review_service_reports_a_failed_write_per_item():
-    from knowledge import review_service
-    from knowledge import revisions
+    from knowledge.review import review_service
+    from knowledge.facts import revisions
 
     class Failing(FakeFacts):
         def append_revision(self, source_key, *a, **k):
@@ -218,7 +221,7 @@ def test_review_service_reports_a_failed_write_per_item():
 
 def _service_trees():
     for name in SERVICES + ("wiring",):
-        path = os.path.join(CODE, *name.split(".")) + ".py"
+        path = codebase.path(name.replace(".", "/") + ".py")
         yield name, codebase.parse(open(path, encoding="utf-8").read())
 
 
@@ -268,7 +271,7 @@ def test_every_service_has_a_frozen_deps_class_with_only_required_ports():
     from knowledge.client import music_ingest
     known_ports = {**wiring.PORT_PROTOCOLS, **music_ingest.ports()}   # a client source brings its own ports
     for module, cls_name in DEPS_CLASSES.items():
-        cls = getattr(importlib.import_module("knowledge." + module), cls_name)
+        cls = getattr(importlib.import_module(codebase.dotted(module)), cls_name)
         assert dataclasses.is_dataclass(cls) and cls.__dataclass_params__.frozen, cls_name
         for f in dataclasses.fields(cls):
             assert f.default is dataclasses.MISSING and f.default_factory is dataclasses.MISSING, f"{cls_name}.{f.name} is optional"
@@ -279,8 +282,8 @@ def test_a_service_uses_exactly_the_dependencies_it_declares():
     """`deps.x` in a service must name a field of its Deps class, and every field must be used somewhere:
     a declared-but-unused port is a wiring lie, and an undeclared one fails only when that path runs."""
     for module, cls_name in DEPS_CLASSES.items():
-        declared = {f.name for f in dataclasses.fields(getattr(importlib.import_module("knowledge." + module), cls_name))}
-        tree = codebase.parse(open(os.path.join(CODE, *module.split(".")) + ".py", encoding="utf-8").read())
+        declared = {f.name for f in dataclasses.fields(getattr(importlib.import_module(codebase.dotted(module)), cls_name))}
+        tree = codebase.parse(open(codebase.path(module.replace(".", "/") + ".py"), encoding="utf-8").read())
         used = {n.attr for n in ast.walk(tree)
                 if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id == "deps"}
         assert used <= declared, f"{module} uses undeclared dependencies: {sorted(used - declared)}"
@@ -337,11 +340,11 @@ class FakeStorage:
         return subject, [], None
 
     def subject_tree(self):
-        from knowledge.fact_repository_port import SubjectTree
+        from knowledge.facts.fact_repository_port import SubjectTree
         return SubjectTree()
 
     def begin(self, publish=True, allow_dirty=False):
-        from knowledge.fact_repository_port import Begun
+        from knowledge.facts.fact_repository_port import Begun
         self.written, self.repo = False, self.git.find_repo("/data") if publish else None
         if self.repo is not None and not allow_dirty:
             try:
@@ -351,7 +354,7 @@ class FakeStorage:
         return Begun(True, self, repo=self.repo)
 
     def append_records(self, records, reject=None):
-        from knowledge.fact_repository_port import Added
+        from knowledge.facts.fact_repository_port import Added
         rejected = []
         for i, record in enumerate(records):
             reason = reject(self.records, record) if reject is not None else None
@@ -363,7 +366,7 @@ class FakeStorage:
         return Added(True, rejected, len(self.records))
 
     def publish(self, message):
-        from knowledge.fact_repository_port import Published
+        from knowledge.facts.fact_repository_port import Published
         if self.repo is None or not self.written:
             return Published(self.facts_file)
         try:
@@ -375,7 +378,7 @@ class FakeStorage:
 
 class FakeRules:
     def load_rules(self, path):
-        from knowledge import privacy
+        from knowledge.privacy import privacy
         return privacy.parse_rules({})
 
     def rules_path(self):
@@ -399,26 +402,26 @@ class FakeIds:
 
 
 def _fake_locations():
-    from knowledge.locations import Locations
+    from knowledge.base.locations import Locations
     return Locations(knowledge_db_dir="/data", private_data_dir="/data", notes_vault="/vault", health_dir="/health")
 
 
 def _record_deps(git):
-    from knowledge import add_fact_service
+    from knowledge.intake import add_fact_service
     files = FakeStorage(git)
     return add_fact_service.AddFactDeps(facts_file=FakeFactsFile(), rules=FakeRules(), clock=FakeClock(), ids=FakeIds(),
                                         locations=_fake_locations(), fact_repositories=files), files
 
 
 def _fact(**kw):
-    from knowledge import new_fact
+    from knowledge.facts import new_fact
     base = dict(statement="A fact.", subject="x", trust_level="low", no_decay=True, recheck_rationale="no decay")
     base.update(kw)
     return new_fact.NewFact(**base)
 
 
 def test_record_fact_commits_only_the_facts_file_in_a_clean_repo():
-    from knowledge import add_fact_service
+    from knowledge.intake import add_fact_service
     git = FakeGit()
     deps, files = _record_deps(git)
     out = add_fact_service.record_fact(deps, _fact())
@@ -428,7 +431,7 @@ def test_record_fact_commits_only_the_facts_file_in_a_clean_repo():
 
 
 def test_record_fact_refuses_a_dirty_tree_before_writing_anything():
-    from knowledge import add_fact_service
+    from knowledge.intake import add_fact_service
     git = FakeGit(dirty=True)
     deps, files = _record_deps(git)
     out = add_fact_service.record_fact(deps, _fact())
@@ -440,7 +443,7 @@ def test_record_fact_refuses_a_dirty_tree_before_writing_anything():
 
 
 def test_record_fact_writes_without_committing_outside_a_git_repo():
-    from knowledge import add_fact_service
+    from knowledge.intake import add_fact_service
     git = FakeGit(repo=None)
     deps, files = _record_deps(git)
     out = add_fact_service.record_fact(deps, _fact())
@@ -449,7 +452,7 @@ def test_record_fact_writes_without_committing_outside_a_git_repo():
 
 
 def test_record_fact_does_not_commit_an_invalid_fact():
-    from knowledge import add_fact_service
+    from knowledge.intake import add_fact_service
     git = FakeGit()
     deps, files = _record_deps(git)
     out = add_fact_service.record_fact(deps, _fact(statement="   "))
@@ -458,7 +461,7 @@ def test_record_fact_does_not_commit_an_invalid_fact():
 
 
 def test_record_fact_reports_a_failed_commit_but_keeps_the_fact():
-    from knowledge import add_fact_service
+    from knowledge.intake import add_fact_service
     git = FakeGit(commit_fails=True)
     deps, files = _record_deps(git)
     out = add_fact_service.record_fact(deps, _fact())
@@ -471,13 +474,13 @@ def test_library_and_composition_modules_import_without_a_private_repo():
     composition root, the read adapter and the Typer app still import. Only the first use of a path fails."""
     import subprocess
     steps = sorted(f"{m.folder}.{m.name}" for m in codebase.modules() if m.folder and m.name != "__init__")
-    code = ("from knowledge import add_fact, review, lifecycle, facts_batch, migrate_memory, rules_edit, entities, subjects, "
-            "fact_queries, cli_main, cli_add_fact, build, queries; import " + ", ".join(f"knowledge.{s}" for s in steps)
-            + "; print('ok')")
+    roots = ("add_fact", "review", "lifecycle", "facts_batch", "migrate_memory", "rules_edit", "entities", "subjects",
+             "fact_queries", "cli_main", "cli_add_fact", "build", "queries")
+    code = "import " + ", ".join([codebase.dotted(r) for r in roots] + [f"knowledge.{s}" for s in steps]) + "; print('ok')"
     env = {**os.environ, "KNOWLEDGE_CONFIG": "/nonexistent/config.toml"}
     r = subprocess.run([sys.executable, "-c", code], cwd=REPO, env=env, capture_output=True, text=True)
     assert r.returncode == 0 and r.stdout.strip() == "ok", r.stderr
-    r = subprocess.run([sys.executable, "-c", "from knowledge import container; container.Container().add_fact.data_file_path()"], cwd=REPO, env=env,
+    r = subprocess.run([sys.executable, "-c", "from knowledge.app import container; container.Container().add_fact.data_file_path()"], cwd=REPO, env=env,
                        capture_output=True, text=True)
     assert r.returncode != 0 and "config file not found" in r.stderr
 
@@ -499,7 +502,7 @@ def test_verify_checks_that_the_calls_the_protocol_allows_are_accepted():
     assert any("clock.now" in p and "minimal call" in p for p in problems)
     assert wiring.conformance_problems("clock", Fine()) == []
 
-    from knowledge.fact_repository_port import FactChange      # append_records(records, reject): the reject has a default
+    from knowledge.facts.fact_repository_port import FactChange      # append_records(records, reject): the reject has a default
     ports = {"change": FactChange}
     ok = type("FC", (), {n: (lambda self, *a, **k: None) for n in ("append_revision", "publish")})()
     ok.append_records = lambda records, reject=None: None

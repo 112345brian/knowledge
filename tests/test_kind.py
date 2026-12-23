@@ -15,16 +15,16 @@ import sys
 
 import pytest
 
-from knowledge import add_fact
-from knowledge import revisions
+from knowledge.app import add_fact
+from knowledge.facts import revisions
 from test_add_fact import REPO
 from test_fact_ingest import F, ingest  # noqa: F401  (fixture)
-from knowledge import fact_rules
-from knowledge import facts_batch_rules
-from knowledge import new_fact
-from knowledge import fact_queries
+from knowledge.facts import fact_rules
+from knowledge.intake import facts_batch_rules
+from knowledge.facts import new_fact
+from knowledge.recall import fact_queries
 from appctx import app
-from knowledge import local_buildfiles
+from knowledge.build import local_buildfiles
 
 VOCAB = ("observation", "measurement", "decision", "preference", "plan", "definition",
          "inference", "rule", "lesson", "unclassified")
@@ -132,7 +132,7 @@ def _db(rows):
 
 
 def test_knowledge_filters_and_row_shape_carry_kind():
-    from knowledge import cli_main as knowledge
+    from knowledge.app import cli_main as knowledge
     con = _db([("decision", "normal"), ("plan", "normal"), ("decision", "private")])
     assert [r["id"] for r in fact_queries.list_facts(con, kind="decision")] == [1, 3]
     assert [r["id"] for r in fact_queries.search_facts(con, "banana", kind="plan")] == [2]
@@ -143,8 +143,8 @@ def test_knowledge_filters_and_row_shape_carry_kind():
 
 
 def test_modes_filter_and_row_shape_carry_kind_and_keep_the_gate():
-    from knowledge import modes
-    from knowledge import modes_store
+    from knowledge.privacy import modes
+    from knowledge.recall import modes_store
     con = _db([("decision", "normal"), ("plan", "normal"), ("decision", "private")])
     normal, private = modes.Session(mode=modes.Mode.normal), modes.Session(mode=modes.Mode.private)
     assert [r["id"] for r in modes_store.list_facts(normal, con, kind="decision")] == [1]   # fact 3 is private: still hidden
@@ -177,8 +177,8 @@ def test_show_as_of_prints_the_kind_from_the_revision(tmp_path):
 
 
 def test_normal_db_includes_kind_on_facts_and_revisions():
-    from knowledge import leak_test
-    from knowledge import normal_db
+    from knowledge.app import leak_test
+    from knowledge.app import normal_db
     import tempfile
     with tempfile.TemporaryDirectory() as d, contextlib.ExitStack() as conns:
         full = leak_test.build_fixture(local_buildfiles, d)
@@ -197,10 +197,10 @@ def test_normal_db_includes_kind_on_facts_and_revisions():
 
 
 def privacy_rules():
-    from knowledge import privacy
+    from knowledge.privacy import privacy
     return privacy.Rules()
 
 
 def test_batch_items_take_kind(tmp_path):
-    from knowledge import facts_batch
+    from knowledge.app import facts_batch
     assert "kind" in facts_batch_rules.ITEM_KEYS

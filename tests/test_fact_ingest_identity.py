@@ -5,9 +5,9 @@ import sqlite3
 
 import pytest
 
-from knowledge import fact_ingest
-from knowledge import source_repository_store
-from knowledge import subject_repository_store
+from knowledge.app import fact_ingest
+from knowledge.sources import source_repository_store
+from knowledge.subjects import subject_repository_store
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CODE = os.path.join(REPO, "src", "knowledge")

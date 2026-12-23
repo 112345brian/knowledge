@@ -19,7 +19,7 @@ import json
 import sys
 
 from knowledge.client.snapshot_date import MEASUREMENTS_SNAPSHOT_FILE, read_snapshot_date
-from knowledge.locations import join_path
+from knowledge.base.locations import join_path
 
 # What the old `TODAY` constant in the measurements step stood for.
 MEASUREMENTS_LEGACY_DATE = "2026-09-11"
@@ -75,7 +75,7 @@ def main(argv=None):
     args = p.parse_args(argv)
     if args.apply and args.dry_run:
         p.error("--apply and --dry-run are mutually exclusive")
-    from knowledge.container import Container
+    from knowledge.app.container import Container
     app = Container()
     data_dir = args.data_dir or app.locations.private_data_dir
     return run(app.datafiles, app.inputs, data_dir, apply=args.apply)

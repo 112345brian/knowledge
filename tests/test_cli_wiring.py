@@ -17,8 +17,8 @@ import typer.main
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from knowledge import cli_parity  # noqa: E402
-from knowledge import cli_main as knowledge  # noqa: E402
+from knowledge.app import cli_parity  # noqa: E402
+from knowledge.app import cli_main as knowledge  # noqa: E402
 from test_knowledge import Env as BaseEnv, ok  # noqa: E402
 
 GIT_ENV = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}

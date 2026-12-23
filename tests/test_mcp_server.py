@@ -11,7 +11,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from knowledge import mcp_server  # noqa: E402
+from knowledge.app import mcp_server  # noqa: E402
 from test_private_git import GitEnv  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

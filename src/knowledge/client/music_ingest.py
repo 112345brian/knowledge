@@ -2,7 +2,7 @@
 build connection a step is given. Nothing is built at import; each step composes its own for its own run."""
 from knowledge.client import music_service, music_store
 from knowledge.client.music_port import MusicRepository
-from knowledge.wiring import bind_all
+from knowledge.app.wiring import bind_all
 
 
 

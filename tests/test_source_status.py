@@ -4,6 +4,7 @@ Pins what 01/02 do with legacy sources first (counts, columns, status 'active' w
 fields from frontmatter and manual_sources.json, relation validation (unknown citekey, self, cycles), the
 audit in every status, the CLI, and the normal-only DB. Temp dirs only.
 """
+import codebase
 import reload
 from codebase import CODE_ROOT as CODE
 import contextlib
@@ -16,12 +17,12 @@ import tempfile
 
 import pytest
 
-from knowledge import source_status as ss
-from knowledge import source_status_store as ss_store
+from knowledge.sources import source_status as ss
+from knowledge.sources import source_status_store as ss_store
 from test_add_fact import REPO
 from test_fact_ingest import F, ingest  # noqa: F401  (fixture)
 from appctx import locs
-from knowledge import local_buildfiles
+from knowledge.build import local_buildfiles
 
 
 @pytest.fixture(autouse=True)
@@ -32,7 +33,7 @@ def _restore_modules():
 
 
 def load(name, tag="m"):
-    spec = importlib.util.spec_from_file_location(f"{tag}_{name}", os.path.join(CODE, "ingest" if os.path.exists(os.path.join(CODE, "ingest", name)) else "", name))
+    spec = importlib.util.spec_from_file_location(f"{tag}_{name}", codebase.path(name))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -125,7 +126,7 @@ def test_02_reads_status_fields_and_relations_from_frontmatter(ingest, tmp_path)
     assert (r["old2015"]["status"], r["old2015"]["status_date"], r["old2015"]["status_note"], r["old2015"]["original_published_date"]) == \
         ("retracted", "2019-07", "https://example.org/notice", "2014-11-02")
     ctx = locs(notes_vault=mod.vault)
-    from knowledge.ingest import source_readers
+    from knowledge.sources import source_readers
     rows = source_readers.VaultNotes(ctx.inputs, ctx.locations).records()
     assert [x.relations for x in rows if x.citekey == "new2020"] == [(("new2020", "replaces", "old2015"),)]
 
@@ -412,9 +413,9 @@ def test_cli_audit_source_status_exit_codes_text_and_json(tmp_path):
 # ------------------------------------------------------------------ normal-only DB
 
 def test_normal_db_carries_status_and_edition_but_not_the_note_date_or_relations():
-    from knowledge import leak_test
-    from knowledge import normal_db
-    from knowledge import privacy
+    from knowledge.app import leak_test
+    from knowledge.app import normal_db
+    from knowledge.privacy import privacy
     with tempfile.TemporaryDirectory() as d, contextlib.ExitStack() as conns:
         full = leak_test.build_fixture(local_buildfiles, d)
         path, _ = normal_db.build_normal_atomic(local_buildfiles, full, d, privacy.Rules())
@@ -428,9 +429,9 @@ def test_normal_db_carries_status_and_edition_but_not_the_note_date_or_relations
 
 
 def test_normal_db_drops_an_edition_that_trips_a_keyword():
-    from knowledge import leak_test
-    from knowledge import normal_db
-    from knowledge import privacy
+    from knowledge.app import leak_test
+    from knowledge.app import normal_db
+    from knowledge.privacy import privacy
     with tempfile.TemporaryDirectory() as d, contextlib.ExitStack() as conns:
         full = leak_test.build_fixture(local_buildfiles, d)
         c = sqlite3.connect(full)
@@ -443,9 +444,9 @@ def test_normal_db_drops_an_edition_that_trips_a_keyword():
 
 
 def test_leak_test_flags_a_status_note_planted_in_the_normal_db():
-    from knowledge import leak_test
-    from knowledge import normal_db
-    from knowledge import privacy
+    from knowledge.app import leak_test
+    from knowledge.app import normal_db
+    from knowledge.privacy import privacy
     with tempfile.TemporaryDirectory() as d, contextlib.ExitStack() as conns:
         full = leak_test.build_fixture(local_buildfiles, d)
         path, _ = normal_db.build_normal_atomic(local_buildfiles, full, d, privacy.Rules())

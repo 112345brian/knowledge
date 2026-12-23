@@ -5,8 +5,8 @@ risk of misreading. Run after seed_sources.py.
 
 __arbor__ = {"ring": "pipeline"}
 
-from knowledge import source_ingest_service
-from knowledge.ingest import source_readers
+from knowledge.sources import source_ingest_service
+from knowledge.sources import source_readers
 
 
 def run(con, ctx):

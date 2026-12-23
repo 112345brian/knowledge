@@ -14,9 +14,9 @@ import sys
 import pytest
 import typer.main
 
-from knowledge import client_bootstrap
-from knowledge import cli_parity
-from knowledge import cli_main as knowledge
+from knowledge.app import client_bootstrap
+from knowledge.app import cli_parity
+from knowledge.app import cli_main as knowledge
 
 
 def all_actions():
@@ -81,13 +81,13 @@ def test_a_layer_module_with_an_unregistered_tool_fails(tmp_path, monkeypatch):
     """End to end: a stub mcp_server declaring a tool with no CLI command fails the layer check."""
     (tmp_path / "mcp_server.py").write_text("PARITY_ACTIONS = ['search_facts', 'stub_tool']\n")
     monkeypatch.syspath_prepend(str(tmp_path))
-    real = reload.unload("knowledge.mcp_server")  # the real mcp_server.py exists now; shadow it with the stub
+    real = reload.unload("knowledge.app.mcp_server")  # the real mcp_server.py exists now; shadow it with the stub
     importlib.invalidate_caches()
     try:
         with pytest.raises(AssertionError, match="stub_tool"):
             _check_layer("mcp_server")
     finally:
-        reload.unload("knowledge.mcp_server")
+        reload.unload("knowledge.app.mcp_server")
         if real is not None:
             sys.modules["mcp_server"] = real
 
@@ -95,12 +95,12 @@ def test_a_layer_module_with_an_unregistered_tool_fails(tmp_path, monkeypatch):
 def test_a_layer_module_without_declaration_fails(tmp_path, monkeypatch):
     (tmp_path / "inbox.py").write_text("X = 1\n")
     monkeypatch.syspath_prepend(str(tmp_path))
-    real = reload.unload("knowledge.inbox")  # the real inbox.py now exists; shadow it with the stub
+    real = reload.unload("knowledge.inbox.inbox")  # the real inbox.py now exists; shadow it with the stub
     importlib.invalidate_caches()
     try:
         with pytest.raises(AssertionError, match="PARITY_ACTIONS"):
             _check_layer("inbox")
     finally:
-        reload.unload("knowledge.inbox")
+        reload.unload("knowledge.inbox.inbox")
         if real is not None:
             sys.modules["inbox"] = real

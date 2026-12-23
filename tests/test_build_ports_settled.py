@@ -10,7 +10,7 @@ Three things are pinned here so they cannot drift back:
   looks in is the expanded one while what the source-notes manifest hashes is independent of the stored form.
 """
 import codebase
-from knowledge import client_bootstrap
+from knowledge.app import client_bootstrap
 import ast
 import hashlib
 import inspect
@@ -23,13 +23,13 @@ REPO = os.path.dirname(HERE)
 CODE = os.path.join(REPO, "src", "knowledge")
 sys.path[:0] = [REPO, HERE]
 
-from knowledge import build_files_port  # noqa: E402
-from knowledge import build_info_store as bi  # noqa: E402
-from knowledge import local_buildfiles  # noqa: E402
-from knowledge import local_stores  # noqa: E402
-from knowledge import private_git  # noqa: E402
-from knowledge import step_stores_port  # noqa: E402
-from knowledge.locations import Locations  # noqa: E402
+from knowledge.build import build_files_port  # noqa: E402
+from knowledge.recall import build_info_store as bi  # noqa: E402
+from knowledge.build import local_buildfiles  # noqa: E402
+from knowledge.build import local_stores  # noqa: E402
+from knowledge.base import private_git  # noqa: E402
+from knowledge.build import step_stores_port  # noqa: E402
+from knowledge.base.locations import Locations  # noqa: E402
 from test_build_info import new_db  # noqa: E402
 
 # method -> the production files that call it. A file is named only when it really reads `.<method>`.
@@ -55,7 +55,7 @@ def _protocol_methods(proto):
 
 
 def _source(rel):
-    with open(os.path.join(CODE, *rel.split("/")), encoding="utf-8") as f:
+    with open(codebase.path(rel), encoding="utf-8") as f:
         return f.read()
 
 
@@ -73,7 +73,7 @@ def test_every_step_stores_method_has_a_named_user_and_the_user_still_calls_it()
 def test_the_adapter_has_exactly_the_methods_of_the_port():
     port = set(_protocol_methods(step_stores_port.StepStores))
     own = {name for name, fn in vars(local_stores).items()
-           if inspect.isfunction(fn) and fn.__module__ == "knowledge.local_stores" and not name.startswith("_")}
+           if inspect.isfunction(fn) and fn.__module__ == "knowledge.build.local_stores" and not name.startswith("_")}
     assert own == port
 
 

@@ -13,8 +13,8 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CODE = os.path.join(REPO, "src", "knowledge")
 sys.path.insert(0, REPO)
 
-from knowledge import local_datafiles  # noqa: E402
-from knowledge import wiring  # noqa: E402
+from knowledge.facts import local_datafiles  # noqa: E402
+from knowledge.app import wiring  # noqa: E402
 from knowledge.client import export_music_taste, music_export_port, music_export_store  # noqa: E402
 
 

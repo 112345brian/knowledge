@@ -17,12 +17,12 @@ import typer.main
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from conftest import REPO  # noqa: E402
 
-from knowledge import cli_docs
-from knowledge import cli_parity
-from knowledge import docs_rules as rules
-from knowledge import docs_service
-from knowledge import docs_store
-from knowledge import cli_main as knowledge
+from knowledge.app import cli_docs
+from knowledge.app import cli_parity
+from knowledge.docgen import docs_rules as rules
+from knowledge.docgen import docs_service
+from knowledge.docgen import docs_store
+from knowledge.app import cli_main as knowledge
 
 TACH = '''
 layers = ["serving", "cli", "pipeline", "composition", "infrastructure", "application", "domain_services", "model"]

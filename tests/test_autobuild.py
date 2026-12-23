@@ -10,12 +10,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from knowledge import autobuild
-from knowledge import autobuild_rules as rules
-from knowledge import autobuild_service
-from knowledge import autobuild_store
-from knowledge import locks
-from knowledge.autobuild_service import AutobuildDeps
+from knowledge.app import autobuild
+from knowledge.autobuild import autobuild_rules as rules
+from knowledge.autobuild import autobuild_service
+from knowledge.autobuild import autobuild_store
+from knowledge.base import locks
+from knowledge.autobuild.autobuild_service import AutobuildDeps
 
 
 class FakeWorld:
@@ -210,8 +210,8 @@ def test_service_runs_against_the_real_adapter(tmp_path):
 def test_the_container_composes_it_against_the_real_ports(tmp_path):
     """The composition root's port check runs at composition: a dependency it does not know fails here, not in
     the launch agent."""
-    from knowledge import container
-    from knowledge.locations import Locations
+    from knowledge.app import container
+    from knowledge.base.locations import Locations
     app = container.Container(Locations(knowledge_db_dir=str(tmp_path), private_data_dir=str(tmp_path)))
     assert callable(app.autobuild.run)
     assert isinstance(app.autobuild.deps.builder, autobuild.ScriptBuild)

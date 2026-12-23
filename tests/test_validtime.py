@@ -14,14 +14,14 @@ import sys
 
 import pytest
 
-from knowledge import validtime
+from knowledge.base import validtime
 from test_add_fact import REPO
 from test_fact_ingest import F, ingest  # noqa: F401  (fixture)
-from knowledge import facts_batch_rules
-from knowledge import new_fact
-from knowledge import fact_queries
+from knowledge.intake import facts_batch_rules
+from knowledge.facts import new_fact
+from knowledge.recall import fact_queries
 from appctx import app
-from knowledge import local_buildfiles
+from knowledge.build import local_buildfiles
 
 
 @pytest.fixture(autouse=True)
@@ -149,14 +149,14 @@ def test_schema_rejects_a_bad_range_on_revisions_too():
 # ------------------------------------------------------------------ writers
 
 def nf(**kw):
-    from knowledge import add_fact
+    from knowledge.app import add_fact
     base = dict(statement="S.", subject="x", trust_level="low", no_decay=True, recheck_rationale="r")
     base.update(kw)
     return new_fact.NewFact(**base)
 
 
 def test_add_fact_validates_and_writes_the_interval():
-    from knowledge import add_fact
+    from knowledge.app import add_fact
     assert app().add_fact.validate_fact(nf(valid_from="2024-03", valid_to="2024-05-31"), db_path="/nonexistent")[0] == []
     e = app().add_fact.build_entry(nf(valid_from="2024-03", valid_to="2024-05-31"))
     assert (e["valid_from"], e["valid_to"]) == ("2024-03", "2024-05-31")
@@ -179,7 +179,7 @@ def test_cli_flags_round_trip_and_bad_range_is_refused(tmp_path):
 
 
 def test_batch_items_take_validity():
-    from knowledge import facts_batch
+    from knowledge.app import facts_batch
     assert {"valid_from", "valid_to"} <= facts_batch_rules.ITEM_KEYS
 
 
@@ -203,7 +203,7 @@ def test_ingest_fails_loudly_on_bad_validity(ingest, kw):
 
 
 def test_revision_records_carry_and_check_validity():
-    from knowledge import revisions
+    from knowledge.facts import revisions
     snap = revisions.entry_snapshot({"statement": "x", "trust_level": "low", "freshness": "no-decay", "recheck_rationale": "r", "valid_from": "2024"})
     assert (snap["valid_from"], snap["valid_to"]) == ("2024", None)
     rec = {"source_key": "k-one", "revision": 2, "changed_at": "2026-02-01T00:00:00+00:00", "changed_via": "cli",
@@ -231,7 +231,7 @@ def _facts_db():
 
 
 def test_knowledge_valid_at_inside_outside_open_ended_and_point():
-    from knowledge import cli_main as knowledge
+    from knowledge.app import cli_main as knowledge
     con = _facts_db()
     ids = lambda at: [r["id"] for r in fact_queries.list_facts(con, valid_at=at)]  # noqa: E731
     assert ids("2024-02-01") == [1, 2]
@@ -251,8 +251,8 @@ def test_knowledge_valid_at_inside_outside_open_ended_and_point():
 
 
 def test_modes_valid_at_keeps_the_gate():
-    from knowledge import modes
-    from knowledge import modes_store
+    from knowledge.privacy import modes
+    from knowledge.recall import modes_store
     con = _facts_db()
     normal, private = modes.Session(mode=modes.Mode.normal), modes.Session(mode=modes.Mode.private)
     assert [r["id"] for r in modes_store.list_facts(normal, con, valid_at="2023-07-01")] == [2]      # fact 4 is private
@@ -304,7 +304,7 @@ def test_show_as_of_is_transaction_time_valid_at_is_valid_time(tmp_path):
 # ------------------------------------------------------------------ validity is not retraction
 
 def test_a_past_valid_to_does_not_change_status_or_trip_the_premise_audit():
-    from knowledge import claims_store
+    from knowledge.claims import claims_store
     con = _facts_db()
     con.execute("INSERT INTO claims (id, statement) VALUES (1, 'c')")
     con.execute("INSERT INTO claim_facts (claim_id, fact_id) VALUES (1, 1)")
@@ -315,9 +315,9 @@ def test_a_past_valid_to_does_not_change_status_or_trip_the_premise_audit():
 # ------------------------------------------------------------------ normal-only DB
 
 def test_normal_db_includes_validity_with_the_same_checks():
-    from knowledge import leak_test
-    from knowledge import normal_db
-    from knowledge import privacy
+    from knowledge.app import leak_test
+    from knowledge.app import normal_db
+    from knowledge.privacy import privacy
     import tempfile
     with tempfile.TemporaryDirectory() as d, contextlib.ExitStack() as conns:
         full = leak_test.build_fixture(local_buildfiles, d)

@@ -1,8 +1,8 @@
 """The full schema text for tests that need the optional client tables too: schema.sql plus every client fragment."""
-from knowledge import client_bootstrap
+from knowledge.app import client_bootstrap
 import os
 
-from knowledge import build_rules
+from knowledge.build import build_rules
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CODE = os.path.join(REPO, "src", "knowledge")

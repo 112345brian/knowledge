@@ -12,7 +12,7 @@ marked "kept as is"). Regenerate the golden file only for a deliberate behaviour
 """
 import codebase
 from codebase import CODE_ROOT as CODE
-from knowledge import client_bootstrap
+from knowledge.app import client_bootstrap
 import json
 import os
 
@@ -74,7 +74,7 @@ def variant(tmp_path_factory):
 # --------------------------------------------------------------------------------------- order and golden
 
 def test_the_step_order_is_build_rules_steps_for(baseline):
-    from knowledge import build_rules
+    from knowledge.build import build_rules
     assert client_bootstrap.registry().steps_for(ALL_SOURCES) == FULL_ORDER
     assert client_bootstrap.registry().steps_for(()) == CORE_ORDER
     assert baseline.order == FULL_ORDER        # and build.build ran exactly that, once each, in that order
@@ -88,7 +88,7 @@ def test_the_step_order_is_build_rules_steps_for(baseline):
     ("claims", ["client/seed_claims.py"]),
 ])
 def test_each_client_source_adds_its_steps_at_fixed_places(enabled, extra):
-    from knowledge import build_rules
+    from knowledge.build import build_rules
     got = client_bootstrap.registry().steps_for((enabled,))
     assert [p for p in got if p not in CORE_ORDER] == extra
     assert [p for p in got if p in CORE_ORDER] == CORE_ORDER      # the core order is the same either way
@@ -97,7 +97,7 @@ def test_each_client_source_adds_its_steps_at_fixed_places(enabled, extra):
 
 def test_every_pipeline_path_is_a_module_with_run_con_ctx():
     import ast
-    from knowledge import build_rules
+    from knowledge.build import build_rules
     for path in client_bootstrap.registry().all_steps():
         tree = codebase.parse(open(os.path.join(CODE, path), encoding="utf-8").read())
         runs = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "run"]

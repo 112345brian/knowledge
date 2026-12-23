@@ -9,8 +9,8 @@ import unicodedata
 
 import pytest
 
-from knowledge import leak_rules
-from knowledge.leak_rules import find_leaks
+from knowledge.normaltier import leak_rules
+from knowledge.normaltier.leak_rules import find_leaks
 
 
 def _ref_variants(marker):

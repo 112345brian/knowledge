@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from test_cli_wiring import GIT_ENV, Env, ok  # noqa: E402
-from knowledge.locations import canonical_path  # noqa: E402
+from knowledge.base.locations import canonical_path  # noqa: E402
 from config_files import write_unused_inputs_config
 
 

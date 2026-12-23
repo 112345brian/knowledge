@@ -11,7 +11,7 @@ a private entity is not stored private (the privacy pass makes that impossible; 
 
 __arbor__ = {"ring": "pipeline"}
 
-from knowledge import entity_link_service
+from knowledge.entities import entity_link_service
 
 
 def run(con, ctx):

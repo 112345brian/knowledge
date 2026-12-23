@@ -12,12 +12,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from knowledge import cli_parity
-from knowledge import fact_reads_port
-from knowledge import mcp_rules
-from knowledge import mcp_service
-from knowledge import new_fact
-from knowledge.private_git_port import PrivateGit  # noqa: F401  (documents which port the fake mimics)
+from knowledge.app import cli_parity
+from knowledge.recall import fact_reads_port
+from knowledge.mcp import mcp_rules
+from knowledge.mcp import mcp_service
+from knowledge.facts import new_fact
+from knowledge.base.private_git_port import PrivateGit  # noqa: F401  (documents which port the fake mimics)
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CODE = os.path.join(REPO, "src", "knowledge")
@@ -31,7 +31,7 @@ class FakeCapture:
         self.outcome = outcome
 
     def record_fact(self, fact, data_path=None, db_path=None, allow_dirty=False):
-        from knowledge import add_fact_service
+        from knowledge.intake import add_fact_service
         self.calls.append((fact, allow_dirty))
         o = self.outcome
         if "raise_" in o:
@@ -252,7 +252,7 @@ def test_a_data_file_outside_git_is_a_success_that_says_it_was_not_committed():
 
 
 def test_privacy_raising_is_reported():
-    from knowledge import privacy
+    from knowledge.privacy import privacy
     res = privacy.Resolution(visibility="private", reasons=(privacy.Reason(kind="subject-tag", detail="health", forces_private=True),))
     assert res.raised_above_request
     added = new_fact.AddResult(ok=True, entry={"source_key": "f-1", "visibility": "private"}, total=1, privacy=res)
@@ -347,7 +347,7 @@ FORBIDDEN_CALLS = {"print", "open", "input", "exit", "quit", "eval", "exec", "__
 
 @pytest.mark.parametrize("name", CORE)
 def test_the_core_has_no_inputs_or_outputs(name):
-    tree = codebase.parse(open(os.path.join(CODE, name), encoding="utf-8").read())
+    tree = codebase.parse(open(codebase.path(name), encoding="utf-8").read())
     imported = {a.name.split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
     imported |= {n.module.split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module}
     assert not imported & FORBIDDEN_IMPORTS, imported & FORBIDDEN_IMPORTS
@@ -358,9 +358,9 @@ def test_the_core_has_no_inputs_or_outputs(name):
 def test_every_outcome_field_of_record_fact_is_handled_by_the_service():
     """A new field on RecordResult that the MCP reply ignores would be silently dropped: fail until it is handled."""
     import dataclasses
-    from knowledge import add_fact_service
+    from knowledge.intake import add_fact_service
     handled = {"added", "refused", "repo", "data_dir", "message", "commit", "detached", "commit_error", "stored_in"}
     assert {f.name for f in dataclasses.fields(add_fact_service.RecordResult)} == handled
-    src = open(os.path.join(CODE, "mcp_rules.py"), encoding="utf-8").read()
+    src = open(os.path.join(CODE, "mcp", "mcp_rules.py"), encoding="utf-8").read()
     for used in ("refused", "commit_error", "added", "repo", "stored_in"):
         assert used in src

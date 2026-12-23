@@ -13,7 +13,7 @@ import sqlite3
 
 import pytest
 
-from knowledge import build_records as r  # noqa: E402
+from knowledge.base import build_records as r  # noqa: E402
 from knowledge.client.measurements_port import MeasurementRepository  # noqa: E402
 from knowledge.client import measurements_records as mr  # noqa: E402
 from knowledge.client import measurement_rules, measurements_service as svc, measurements_store, vault_reader_port, vault_reader_store  # noqa: E402

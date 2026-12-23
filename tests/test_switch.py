@@ -10,8 +10,8 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from knowledge import audit_rules  # noqa: E402
-from knowledge import migration_rules
+from knowledge.database import audit_rules  # noqa: E402
+from knowledge.database import migration_rules
 from pipeline_world import build_world  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -75,7 +75,7 @@ class World:
 @pytest.fixture
 def built(tmp_path):
     world = World(tmp_path)
-    world.ok(script="knowledge.build")
+    world.ok(script="knowledge.app.build")
     return world
 
 
@@ -174,7 +174,7 @@ def test_a_missing_or_damaged_database_is_refused_and_never_replaced_by_the_file
         r = switched.cli(*args)
         assert r.returncode != 0 or args == ("subjects",), (args, r.stdout)
         assert "Traceback" not in r.stderr, (args, r.stderr)
-    build = switched.cli(script="knowledge.build")
+    build = switched.cli(script="knowledge.app.build")
     assert build.returncode != 0 and "Traceback" not in build.stderr, build.stderr
     assert switched.data_files() == files
     assert (switched.digest() if os.path.exists(switched.db) else None) == state
@@ -214,7 +214,7 @@ def test_the_normal_database_built_by_hand_uses_the_switched_databases_private_e
     switched.ok("entity", "add", "Zorblat Ltd", "--type", "organization", "--private")
     out = tmp_path / "out"
     out.mkdir()
-    switched.ok(switched.db, str(out), script="knowledge.normal_db")
+    switched.ok(switched.db, str(out), script="knowledge.app.normal_db")
     with sqlite3.connect(out / "knowledge-normal.db") as con:
         assert con.execute("SELECT COUNT(*) FROM facts WHERE statement LIKE '%Zorblat%'").fetchone() == (0,)
 

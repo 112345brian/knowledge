@@ -5,11 +5,11 @@ import sqlite3
 
 import pytest
 
-from knowledge import subject_hierarchy_service as svc
-from knowledge import subject_repository_store
-from knowledge import subject_rules
-from knowledge.subject_files_port import AliasRejected
-from knowledge.subject_rules import HierarchyTally
+from knowledge.subjects import subject_hierarchy_service as svc
+from knowledge.subjects import subject_repository_store
+from knowledge.subjects import subject_rules
+from knowledge.subjects.subject_files_port import AliasRejected
+from knowledge.subjects.subject_rules import HierarchyTally
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CODE = os.path.join(REPO, "src", "knowledge")

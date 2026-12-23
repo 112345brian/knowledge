@@ -32,11 +32,11 @@ def ib(world, monkeypatch):
         reload.unload(m)
     for k, v in GIT_ENV.items():
         monkeypatch.setenv(k, v)
-    from knowledge import inbox
-    from knowledge import lifecycle
-    from knowledge import review
-    from knowledge import privacy
-    from knowledge import privacy_store
+    from knowledge.inbox import inbox
+    from knowledge.app import lifecycle
+    from knowledge.app import review
+    from knowledge.privacy import privacy
+    from knowledge.entities import privacy_store
     world.inbox, world.lifecycle, world.review, world.privacy = inbox, lifecycle, review, privacy
     servers = []
 
@@ -314,7 +314,7 @@ def test_concurrent_with_a_cli_process_loses_no_writes(ib):
     w = ib
     w.seed(general=[pend(f"k{i}", date_added=T1) for i in range(6)])
     srv = w.start(repo=False)
-    code = ("import sys; sys.path.insert(0, %r); from knowledge import container; c = container.Container(); "
+    code = ("import sys; sys.path.insert(0, %r); from knowledge.app import container; c = container.Container(); "
             "[c.review.approve(k, data_dir=%r, commit=False) for k in ('k0','k2','k4')]") % (REPO, w.env.data_dir)
     env = {**os.environ, "KNOWLEDGE_CONFIG": w.env.config}
     proc = subprocess.Popen([sys.executable, "-c", code], env=env)
@@ -459,8 +459,8 @@ def test_binds_to_127_0_0_1_only(ib):
     seed(w)
     srv = w.start()
     assert srv.server_address[0] == "127.0.0.1"
-    src = open(os.path.join(CODE, "inbox.py")).read()
-    assert "0.0.0.0" not in src and "--host" not in open(os.path.join(CODE, "cli_inbox.py")).read()
+    src = open(os.path.join(CODE, "inbox", "inbox.py")).read()
+    assert "0.0.0.0" not in src and "--host" not in open(os.path.join(CODE, "app", "cli_inbox.py")).read()
 
 
 def test_non_loopback_peer_is_refused(ib):
@@ -614,12 +614,12 @@ def test_no_script_tag_anywhere_in_the_page(ib):
 
 def _group():
     reload.unload("knowledge")
-    from knowledge import cli_main as knowledge
+    from knowledge.app import cli_main as knowledge
     return typer.main.get_command(knowledge.app)
 
 
 def test_every_inbox_action_is_declared_registered_and_dispatched(ib):
-    from knowledge import cli_parity
+    from knowledge.app import cli_parity
     inbox = ib.inbox
     registry = dict(cli_parity.ACTIONS)
     assert set(inbox.PARITY_ACTIONS) <= set(registry)
@@ -627,7 +627,7 @@ def test_every_inbox_action_is_declared_registered_and_dispatched(ib):
         assert tuple(registry[name]) == tuple(path), name
     assert cli_parity.declared_without_entry(inbox.PARITY_ACTIONS, cli_parity.ACTIONS) == []
     # every action the POST handler dispatches is declared (a button without a parity entry fails here)
-    tree = codebase.parse(open(os.path.join(CODE, "inbox.py")).read())
+    tree = codebase.parse(open(os.path.join(CODE, "inbox", "inbox.py")).read())
     fn = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "run_action")
     dispatched = {c.value for n in ast.walk(fn) if isinstance(n, ast.Compare) and isinstance(n.left, ast.Name) and n.left.id == "action"
                   for c in n.comparators if isinstance(c, ast.Constant)}
@@ -646,7 +646,7 @@ def test_each_inbox_action_has_a_cli_command(ib, action):
     changes. Only the entry whose command is missing is skipped, never the whole test."""
     group = _group()
     path = ib.inbox.PARITY_ACTIONS[action]
-    from knowledge import cli_parity
+    from knowledge.app import cli_parity
     if cli_parity.resolve_command(group, path) is None and action != "edit_fact":
         pytest.skip(f"CLI command {' '.join(path)!r} for {action} is not built yet (other change)")
     assert cli_parity.resolve_command(group, path) is not None
@@ -669,7 +669,7 @@ def test_inbox_and_edit_commands_are_registered_in_knowledge(ib):
 
 
 def test_knowledge_py_gets_exactly_one_line_for_this_feature():
-    src = open(os.path.join(CODE, "cli_main.py")).read()
+    src = open(os.path.join(CODE, "app", "cli_main.py")).read()
     assert src.count("cli_inbox") == 1
 
 

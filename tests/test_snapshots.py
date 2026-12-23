@@ -2,6 +2,7 @@
 
 Fixture databases are built from the real schema in a temp dir; nothing here touches a real database.
 """
+import codebase
 import json
 import os
 import sqlite3
@@ -11,15 +12,15 @@ import threading
 
 import pytest
 
-from knowledge import export_rules
-from knowledge import live_schema_store
-from knowledge import snapshot_rules as rules
+from knowledge.database import export_rules
+from knowledge.database import live_schema_store
+from knowledge.database import snapshot_rules as rules
 from appctx import app, fixed_clock
 from config_files import write_config
 from test_db_export import make_db
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-KNOWLEDGE = os.path.join(REPO, "src", "knowledge", "cli_main.py")
+KNOWLEDGE = codebase.path("cli_main.py")
 T1 = "2026-10-01T08:00:00+00:00"
 T2 = "2026-10-01T08:00:05+00:00"
 
@@ -33,7 +34,7 @@ class World:
         self.clock = clock
 
     def container(self, clock=None):
-        from knowledge.locations import Locations
+        from knowledge.base.locations import Locations
         return app(Locations(knowledge_db_dir=self.root, private_data_dir=os.path.join(self.root, "data")),
                    clock=fixed_clock(clock or self.clock))
 

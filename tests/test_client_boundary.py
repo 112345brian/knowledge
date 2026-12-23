@@ -84,8 +84,8 @@ def test_the_scan_catches_each_form_of_client_import(tmp_path):
 def test_the_core_build_contract_names_no_client_source():
     """build_records and the repository ports are the core's: sources, subjects, facts, revisions, privacy,
     entities and the unit of work."""
-    from knowledge import build_records
-    from knowledge import build_port as ports
+    from knowledge.base import build_records
+    from knowledge.build import build_port as ports
     assert set(ports.REPOSITORY_PORTS) == {"sources", "subjects", "facts", "revisions", "privacy", "entities",
                                            "unit_of_work"}
     for name in ("ArtistId", "VenueId", "MetricId", "ClaimId", "NewMetric", "NewMeasurement", "MeasurementTotals",
@@ -98,7 +98,7 @@ def test_the_core_build_contract_names_no_client_source():
 
 def test_the_composition_seam_is_the_registry_not_an_import():
     """The base reaches a client step by the file path the client's bootstrap registers; no base module imports it."""
-    from knowledge import client_bootstrap
+    from knowledge.app import client_bootstrap
     client_steps = [path for path in client_bootstrap.registry().all_steps() if path.startswith("client/")]
     assert client_steps, "the registry lists the client steps"
     for path in client_steps:

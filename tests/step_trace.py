@@ -107,7 +107,7 @@ class SpyFiles:
     """local_buildfiles, except that the build database connection is a SpyConnection and every step module's
     `run` is wrapped to capture its output and the connection events it caused."""
     def __init__(self, trace: Trace):
-        from knowledge import local_buildfiles
+        from knowledge.build import local_buildfiles
         self._real = local_buildfiles
         self._trace = trace
         self._con: Optional[SpyConnection] = None
@@ -175,9 +175,9 @@ def trace_build(root, sources=("concerts", "ratings", "scrobbles", "measurements
     try:
         for name in ("build", "paths", "clock"):
             reload.unload(name)
-        from knowledge import build
-        from knowledge import clock
-        from knowledge import paths
+        from knowledge.app import build
+        from knowledge.base import clock
+        from knowledge.base import paths
         trace = Trace()
         target = os.path.join(str(root), "out", "trace.db")
         os.makedirs(os.path.dirname(target), exist_ok=True)

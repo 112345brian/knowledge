@@ -9,7 +9,7 @@ import os
 
 from test_fact_ingest import F, ingest  # noqa: F401  (fixture)
 from test_add_fact import REPO
-from knowledge import fact_queries
+from knowledge.recall import fact_queries
 from appctx import locs
 
 ITEMS = [
@@ -56,7 +56,7 @@ def test_claims_seeding_matches_facts_by_statement_prefix(ingest):
 
 def test_knowledge_py_reads(ingest):
     con = build(ingest)
-    spec = importlib.util.spec_from_file_location("knowledge_mod", os.path.join(CODE, "cli_main.py"))
+    spec = importlib.util.spec_from_file_location("knowledge_mod", os.path.join(CODE, "app", "cli_main.py"))
     k = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(k)
     assert [r["id"] for r in fact_queries.search_facts(con, "zebra")] == [2]

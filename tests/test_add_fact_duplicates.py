@@ -13,7 +13,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from knowledge import new_fact  # noqa: E402
+from knowledge.facts import new_fact  # noqa: E402
 from appctx import app  # noqa: E402
 from test_mcp_server import FACT, lines, run_server  # noqa: E402
 from test_private_git import GitEnv  # noqa: E402

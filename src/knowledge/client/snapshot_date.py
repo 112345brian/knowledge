@@ -5,7 +5,7 @@ import json
 
 from knowledge.client import measurement_rules
 from knowledge.client.measurement_rules import MEASUREMENTS_SNAPSHOT_FILE  # noqa: F401  (the public API)
-from knowledge.locations import join_path
+from knowledge.base.locations import join_path
 
 
 def read_snapshot_date(inputs, data_dir):

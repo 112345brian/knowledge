@@ -11,13 +11,13 @@ import sys
 
 import pytest
 
-from knowledge import fixity_store
+from knowledge.sources import fixity_store
 from test_add_fact import REPO
 from test_fact_ingest import F, ingest  # noqa: F401  (fixture)
-from knowledge import new_fact
+from knowledge.facts import new_fact
 from appctx import app, locs
-from knowledge import local_datafiles
-from knowledge import local_inputs
+from knowledge.facts import local_datafiles
+from knowledge.build import local_inputs
 
 @pytest.fixture(autouse=True)
 def _restore_modules():
@@ -251,7 +251,7 @@ def test_02_fills_the_source_fixity_columns(ingest, tmp_path, monkeypatch):
 # ------------------------------------------------------------------ add_fact
 
 def test_add_fact_records_the_baseline_when_the_origin_file_is_readable(tmp_path):
-    from knowledge import add_fact
+    from knowledge.app import add_fact
     p = write(tmp_path / "o.md", b"origin")
     entry = app().add_fact.build_entry(new_fact.NewFact(statement="s", subject="x", trust_level="low", no_decay=True,
                                                   recheck_rationale="r", origin_path=p))
@@ -259,7 +259,7 @@ def test_add_fact_records_the_baseline_when_the_origin_file_is_readable(tmp_path
 
 
 def test_add_fact_unreadable_or_absent_origin_records_no_hash(tmp_path):
-    from knowledge import add_fact
+    from knowledge.app import add_fact
     kw = dict(statement="s", subject="x", trust_level="low", no_decay=True, recheck_rationale="r")
     entry = app().add_fact.build_entry(new_fact.NewFact(origin_path=str(tmp_path / "nope.md"), **kw))
     assert "extracted_from_sha256" not in entry and entry["origin_path"].endswith("nope.md")
@@ -301,7 +301,8 @@ def test_backfill_dry_run_apply_idempotent_and_byte_preserving(tmp_path):
 def test_backfill_default_resolver_is_the_facts_step_rule():
     """The tool used to look the resolver up on a step module and crashed when the rule moved: the default
     must be the rule the facts step applies."""
-    from knowledge.ingest import backfill_extracted_hashes as bf, fact_ingest_rules
+    from knowledge.ingest import backfill_extracted_hashes as bf
+    from knowledge.build import fact_ingest_rules
     loc = locs().locations
     resolve = bf._resolver(local_inputs, loc.private_data_dir, loc.notes_vault)
     assert resolve(None) is None
@@ -377,9 +378,9 @@ def test_the_moved_file_search_does_not_reread_files_it_already_hashed(tmp_path,
 
 
 def test_a_vault_file_cited_by_many_facts_is_hashed_and_read_for_attributes_once(tmp_path, monkeypatch):
-    from knowledge import acquisition_store
-    from knowledge import source_ingest_service
-    from knowledge.source_repository_store import SqliteSourceRepository
+    from knowledge.sources import acquisition_store
+    from knowledge.sources import source_ingest_service
+    from knowledge.sources.source_repository_store import SqliteSourceRepository
     note = write(tmp_path / "n.md", b"note body")
     con = sqlite3.connect(":memory:")
     con.executescript(open(os.path.join(CODE, "schema.sql")).read())
@@ -396,8 +397,8 @@ def test_a_vault_file_cited_by_many_facts_is_hashed_and_read_for_attributes_once
 
 
 def test_a_vault_file_row_created_without_a_fingerprint_is_still_filled_in(tmp_path):
-    from knowledge import source_ingest_service
-    from knowledge.source_repository_store import SqliteSourceRepository
+    from knowledge.sources import source_ingest_service
+    from knowledge.sources.source_repository_store import SqliteSourceRepository
     note = write(tmp_path / "n.md", b"body")
     con = sqlite3.connect(":memory:")
     con.executescript(open(os.path.join(CODE, "schema.sql")).read())

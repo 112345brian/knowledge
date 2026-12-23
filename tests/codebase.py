@@ -20,20 +20,38 @@ SENTINELS = {"build_service.py", "privacy.py", "cli_main.py", "ingest/facts.py",
 MINIMUM = 250
 
 
+def packages():
+    """The responsibility packages: every folder of the code root that holds an `__init__.py`, but `ingest` and
+    `client`."""
+    return tuple(sorted(d for d in os.listdir(CODE_ROOT)
+                        if d not in STEP_FOLDERS and os.path.isfile(os.path.join(CODE_ROOT, d, "__init__.py"))))
+
+
+def bare(name):
+    """`knowledge.privacy.modes` -> `modes`, `knowledge.ingest.facts` -> `ingest.facts`."""
+    if not name.startswith("knowledge."):
+        return name
+    name = name.removeprefix("knowledge.")
+    head, _, rest = name.partition(".")
+    return rest if rest and head in packages() else name
+
+
 class _Bare(ast.NodeTransformer):
-    """Rewrites imports of the `knowledge` package to the bare module names the scans compare against."""
+    """Rewrites imports of the `knowledge` package to the bare module names the scans compare against. The
+    responsibility packages drop out of the name; `ingest` and `client` stay, as scans compare those."""
 
     def visit_Import(self, node):
         for alias in node.names:
-            alias.name = alias.name.removeprefix("knowledge.")
+            alias.name = bare(alias.name)
         return node
 
     def visit_ImportFrom(self, node):
         if node.level or not node.module:
             return node
-        if node.module == "knowledge":   # from knowledge import privacy  ->  import privacy
-            return ast.copy_location(ast.Import(names=node.names), node)
-        node.module = node.module.removeprefix("knowledge.")
+        parts = node.module.split(".")
+        if node.module == "knowledge" or parts[0] == "knowledge" and len(parts) == 2 and parts[1] in packages():
+            return ast.copy_location(ast.Import(names=node.names), node)   # a package: the names are modules
+        node.module = bare(node.module)
         return node
 
 
@@ -56,6 +74,28 @@ def _walk(top, skip):
         for f in sorted(files):
             if f.endswith(".py"):
                 yield os.path.join(base, f)
+
+
+def source(name):
+    """The file of the module with this stem (`privacy`, or `ingest/facts`), wherever its package is."""
+    wanted = name.removesuffix(".py") + ".py"
+    found = [m.path for m in modules() if wanted in (m.rel, m.rel.split("/")[-1])]
+    if len(found) != 1:
+        raise AssertionError(f"no single module {name!r}: {found}")
+    return found[0]
+
+
+def path(rel):
+    """A file of the program by the name tests use for it: a path under the code root if there is one (`schema.sql`,
+    `ingest/facts.py`), else the module of that name in whichever package."""
+    direct = os.path.join(CODE_ROOT, *rel.split("/"))
+    return direct if os.path.isfile(direct) else source(rel.split("/")[-1])
+
+
+def dotted(module):
+    """The import name of a module given by stem (`review_service`, `client.music_service`)."""
+    found = os.path.relpath(path(module.replace(".", "/") + ".py"), CODE_ROOT)
+    return "knowledge." + found[:-3].replace(os.sep, ".")
 
 
 def modules(*, tests=False):

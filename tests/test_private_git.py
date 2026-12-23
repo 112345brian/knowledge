@@ -14,8 +14,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from test_add_fact import Env  # noqa: E402
-from knowledge import private_git  # noqa: E402
-from knowledge import new_fact
+from knowledge.base import private_git  # noqa: E402
+from knowledge.facts import new_fact
 from appctx import app
 from config_files import write_unused_inputs_config
 
@@ -200,7 +200,7 @@ def test_knowledge_py_wrapper_propagates_the_refusal(g):
 
 
 def test_append_fact_library_function_has_no_git_side_effects(g):
-    code = ("from knowledge import container, new_fact; r = container.Container().add_fact.append_fact(new_fact.NewFact(statement='L.', subject='lib', "
+    code = ("from knowledge.app import container; from knowledge.facts import new_fact; r = container.Container().add_fact.append_fact(new_fact.NewFact(statement='L.', subject='lib', "
             "trust_level='low', no_decay=True, recheck_rationale='r')); print(r.ok)")
     p = subprocess.run([sys.executable, "-c", code], env=g.env, cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                        capture_output=True, text=True)

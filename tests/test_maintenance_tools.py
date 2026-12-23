@@ -11,7 +11,7 @@ import pytest
 
 from test_add_fact import Env, REPO
 from test_backfill_dates import fixture_files, put, read
-from knowledge import local_datafiles
+from knowledge.facts import local_datafiles
 
 TOOLS = {"dates": "knowledge.ingest.backfill_dates", "keys": "knowledge.ingest.backfill_source_keys",
          "snapshot": "knowledge.client.backfill_snapshot_date"}
@@ -40,7 +40,7 @@ def direct(which, data_dir, apply):
         from knowledge.ingest import backfill_source_keys
         code = backfill_source_keys.run(local_datafiles, data_dir, apply=apply, stdout=out, stderr=err)
     else:
-        from knowledge import local_inputs
+        from knowledge.build import local_inputs
         from knowledge.client import backfill_snapshot_date
         code = backfill_snapshot_date.run(local_datafiles, local_inputs, data_dir, apply=apply, stdout=out, stderr=err)
     return code, out.getvalue(), err.getvalue()
