@@ -26,6 +26,8 @@ def read_array(path):
             items = json.load(f)
     except json.JSONDecodeError as e:
         raise DataFileError(f"{path} is not valid JSON ({e}); left untouched") from e
+    except (OSError, UnicodeDecodeError) as e:
+        raise DataFileError(f"{path} cannot be read ({e}); left untouched") from e
     if not isinstance(items, list):
         raise DataFileError(f"{path} must contain a JSON array; left untouched")
     return items
@@ -125,6 +127,23 @@ def data_dir_of(data_path):
 def file_sha256(path):
     """The SHA-256 of the file a fact was extracted from (#38), or None when it is unreadable."""
     return fixity_store.fingerprint(path)["content_sha256"] or None
+
+
+def canonical_names(data_path):
+    """A function giving a recorded subject's canonical name, for comparing many facts: subjects.json is read
+    once. A subject `canonical_subject` would refuse or cannot look up stays as it is."""
+    try:
+        entries = subjects_store.read_file(join_path(data_dir_of(data_path), subjects_store.SUBJECTS_FILENAME))
+    except subjects_store.SubjectsError:
+        entries = None
+    names: dict = {}
+
+    def canonical(subject):
+        if subject not in names:
+            canon, _, error = subjects_store.check_new_fact(subject, entries) if entries else (subject, [], None)
+            names[subject] = subject if error else canon
+        return names[subject]
+    return canonical
 
 
 def canonical_subject(data_path, subject):

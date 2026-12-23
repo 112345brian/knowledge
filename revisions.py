@@ -54,8 +54,11 @@ def derive_keys(entries, filename):
         if explicit is not None:
             keys.append(explicit)
             continue
-        subject = ((e.get("subject") or "") if isinstance(e, dict) else "").strip()
-        statement = ((e.get("statement") or "") if isinstance(e, dict) else "").strip()
+        subject = (e.get("subject") or "") if isinstance(e, dict) else ""
+        statement = (e.get("statement") or "") if isinstance(e, dict) else ""
+        if not (isinstance(subject, str) and isinstance(statement, str)):
+            raise RevisionError(f"{filename}: the subject and statement of every entry must be text")
+        subject, statement = subject.strip(), statement.strip()
         digest = hashlib.sha1("\n".join((filename, subject, statement)).encode()).hexdigest()[:10]
         n = seen.get(digest, 0) + 1
         seen[digest] = n

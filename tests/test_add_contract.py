@@ -189,6 +189,52 @@ def test_an_unreadable_fact_file_adds_nothing(world, tmp_path):  # noqa: F811
         assert len(json.load(f)) == 1
 
 
+def _directory(path):
+    os.remove(path)
+    os.mkdir(path)
+
+
+def _bytes(data):
+    def write(path):
+        with open(path, "wb") as f:
+            f.write(data)
+    return write
+
+
+@pytest.mark.parametrize("name", ["facts_batch3.json", "general_facts.json"])
+@pytest.mark.parametrize("spoil", [_directory, _bytes(b"\xff\xfe["), _bytes(b'[{"subject": "alpha", "statement": 5}]'),
+                                   _bytes(b'[{"subject": ["x"], "statement": "S."}]')],
+                         ids=["not-a-file", "not-utf8", "number-statement", "list-subject"])
+def test_every_unreadable_fact_file_is_the_same_refusal(world, tmp_path, name, spoil):  # noqa: F811
+    world.seed(general=SEED)
+    storage = Storage(world, tmp_path, "files")
+    spoil(os.path.join(world.env.data_dir, name))
+    single = storage.add("Fresh.")
+    assert not single.ok
+    assert name in single.added.errors[0] and "could not write" not in single.added.errors[0]
+    item = {"subject": "alpha", "statement": "Fresh.", "no_decay": True, "recheck_rationale": "r"}
+    for dry_run in (True, False):
+        batch = storage.facts_batch.add_facts([item], data_dir=world.env.data_dir, db_path=storage.db, dry_run=dry_run)
+        assert [i.outcome for i in batch.items] == ["not_saved"] and name in batch.errors[0], batch.errors
+
+
+def test_a_batch_reads_the_subjects_file_a_fixed_number_of_times(world, tmp_path, monkeypatch):  # noqa: F811
+    import subjects_store
+    names = [f"s{i}" for i in range(20)]
+    world.seed(general=[entry(n, subject=n, statement=n, date_added="2026-09-01") for n in names])
+    with open(os.path.join(world.env.data_dir, "subjects.json"), "w") as f:
+        json.dump({"subjects": [{"name": n} for n in names]}, f)
+    storage = Storage(world, tmp_path, "files")
+    reads, real = [], subjects_store.read_file
+    monkeypatch.setattr(subjects_store, "read_file", lambda path: reads.append(path) or real(path))
+
+    def count(size, tag):
+        del reads[:]
+        assert storage.add_batch(*[{"subject": "s0", "statement": f"{tag}{i}"} for i in range(size)]).total
+        return len(reads)
+    assert count(10, "b") - count(1, "a") <= 9          # one per item for its own subject, none per recorded fact
+
+
 def test_files_count_a_fact_filed_under_an_alias_for_its_canonical_subject(world, tmp_path):  # noqa: F811
     """As the build does, which files a general_facts.json entry under the canonical subject (#43)."""
     world.seed(general=[*SEED, entry("old", subject="alf", statement="Old news.", date_added="2026-09-01")])
