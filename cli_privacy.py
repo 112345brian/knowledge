@@ -99,7 +99,11 @@ def _edit_rules(c, edit, describe, allow_dirty, dry_run):
         print(f"dry run: would {res.what} in {res.path}" + (f" and commit {res.message!r}" if res.repo else "") + "; nothing written")
         return
     print(f"Updated {res.path}: {res.what}.")
+    if res.apply_error:
+        print(f"error: the rule IS written but was NOT applied to the database: {res.apply_error}", file=sys.stderr)
     if res.repo is None:
+        if res.apply_error:
+            raise typer.Exit(3)
         return
     if res.commit_error:
         print(f"error: the rule IS written to {res.path} but is NOT committed: {res.commit_error}", file=sys.stderr)
@@ -107,6 +111,8 @@ def _edit_rules(c, edit, describe, allow_dirty, dry_run):
     print(f"Committed {res.committed} in {res.repo}: {res.message}")
     if res.detached:
         print(f"warning: {res.repo} has a detached HEAD; that commit is not on any branch.", file=sys.stderr)
+    if res.apply_error:
+        raise typer.Exit(3)
 
 
 class Tag(str, enum.Enum):

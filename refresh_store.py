@@ -38,9 +38,6 @@ class _Session:
         table, alias, key = spec_aliases.split(".")
         return dict(self._live.execute(f'SELECT "{alias}", "{key}" FROM "{table}"'))
 
-    def subjects_with_facts(self):
-        return {r[0] for r in self._live.execute("SELECT DISTINCT subject_id FROM facts")}
-
     def insert(self, table, row):
         values = {k: v for k, v in row.items() if k != "id"}
         columns = ", ".join(f'"{c}"' for c in values)

@@ -71,7 +71,7 @@ depends_on = []
 [[modules]]
 path = "wiring"  # COMPOSITION helper: bind() publishes a service function with its dependencies bound
 layer = "composition"
-depends_on = ["refresh_port", "add_fact_port", "autobuild_port", "mcp_port", "build_files_port", "build_port", "build_repositories_port", "client_registry", "clock_port", "datafiles_port", "docs_files_port", "export_port", "snapshot_port", "entity_files_port", "entity_migration_port", "entity_queries_port", "fact_ingest_port", "fact_reads_port", "facts_file_port", "ids_port", "inputs_port", "locations", "memory_files_port", "normal_db_port", "privacy_floor_service", "privacy_rules_port", "private_git_port", "review_reads_port", "script_runner_port", "subject_files_port", "fact_repository_port"]
+depends_on = ["refresh_port", "add_fact_port", "autobuild_port", "mcp_port", "build_files_port", "build_port", "build_repositories_port", "client_registry", "clock_port", "datafiles_port", "docs_files_port", "export_port", "snapshot_port", "entity_files_port", "entity_migration_port", "entity_queries_port", "fact_ingest_port", "fact_reads_port", "facts_file_port", "ids_port", "inputs_port", "locations", "memory_files_port", "normal_db_port", "privacy_floor_service", "privacy_rules_port", "private_git_port", "review_reads_port", "script_runner_port", "subject_files_port", "fact_repository_port", "curation_port"]
 
 [[modules]]
 path = "private_git_port"  # DOMAIN: the Git interface implemented by private_git
@@ -146,22 +146,17 @@ depends_on = []
 [[modules]]
 path = "rules_edit"   # FACADE (composition root): binds rules_edit_service to privacy_store and private_git
 layer = "composition"
-depends_on = [
-    "wiring",
-    "privacy_store",
-    "private_git",
-    "rules_edit_service",
-]
+depends_on = ["wiring", "private_git", "rules_edit_service", "database_curation", "live_storage"]
 
 [[modules]]
 path = "entities"  # FACADE: binds entity use cases to their file, migration and query adapters
 layer = "composition"
-depends_on = ["entities_service", "entities_store", "entity_migration_store", "entity_queries_store", "entity_repository_store", "private_git", "wiring"]
+depends_on = ["entities_service", "entity_queries_store", "private_git", "wiring", "database_curation"]
 
 [[modules]]
 path = "subjects"  # FACADE: binds subject use cases to their file and query adapters
 layer = "composition"
-depends_on = ["subjects_service", "subjects_store", "entity_queries_store", "private_git", "wiring"]
+depends_on = ["subjects_service", "entity_queries_store", "private_git", "wiring", "database_curation"]
 
 [[modules]]
 path = "rules_edit_service"  # USE CASE: edit the privacy rules file, through ports only
@@ -242,15 +237,7 @@ depends_on = [
 [[modules]]
 path = "add_fact"       # COMPOSITION ROOT: binds add_fact_service to the real adapters and keeps the public API
 layer = "composition"
-depends_on = [
-    "add_fact_service",
-    "add_fact_store",
-    "ids",
-    "wiring",
-    "privacy_store",
-    "private_git",
-    "database_facts",
-]
+depends_on = ["add_fact_service", "add_fact_store", "ids", "wiring", "private_git", "database_facts", "live_storage"]
 
 [[modules]]
 path = "add_fact_service"  # USE CASE: add one fact, through ports only
@@ -292,7 +279,7 @@ depends_on = ["build_port", "build_rules", "entity_link_rules", "fact_repository
 [[modules]]
 path = "database_facts"  # COMPOSITION ROOT: binds database_revision_service; holds the rebuild lock
 layer = "composition"
-depends_on = ["database_revision_service", "entity_repository_store", "fact_repository_store", "local_buildfiles", "locks", "normal_outputs", "privacy_store", "wiring", "fact_ingest", "fact_ingest_decisions", "local_inputs", "local_stores", "locations", "build_rules"]
+depends_on = ["database_revision_service", "entity_repository_store", "fact_repository_store", "local_buildfiles", "locks", "normal_outputs", "wiring", "fact_ingest", "fact_ingest_decisions", "local_inputs", "local_stores", "locations", "live_storage"]
 
 [[modules]]
 path = "fact_repository_store"  # ADAPTERS for facts: the files, and the database that is the source of truth
@@ -318,18 +305,7 @@ depends_on = [
 [[modules]]
 path = "fact_queries"      # ADAPTER: the CLI's read-only queries on the built knowledge.db
 layer = "infrastructure"
-depends_on = [
-    "add_fact_store",
-    "new_fact",
-    "revisions_store",
-    "build_info_store",
-    "entities_store",
-    "fixity_store",
-    "identifiers",
-    "source_status_store",
-    "validtime",
-    "fact_reads_port",
-]
+depends_on = ["add_fact_store", "new_fact", "revisions_store", "build_info_store", "entities_store", "fixity_store", "identifiers", "source_status_store", "validtime", "fact_reads_port", "build_rules"]
 
 [[modules]]
 path = "entity_queries_store" # ADAPTER: entity/subject CLI read queries
@@ -354,14 +330,7 @@ depends_on = [
 [[modules]]
 path = "review"         # FACADE (composition root): binds review_service to the real adapters
 layer = "composition"
-depends_on = [
-    "database_facts",
-    "wiring",
-    "privacy_store",
-    "private_git",
-    "review_service",
-    "review_store",
-]
+depends_on = ["database_facts", "wiring", "private_git", "review_service", "review_store", "live_storage"]
 
 [[modules]]
 path = "review_service"  # USE CASE: review, through ports only
@@ -932,7 +901,7 @@ depends_on = ["privacy_store", "refresh_rules"]
 [[modules]]
 path = "refresh"          # COMPOSITION ROOT: binds refresh_service; holds the rebuild lock
 layer = "composition"
-depends_on = ["build_rules", "local_buildfiles", "locks", "normal_outputs", "privacy_store", "refresh_rules", "refresh_service", "refresh_store", "snapshot_store", "wiring"]
+depends_on = ["build_rules", "local_buildfiles", "locks", "normal_outputs", "refresh_rules", "refresh_service", "refresh_store", "snapshot_store", "wiring", "live_storage"]
 
 [[modules]]
 path = "migration_rules"       # DOMAIN SERVICE: which schema migrations apply (pure)
@@ -1439,3 +1408,27 @@ path = "client_bootstrap"  # COMPOSITION ROOT: loads client/bootstrap.py once th
 layer = "composition"
 depends_on = ["build_rules", "client_registry", "local_buildfiles"]
 
+[[modules]]
+path = "curation_port"  # DOMAIN SERVICE: change the entities and subjects of a live database
+layer = "domain_services"
+depends_on = ["privacy", "build_records", "build_repositories_port", "entity_rules"]
+
+[[modules]]
+path = "curation_store"  # ADAPTER: the curation session over the database that is the source of truth
+layer = "infrastructure"
+depends_on = ["build_rules", "entity_repository_store", "privacy_store", "subject_repository_store", "build_repositories_port", "curation_port"]
+
+[[modules]]
+path = "database_curation_service"  # APPLICATION SERVICE: entity, subject and merge changes of a live database
+layer = "application"
+depends_on = ["entity_link_rules", "entity_rules", "privacy", "snapshot_service", "subject_rules", "build_port", "clock_port", "curation_port", "privacy_rules_port", "snapshot_port"]
+
+[[modules]]
+path = "database_curation"  # COMPOSITION ROOT: entities and subjects go to the database or the files
+layer = "composition"
+depends_on = ["curation_store", "database_curation_service", "entities_store", "entity_migration_rules", "entity_migration_store", "entity_repository_store", "live_storage", "local_buildfiles", "locks", "private_edit_store", "privacy", "privacy_store", "subjects_store", "wiring", "normal_outputs", "snapshot_store"]
+
+[[modules]]
+path = "live_storage"  # COMPOSITION ROOT: is the database the source of truth, and the rules that go with it
+layer = "composition"
+depends_on = ["build_rules", "entity_repository_store", "entity_rules", "local_buildfiles", "privacy", "privacy_store"]

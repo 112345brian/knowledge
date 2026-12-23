@@ -35,7 +35,7 @@ __arbor__ = {"ring": "composition"}
 
 import database_facts
 import private_git
-import privacy_store
+import live_storage
 import review_service
 import review_store
 from wiring import bind_all
@@ -46,6 +46,6 @@ API = ("list_pending", "current_states", "default_data_dir", "rules_with_db_cont
 
 def compose(locations, clock):
     """The review API wired to the real adapters for these `locations`."""
-    deps = review_service.ReviewDeps(rules=privacy_store, reads=review_store,
+    deps = review_service.ReviewDeps(rules=live_storage.ConfiguredRules(locations), reads=review_store,
                                      fact_repositories=database_facts.ConfiguredFactRepositories(locations, private_git), clock=clock, locations=locations)
     return bind_all(review_service, deps, API)

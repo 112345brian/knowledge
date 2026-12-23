@@ -6,7 +6,7 @@ __arbor__ = {"ring": "composition"}
 import build_rules
 import local_buildfiles
 import locks
-import privacy_store
+import live_storage
 import refresh_rules
 import refresh_service
 import wiring
@@ -50,6 +50,6 @@ def compose(locations, clock, build_app, clients, emit=lambda line: None, files=
         scratch=BuildScratch(build_app, files, emit),
         snapshots=SqliteSnapshots(locations.db_path, files.join(locations.db_dir, "snapshots")),
         clock=clock,
-        outputs=NormalOutputs(files, locations, clients=clients),
-        rules=privacy_store))
+        outputs=NormalOutputs(files, locations, clients=clients, rules_source=live_storage.LiveRules(locations.db_path)),
+        rules=live_storage.LiveRules(locations.db_path)))
     return Refresh(deps, locations, clients)

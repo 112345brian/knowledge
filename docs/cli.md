@@ -434,6 +434,13 @@ List subjects with parent, relation type, deprecation, aliases and fact counts (
 
 - `--json`: Print machine-readable JSON instead of text.
 
+### `subject merge OLD INTO`
+
+Make OLD part of INTO: facts, measurements, children and aliases move and OLD becomes an alias. Needs a database that is the source of truth; a snapshot is taken first.
+
+- `--dry-run`: Report what would change and commit; write nothing.
+- `--json`: Print machine-readable JSON instead of text.
+
 ### `subject show NAME`
 
 One subject in full: description, relation, aliases, children, deprecation. NAME may be an alias.

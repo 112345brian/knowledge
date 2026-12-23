@@ -27,19 +27,20 @@ from privacy_floor_service import FloorFact
 _CHUNK = 500   # well under SQLite's bound-parameter limit
 
 
-def load_rules(path):
+def load_rules(path, with_entities=True):
     """Rules from the privacy rules file at `path`. Absent file -> empty rules. A file that is unreadable,
     corrupt JSON or not an object raises PrivacyRulesError."""
     try:
         with locks.open_retrying(path, encoding="utf-8") as f:
             data = json.load(f)
     except FileNotFoundError:
-        return _with_entities(Rules(), path)
+        return _with_entities(Rules(), path) if with_entities else Rules()
     except json.JSONDecodeError as e:
         raise PrivacyRulesError(f"{path} is not valid JSON ({e}); left untouched") from e
     except (OSError, UnicodeDecodeError) as e:
         raise PrivacyRulesError(f"could not read {path}: {e}") from e
-    return _with_entities(parse_rules(data, source=path), path)
+    rules = parse_rules(data, source=path)
+    return _with_entities(rules, path) if with_entities else rules
 
 
 def _with_entities(rules, rules_file):

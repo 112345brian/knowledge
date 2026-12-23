@@ -318,3 +318,57 @@ class HierarchyTally:
     with_parent: int
     aliases: int
     deprecated: int
+
+
+# ------------------------------------------------------------------ merging two stored subjects
+
+
+def merge_problem(old, into, parents, deprecated) -> Optional[str]:
+    """Why `old` may not be merged into `into`, or None. `parents` maps every subject name to its parent."""
+    for name in (old, into):
+        if name not in parents:
+            return f"unknown subject {name!r} (name a subject, not an alias)"
+    if old == into:
+        return "a subject cannot be merged into itself"
+    if into in set(deprecated):
+        return f"{into!r} is deprecated; merge into a subject that takes new facts"
+    return None
+
+
+def parent_after_merge(old, into, parents) -> Optional[str]:
+    """`into`'s parent once `old` is gone: unchanged, unless `into` is below `old`, when it takes `old`'s place."""
+    seen, current = set(), parents.get(into)
+    while current is not None and current not in seen:
+        if current == old:
+            return parents.get(old)
+        seen.add(current)
+        current = parents.get(current)
+    return parents.get(into)
+
+
+# ------------------------------------------------------------------ stored subjects as editable entries
+
+
+def editable(stored):
+    """The stored entries as the edit rules can read them: a name, alias or reference that is not a slug (a file
+    cannot hold one) is left out."""
+    names = {e["name"] for e in stored if SLUG_RE.match(e["name"])}
+    out = []
+    for e in stored:
+        if e["name"] not in names:
+            continue
+        view = dict(e, aliases=[a for a in e["aliases"] if SLUG_RE.match(a)])
+        if view["parent"] not in names:
+            view["parent"] = view["relation"] = None
+        if view["replaced_by"] not in names:
+            view["replaced_by"] = None
+        out.append(view)
+    return out
+
+
+def edited(stored, view, new):
+    """The stored entry `stored`, seen by an edit as `view`, with only what the edit changed to `new`."""
+    out = dict(stored, **{k: v for k, v in new.items() if view is None or v != view[k]})
+    if view is not None and out["aliases"] != stored["aliases"]:
+        out["aliases"] = list(new["aliases"]) + [a for a in stored["aliases"] if a not in view["aliases"]]
+    return out

@@ -42,56 +42,26 @@ def normal_statements(db):
     return [r[0] for r in query(os.path.join(os.path.dirname(db), "knowledge-normal.db"), "SELECT statement FROM facts")]
 
 
-def test_a_subject_moved_under_a_private_subject_takes_its_facts_private(world):
+def test_subjects_and_entities_are_the_databases_whatever_the_files_say(world):
     env, db, root = world
     live(db)
-    cli(env, "db", "refresh")
-    assert "Normal one." in normal_statements(db)                                 # g-3, subject tea
-    subjects(root, lambda by, all_: all_.extend([{"name": "topic-f", "domain": "example"},
-                                                 {"name": "tea", "domain": "general", "parent": "topic-f"}]))
-    cli(env, "db", "refresh")
-    assert query(db, "SELECT p.name FROM subjects s JOIN subjects p ON p.id = s.parent_id WHERE s.name = 'tea'") == [("topic-f",)]
-    assert query(db, "SELECT visibility FROM facts WHERE source_key = 'g-3'") == [("private",)]
-    assert "Normal one." not in normal_statements(db)
+    sql(db, "UPDATE subjects SET description = 'curated' WHERE name = 'tea'",
+        "INSERT INTO subject_aliases (subject_id, alias) SELECT id, 'chai' FROM subjects WHERE name = 'tea'",
+        "INSERT INTO entities (entity_key, canonical_name, name_norm, type) VALUES ('k', 'Kay', 'kay', 'person')")
+    before = {t: rows(db, t) for t in ("subjects", "subject_aliases", "entities")}
+    subjects(root, lambda by, all_: all_.append({"name": "tea", "domain": "general", "parent": "topic-a",
+                                                 "description": "from the file", "aliases": ["infusion"]}))
     assert "already up to date" in cli(env, "db", "refresh")
+    assert {t: rows(db, t) for t in before} == before
 
 
-def test_renames_aliases_and_deprecation_arrive(world):
+def test_an_old_name_the_database_made_an_alias_is_not_added_again(world):
     env, db, root = world
     live(db)
-    subjects(root, lambda by, all_: all_.append({"name": "tea", "domain": "general", "aliases": ["chai"]}))
-    cli(env, "db", "refresh")
-    tea = query(db, "SELECT id FROM subjects WHERE name = 'tea'")
-    assert query(db, "SELECT alias FROM subject_aliases") == [("chai",)]
-
-    def rename(by, all_):
-        by["tea"].update(name="infusion", aliases=["tea"])                        # facts still say "tea"
-        by["topic-b"].update(deprecated=True, replaced_by="topic-a", description="old")
-    subjects(root, rename)
-    cli(env, "db", "refresh")
-    assert query(db, "SELECT id FROM subjects WHERE name = 'infusion'") == tea     # same row: the facts follow
-    assert query(db, "SELECT COUNT(*) FROM subjects WHERE name = 'tea'") == [(0,)]
-    assert query(db, "SELECT alias FROM subject_aliases") == [("tea",)]            # chai was removed
-    assert query(db, "SELECT s.deprecated, r.name, s.description FROM subjects s JOIN subjects r "
-                     "ON r.id = s.replaced_by_subject_id WHERE s.name = 'topic-b'") == [(1, "topic-a", "old")]
-    assert "already up to date" in cli(env, "db", "refresh")
-
-    def undo(by, all_):
-        by["infusion"].pop("aliases")
-        all_.append({"name": "tea", "domain": "general"})                          # the old name is its own subject again
-        del by["topic-b"]["deprecated"], by["topic-b"]["replaced_by"]
-    subjects(root, undo)
-    cli(env, "db", "refresh")
-    assert query(db, "SELECT deprecated, replaced_by_subject_id FROM subjects WHERE name = 'topic-b'") == [(0, None)]
-    assert query(db, "SELECT alias FROM subject_aliases") == []
-
-
-def test_a_missing_subjects_file_keeps_the_hierarchy(world):
-    env, db, root = world
-    live(db)
-    os.remove(os.path.join(private_dir(root), "subjects.json"))
+    sql(db, "UPDATE subjects SET name = 'infusion' WHERE name = 'tea'",
+        "INSERT INTO subject_aliases (subject_id, alias) SELECT id, 'tea' FROM subjects WHERE name = 'infusion'")
     before = rows(db, "subjects")
-    cli(env, "db", "refresh")
+    cli(env, "db", "refresh")                                                  # the fact files still say "tea"
     assert rows(db, "subjects") == before
 
 
@@ -163,83 +133,3 @@ def test_a_row_removed_while_the_input_moved_is_removed(world):
     move_input(env, root, "CONCERTS_CSV", "concerts.csv", "moved.csv")
     cli(env, "db", "refresh")
     assert query(db, "SELECT COUNT(*) FROM concert_attendances") == [(count - 1,)]
-
-
-def test_merging_two_subjects_is_refused_and_changes_nothing(world):
-    env, db, root = world
-    live(db)
-    subjects(root, lambda by, all_: all_.append({"name": "coffee", "domain": "general", "aliases": ["tea"]}))
-    before = rows(db, "subjects")
-    out = cli(env, "db", "refresh", ok=False)
-    assert "cannot merge two subjects" in out, out
-    assert rows(db, "subjects") == before
-
-
-def listed_tea(world, **entry):
-    """A live database in which subjects.json lists `tea` (one fact, g-3) and the last refresh recorded it."""
-    env, db, root = world
-    subjects(root, lambda by, all_: all_.append({"name": "tea", "domain": "general", **entry}))
-    cli(env, "build")
-    live(db)
-    assert query(db, "SELECT listed FROM subjects WHERE name = 'tea'") == [(1,)]
-    assert query(db, "SELECT listed FROM subjects WHERE name = 'coffee'") == [(0,)]       # only facts name it
-    return env, db, root
-
-
-def refused(env, db, root, change):
-    before = {t: rows(db, t) for t in ("subjects", "subject_aliases", "facts", "sources")}
-    subjects(root, change)
-    out = cli(env, "db", "refresh", ok=False)
-    assert "tea" in out and "alias" in out and "restore" in out, out
-    assert {t: rows(db, t) for t in before} == before
-    return out
-
-
-def test_a_listed_subject_renamed_without_its_old_name_is_refused(world):
-    env, db, root = listed_tea(world)
-    refused(env, db, root, lambda by, all_: by["tea"].update(name="infusion"))             # facts still say "tea"
-
-
-def test_a_listed_subject_removed_is_refused_even_when_nothing_names_it_any_more(world):
-    env, db, root = listed_tea(world, parent="topic-a")
-    path = os.path.join(private_dir(root), "general_facts.json")
-    with open(path, encoding="utf-8") as f:
-        facts = [e for e in json.load(f) if e["subject"] != "tea"]
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(facts, f)
-    os.remove(os.path.join(private_dir(root), "fact_revisions.jsonl"))
-    refused(env, db, root, lambda by, all_: all_.remove(by["tea"]))
-
-
-def test_a_renamed_listed_subject_that_keeps_its_old_name_as_an_alias_is_merged(world):
-    env, db, root = listed_tea(world)
-    subjects(root, lambda by, all_: by["tea"].update(name="infusion", aliases=["tea"]))
-    cli(env, "db", "refresh")
-    assert query(db, "SELECT s.name, s.listed FROM facts f JOIN subjects s ON s.id = f.subject_id "
-                     "WHERE f.source_key = 'g-3'") == [("infusion", 1)]
-
-
-def test_removing_a_subject_only_facts_name_or_one_without_facts_is_not_refused(world):
-    env, db, root = listed_tea(world)
-    subjects(root, lambda by, all_: all_.remove(by["topic-b"]))                            # listed, but facts name it
-    subjects(root, lambda by, all_: all_.append({"name": "topic-b", "domain": "example"}))
-    subjects(root, lambda by, all_: all_.remove(by["topic-a-law"]))
-    sql(db, "DELETE FROM fact_entities", "UPDATE facts SET subject_id = (SELECT id FROM subjects WHERE name = 'coffee') "
-            "WHERE subject_id = (SELECT id FROM subjects WHERE name = 'topic-a-law')")
-    cli(env, "db", "refresh")
-    assert query(db, "SELECT listed FROM subjects WHERE name = 'topic-a-law'") == [(0,)]
-
-
-def test_a_missing_subjects_file_is_not_a_vanished_subject(world):
-    env, db, root = listed_tea(world)
-    os.remove(os.path.join(private_dir(root), "subjects.json"))
-    before = rows(db, "subjects")
-    cli(env, "db", "refresh")
-    assert rows(db, "subjects") == before
-
-
-def test_listed_stays_out_of_the_normal_database(world):
-    env, db, root = listed_tea(world)
-    cli(env, "db", "refresh")
-    normal = os.path.join(os.path.dirname(db), "knowledge-normal.db")
-    assert "listed" not in [r[1] for r in query(normal, "PRAGMA table_info(subjects)")]

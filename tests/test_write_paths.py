@@ -31,6 +31,7 @@ WRITERS = {
         "lifecycle_service.py": {"append_revision"},        # publishing (the git commit) is behind the fact repository
     "fact_repository_store.py": {"append_records", "append_revision", "commit_private_change"},  # the adapters of FactRepository
     "database_revision_service.py": {"append_records", "append_revision"}, # writes the live database, not the private files
+    "database_curation.py": {"edit_file", "edit_files", "save_rules"},  # picks the files' adapters when not live
     "review_service.py": {"append_revision"},
     "rules_edit_service.py": {"save_rules", "commit_private_change"},
     "entities_service.py": {"edit_file"},

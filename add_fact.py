@@ -15,7 +15,7 @@ import add_fact_store
 import database_facts
 import ids
 import private_git
-import privacy_store
+import live_storage
 from wiring import bind_all
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -35,7 +35,7 @@ def data_file_label(data_path, here=HERE):
 def compose(locations, clock):
     """The single-fact API wired to the real adapters for these `locations`. `data_file_label()` is the facts
     file as it is shown in messages: relative to this repo."""
-    deps = add_fact_service.AddFactDeps(facts_file=add_fact_store, rules=privacy_store, clock=clock, ids=ids,
+    deps = add_fact_service.AddFactDeps(facts_file=add_fact_store, rules=live_storage.ConfiguredRules(locations), clock=clock, ids=ids,
                                         locations=locations,
                                         fact_repositories=database_facts.ConfiguredFactRepositories(locations, private_git))
     api = bind_all(add_fact_service, deps, API)

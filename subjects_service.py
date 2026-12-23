@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import subject_rules
 from entity_queries_port import EntityQueries
 from private_git_port import PrivateGit
-from subject_files_port import SubjectFiles
+from subject_files_port import SubjectFiles, SubjectMerge
 from locations import Locations
 
 
@@ -15,6 +15,7 @@ class SubjectsDeps:
     """Everything this service reaches the world through; the composition root supplies each one."""
     git: PrivateGit
     subject_files: SubjectFiles
+    subject_merge: SubjectMerge
     entity_queries: EntityQueries
     locations: Locations
 
@@ -71,3 +72,8 @@ def deprecate(deps: SubjectsDeps, name, replaced_by, known, allow_dirty=False, d
         lambda entries: subject_rules.deprecate(entries, name, replaced_by, known=set(known), domain=known.get(name)),
         f"deprecate {name}" + (f" (use {replaced_by})" if replaced_by else ""),
         f"subjects: deprecate {name}", allow_dirty, dry_run, path=deps.locations.subjects_file(), git=deps.git)
+
+
+def merge(deps: SubjectsDeps, old, into, dry_run=False):
+    """Make subject `old` part of `into` (only where the database is the source of truth)."""
+    return deps.subject_merge.merge(old, into, dry_run)

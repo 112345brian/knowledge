@@ -230,16 +230,19 @@ These amend increments 3-5 above; where they differ, this section wins.
   table; curated tables have none). Sources and vault files are updated and never removed, so a vanished one stays
   without being marked. A source whose rows ALL vanish from an input keeps its old rows, because an input that yields
   nothing removes nothing. Autobuild does not run it yet; that belongs to the switch.
-  Subjects follow `subjects.json`: parent, description, deprecation and aliases are updated, and a rename that lists the
-  old name as an alias keeps the row, so its facts follow. A rename without that alias adds a second subject (refused when the old one was listed and has facts), and
-  merging two existing subjects is refused. So is losing a subject that `subjects.json` listed (`subjects.listed`) and
-  that still has facts. When `subjects.json` is missing or lists nothing, the live hierarchy is left alone. Music
+  Subjects and entities are curated: a refresh adds a subject that imported rows need and the database has under no
+  name or alias, and otherwise changes neither, whatever `subjects.json` and `entities.json` say by then. Music
   events are matched whatever path their input was read from, and an identifier or alias that moved leaves its old row.
 - A revision saved to the live database goes through `database_facts.compose`, which also relinks the fact's entities and
   rebuilds `knowledge-normal.db`, removing it if that fails.
 - **Built:** review, lifecycle, add, batch and migrate-memory use the database when it carries the mark and the files
-  otherwise (`database_facts.ConfiguredFactRepositories`). The entities, subjects, rules and privacy-tag commands still
-  write files.
+  otherwise (`database_facts.ConfiguredFactRepositories`).
+- **Built:** the entity and subject commands do the same (`database_curation`), in one transaction that relinks facts
+  and re-applies the privacy floor, then rebuilds `knowledge-normal.db`. Private entities are read from whichever
+  storage holds the entities (`live_storage`); keywords and subject tags are still `privacy_rules.json`, and changing
+  them re-applies the floor to a live database. `subject merge OLD INTO` (live only, after a snapshot) moves facts,
+  measurements, children and aliases and keeps the old name as an alias. Not built: changing a subject's parent or name
+  on a live database, and moving the rules into tables.
 - Never delete or `INSERT OR REPLACE` a row curated data points to (`sources`, `vault_files`, `measurements`): the
   cascade erases citations and links. Mark a vanished row instead. A source row that changed is updated or reported,
   never silently ignored.

@@ -10,3 +10,7 @@ from private_git_port import PrivateGit
 
 class SubjectFiles(Protocol):
     def edit_file(self, edit, what, message, allow_dirty=False, dry_run=False, *, path, git: PrivateGit) -> Any: ...
+
+
+class SubjectMerge(Protocol):
+    def merge(self, old, into, dry_run=False) -> Any: ...

@@ -101,7 +101,8 @@ def _report(res, as_json):
         if res.ok and res.dry_run:
             print(f"dry run: would {res.what} in {res.path}" + (f" and commit {res.message!r}" if res.message else "") + "; nothing written")
         elif res.ok and res.changed:
-            print(f"Updated {res.path}: {res.what}. Rebuild to update knowledge.db.")
+            stored = getattr(res, "stored_in", None) == "database"
+            print(f"Updated {res.path}: {res.what}." + ("" if stored else " Rebuild to update knowledge.db."))
             if res.commit:
                 print(f"Committed {res.commit}: {res.message}")
             if res.detached:
@@ -112,6 +113,11 @@ def _report(res, as_json):
         raise typer.Exit(3)
     if not res.ok:
         raise typer.Exit(1)
+
+
+@app.command("merge", help="Make OLD part of INTO: facts, measurements, children and aliases move and OLD becomes an alias. Needs a database that is the source of truth; a snapshot is taken first.")
+def cmd_merge(ctx: typer.Context, old: str, into: str, dry_run: bool = DRY_RUN_OPT, as_json: bool = JSON_OPT):
+    _report(ctx.obj.subjects.merge(old, into, dry_run), as_json)
 
 
 @app.command("alias", help="Give a subject another name. New facts filed under the alias are stored under the subject.")

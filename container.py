@@ -84,15 +84,15 @@ class Container:
 
     @cached_property
     def rules_edit(self):
-        return rules_edit.compose(self.locations)
+        return rules_edit.compose(self.locations, self.clock)
 
     @cached_property
     def entities(self):
-        return entities.compose(self.locations)
+        return entities.compose(self.locations, self.clock)
 
     @cached_property
     def subjects(self):
-        return subjects.compose(self.locations)
+        return subjects.compose(self.locations, self.clock)
 
     def db_export(self, db_path=None, directory=None):
         """Export and verify use cases for a database (default: the configured one), an export directory (default:

@@ -10,6 +10,7 @@ import pathlib
 import sqlite3
 
 import add_fact_store
+import build_rules
 import build_info_store
 import entities_store
 import fixity_store
@@ -51,12 +52,15 @@ def subject_context(db_path, data_path):
         return None
     try:
         rows = con.execute("SELECT s.name, p.name FROM subjects s LEFT JOIN subjects p ON p.id = s.parent_id").fetchall()
+        live = con.execute("PRAGMA application_id").fetchone()[0] == build_rules.LIVE_APPLICATION_ID
     except sqlite3.Error:
         return None
     finally:
         con.close()
     parents = {n: p for n, p in rows}
     known = set(parents)
+    if live:            # the database is the truth: the fact files no longer say what exists
+        return parents, known
     try:
         known |= add_fact_store.file_subjects(data_path)
     except DataFileError:

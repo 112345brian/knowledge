@@ -5,6 +5,7 @@ edit_file's locked git flow. The fake edit_file mirrors that flow (read, edit, r
 unless dry-run or unchanged), so these tests pin the validation messages, the privacy behavior and what the
 services hand to the port.
 """
+from typing import Any, cast
 import os
 import sys
 
@@ -89,7 +90,7 @@ def _entities(content=None):
 
 def _subjects(content=None):
     files = FakeFilePort(subject_rules.SubjectsError, content)
-    deps = subjects_service.SubjectsDeps(git=FakeGit(), subject_files=files, entity_queries=FakeQueries(), locations=LOC)
+    deps = subjects_service.SubjectsDeps(git=FakeGit(), subject_files=files, subject_merge=cast(Any, None), entity_queries=FakeQueries(), locations=LOC)
     return deps, files
 
 
@@ -229,7 +230,7 @@ def test_subject_detail_and_alias_owner_lookup_use_the_query_port():
         def subject_rows(self, db_path):
             return [dict(name="a", parent=None, aliases=["x"]), dict(name="b", parent="a", aliases=[])]
     deps, _ = _subjects()
-    deps = subjects_service.SubjectsDeps(git=deps.git, subject_files=deps.subject_files, entity_queries=Q(),
+    deps = subjects_service.SubjectsDeps(git=deps.git, subject_files=deps.subject_files, subject_merge=deps.subject_merge, entity_queries=Q(),
                                          locations=LOC)
     d = subjects_service.detail(deps, "x")
     assert d["name"] == "a" and d["resolved_from_alias"] and d["children"] == ["b"]

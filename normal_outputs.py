@@ -23,8 +23,9 @@ class NormalOutputs:
     """What follows a build, over the normal-db builder: `build_port.BuildOutputs`. Privacy rules come from the
     private data dir unless given (a bad rules file raises: fail closed)."""
 
-    def __init__(self, files, locations, rules=None, clients=None):
+    def __init__(self, files, locations, rules=None, clients=None, rules_source=privacy_store):
         self._files, self._locations, self._rules, self._clients = files, locations, rules, clients
+        self._source = rules_source          # what loads the rules file when no rules are given
 
     def report(self, path):
         con = self._files.open_database(path)
@@ -43,7 +44,7 @@ class NormalOutputs:
         return clients.report_tables(existing, build_rules.CORE_REPORT_TABLES)
 
     def build_normal(self, full_path, directory):
-        rules = self._rules if self._rules is not None else privacy_store.load_rules(self._locations.privacy_rules())
+        rules = self._rules if self._rules is not None else self._source.load_rules(self._locations.privacy_rules())
         path, counts = normal_db_service.build_normal_atomic(deps_for(self._files), full_path, directory, rules, True)
         return NormalBuild(path, format_counts(counts))
 

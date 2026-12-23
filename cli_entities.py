@@ -108,7 +108,8 @@ def _report(res, as_json):
         if res.ok and res.dry_run:
             print(f"dry run: would {res.what} in {res.path}" + (f" and commit {res.message!r}" if res.message else "") + "; nothing written")
         elif res.ok and res.changed:
-            print(f"Updated {res.path}: {res.what}. Rebuild to update knowledge.db.")
+            stored = getattr(res, "stored_in", None) == "database"
+            print(f"Updated {res.path}: {res.what}." + ("" if stored else " Rebuild to update knowledge.db."))
             if res.commit:
                 print(f"Committed {res.commit}: {res.message}")
             if res.detached:

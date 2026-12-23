@@ -53,7 +53,8 @@ from privacy_floor_service import FloorRows
 from privacy_rules_port import Rules
 from review_reads_port import ReviewReads
 from script_runner_port import ScriptRunner
-from subject_files_port import SubjectFiles
+from subject_files_port import SubjectFiles, SubjectMerge
+from curation_port import CurationStore
 from build_repositories_port import SubjectRepository
 
 
@@ -89,7 +90,7 @@ PORT_PROTOCOLS = {
     "facts_file": FactsFile, "clock": Clock, "ids": Ids,
     "memory": MemoryFiles, "add_fact": AddFact, "fact_reads": FactReads, "runner": ScriptRunner,
     "entity_files": EntityFiles, "entity_reader": EntityFileReader, "entity_migration": EntityMigration,
-    "subject_files": SubjectFiles, "entity_queries": EntityQueries, "subjects": SubjectRepository,
+    "subject_files": SubjectFiles, "subject_merge": SubjectMerge, "curation": CurationStore, "entity_queries": EntityQueries, "subjects": SubjectRepository,
     "facts": FactStore, "revision_writer": FactRevisionWriter, "sources": SourceRepository,
     "unit_of_work": UnitOfWork, "identity": Identity, "inputs": Inputs, "privacy_floor": PrivacyFloor,
     "datafiles": DataFiles,

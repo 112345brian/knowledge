@@ -9,12 +9,72 @@ step that owns the connection does."""
 __arbor__ = {"ring": "infrastructure"}
 
 import sqlite3
-from typing import Mapping, Optional, Sequence
+from typing import Dict, List, Mapping, Optional, Sequence
 
 import build_records as r
 import subject_rules
 import subjects_store
 from build_repositories_port import AliasRejected
+
+
+_NAMED = """SELECT s.id, s.name, s.domain, p.name, s.parent_relation, s.description, s.deprecated, r.name
+    FROM subjects s LEFT JOIN subjects p ON p.id = s.parent_id
+    LEFT JOIN subjects r ON r.id = s.replaced_by_subject_id ORDER BY s.name"""
+
+
+def read_entries(con):
+    """Every stored subject as a subjects.json entry."""
+    aliases: Dict[int, List[str]] = {}
+    for subject_id, alias in con.execute("SELECT subject_id, alias FROM subject_aliases ORDER BY alias"):
+        aliases.setdefault(subject_id, []).append(alias)
+    return [subject_rules.Subject(name, domain, parent, relation if parent else None, description,
+                                  tuple(aliases.get(row_id, ())), bool(deprecated), replaced_by).to_dict()
+            for row_id, name, domain, parent, relation, description, deprecated, replaced_by
+            in con.execute(_NAMED).fetchall()]
+
+
+def read_parents(con):
+    """{name: parent name or None} for every subject."""
+    return {row[1]: row[3] for row in con.execute(_NAMED)}
+
+
+def read_deprecated(con):
+    return [r[0] for r in con.execute("SELECT name FROM subjects WHERE deprecated = 1")]
+
+
+def subject_id(con, name):
+    """The id of the subject named `name` (not an alias)."""
+    return con.execute("SELECT id FROM subjects WHERE name = ?", (name,)).fetchone()[0]
+
+
+def write_entry(con, entry):
+    """Store the entry's description, deprecation, replacement and aliases on the stored subject of that name. Its
+    parent and domain are not touched."""
+    row_id = subject_id(con, entry["name"])
+    replaced_by = None if entry["replaced_by"] is None else subject_id(con, entry["replaced_by"])
+    con.execute("UPDATE subjects SET description = ?, deprecated = ?, replaced_by_subject_id = ? WHERE id = ?",
+                (entry["description"], int(entry["deprecated"]), replaced_by, row_id))
+    stored = {r[0] for r in con.execute("SELECT alias FROM subject_aliases WHERE subject_id = ?", (row_id,))}
+    for alias in stored - set(entry["aliases"]):
+        con.execute("DELETE FROM subject_aliases WHERE alias = ?", (alias,))
+    for alias in entry["aliases"]:
+        if alias not in stored:
+            SqliteSubjects(con).add_alias(row_id, alias)
+
+
+def merge_rows(con, old, into, into_parent):
+    """In the subject tables, `old` becomes part of `into`: its children, replacement links and aliases move, its row
+    goes and its name becomes an alias. The rows of other tables that point at it must have been moved first."""
+    old_id, into_id = subject_id(con, old), subject_id(con, into)
+    parent_id = None if into_parent is None else subject_id(con, into_parent)
+    con.execute("UPDATE subjects SET parent_id = ? WHERE id = ?", (parent_id, into_id))
+    con.execute("UPDATE subjects SET parent_id = ? WHERE parent_id = ? AND id != ?", (into_id, old_id, into_id))
+    con.execute("UPDATE subjects SET replaced_by_subject_id = ? WHERE replaced_by_subject_id = ?", (into_id, old_id))
+    con.execute("UPDATE subjects SET description = COALESCE(description, (SELECT description FROM subjects WHERE id = ?)), "
+                "listed = MAX(listed, (SELECT listed FROM subjects WHERE id = ?)) WHERE id = ?", (old_id, old_id, into_id))
+    con.execute("UPDATE subject_aliases SET subject_id = ? WHERE subject_id = ?", (into_id, old_id))
+    con.execute("DELETE FROM subjects WHERE id = ?", (old_id,))
+    SqliteSubjects(con).add_alias(into_id, old)
 
 
 class SqliteSubjects:

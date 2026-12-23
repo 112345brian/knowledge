@@ -48,6 +48,10 @@ import source_page_store
 import queries
 import build
 import normal_outputs
+import curation_store
+import database_curation
+from curation_port import CurationStore
+from subject_files_port import SubjectMerge
 import client_registry
 import build_info_store
 import docs_store
@@ -170,3 +174,5 @@ file_fact_repositories: FactRepositories = fact_repository_store.FileFactReposit
 database_facts: FactRepository = fact_repository_store.SqliteFactRepository("", privacy_store, "")
 database_links: FactEntityLinks = entity_repository_store.SqliteFactLinks("")
 file_change: FactChange | None = file_facts.begin(publish=False).change
+curation: CurationStore = curation_store.SqliteCurationStore("")
+subject_merge: SubjectMerge = database_curation.ConfiguredSubjectFiles(None, None)

@@ -70,7 +70,7 @@ def test_removing_most_of_a_large_scope_is_flagged():
 
 def test_no_curated_table_has_a_spec():
     curated = {"facts", "fact_revisions", "fact_sources", "fact_entities", "fact_metric_links", "claims",
-               "claim_facts", "entities", "entity_aliases"}
+               "claim_facts", "entities", "entity_aliases", "subject_aliases"}
     import client_bootstrap
     specs = rules.CORE_SPECS + client_bootstrap.registry().refresh_specs(("concerts", "ratings", "scrobbles", "measurements"))
     assert not curated & {s.table for s in specs}

@@ -34,6 +34,7 @@ class RulesEditResult:
     not_in_git: bool = False
     directory: str = ""
     commit_error: Optional[str] = None
+    apply_error: Optional[str] = None     # written, but the database that is the source of truth did not take it
 
 
 def edit_rules(deps, edit, describe, allow_dirty, dry_run):

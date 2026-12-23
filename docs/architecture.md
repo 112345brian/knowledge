@@ -173,6 +173,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `building` | composition | composition root | Composition root of the database rebuild: binds `build_service` to its adapters and owns the session factory and the step registry. |
 | `client_bootstrap` | composition | composition root | Composition: the one place the base looks for the client's registration, and the only place that does. |
 | `container` | composition | composition root | The composition root of the whole application: one object that wires every use case for one `Locations` and one `Clock`. |
+| `database_curation` | composition | composition root | Composition root for where entities and subjects are kept. |
 | `database_facts` | composition | composition root | Composition root for where facts are kept. |
 | `db_export` | composition | composition root | Composition root (tach layer `composition`) for exporting the database to text files and importing them into a new database. |
 | `db_snapshot` | composition | composition root | Composition root (tach layer `composition`) for database snapshots and the in-place restore of chosen tables. |
@@ -181,6 +182,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `fact_ingest` | composition | composition root | The fact ingest (the facade: binds the use case in `fact_ingest_service` to the adapters a build step is given). |
 | `facts_batch` | composition | composition root | Batch add_facts (the facade: binds the use case in `facts_batch_service` to the real adapters and keeps the public API): the library… |
 | `lifecycle` | composition | composition root | Fact lifecycle (#8, #23): supersede, retract and set-visibility, each one appended revision. |
+| `live_storage` | composition | composition root | Composition root for the one question every storage choice asks: is the configured database marked as the source of truth? |
 | `mcp` | composition | composition root | Composition root for the MCP use case: binds `mcp_service` to the single-fact use case (`add_fact`) and the read side (`queries`), and… |
 | `migrate_memory` | composition | composition root | Import Claude Code memory files as private, pending facts (issue #29). |
 | `normal_outputs` | composition | composition root | What follows a build, composed: the table report and knowledge-normal.db, built and leak-tested. |
@@ -197,6 +199,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `build_info_store` | infrastructure | infrastructure | Build info and an inputs manifest (#47). |
 | `claims_store` | infrastructure | infrastructure | Adapter for claims: the stale-premise audit (#1) and the claims repository the build seeds through. |
 | `clock` | infrastructure | infrastructure | The system's clocks: where `Clock` (clock_port) is implemented. |
+| `curation_store` | infrastructure | infrastructure | SQLite adapter of the curation ports over the database that is the source of truth. |
 | `docs_store` | infrastructure | infrastructure | Adapter for `DocsFiles`: reads and writes the repository's own docs and sources under one root directory. |
 | `entities_store` | infrastructure | infrastructure | Entities as first-class rows (#42): the people, organizations, places, projects and substances facts are about. |
 | `entity_migration_store` | infrastructure | infrastructure | Moving privacy keywords onto private entities (#42). |
@@ -238,6 +241,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `add_fact_service` | application | application service | Append one ad hoc fact: the use case. |
 | `autobuild_service` | application | application service | The background rebuild, an application service (tach layer `application`): wait until the data has been quiet, rebuild once, and go again… |
 | `build_service` | application | application service | Rebuild the knowledge database: the use case behind `build.py` and `knowledge build`. |
+| `database_curation_service` | application | application service | Changing the entities, subjects and privacy floor of the database that is the source of truth: the use case. |
 | `database_revision_service` | application | application service | Adding a fact or saving its next revision to the database that is the source of truth, with what has to follow: the use case. |
 | `docs_service` | application | application service | Keep the generated regions of README.md and docs/\*.md in step with the code: `build` rewrites them, `check` reports drift. |
 | `entities_service` | application | application service | Entity command use cases. |
@@ -278,6 +282,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `claims_rules` | domain_services | domain service | Claim normalization and the premise-matching policy for seeding claims (#44). |
 | `client_registry` | domain_services | domain service | What the build knows about optional client sources, as data the client hands it: domain, no file, no db. |
 | `clock_port` | domain_services | domain service | Port for the application's clock. |
+| `curation_port` | domain_services | domain service | Ports for changing the entities and subjects of a database that is the source of truth: one session is one transaction, so an edit, the… |
 | `datafiles_port` | domain_services | domain service | Port for the data files a maintenance tool reads and rewrites: locked, atomic, byte-exact. |
 | `docs_files_port` | domain_services | domain service | Port for the files the documentation generator reads and writes: the docs, the two config files, and every module's source. |
 | `docs_rules` | domain_services | domain service | Generated documentation, the rules: which doc regions are rendered from code, and how (domain: no file, no import of the code it describes). |

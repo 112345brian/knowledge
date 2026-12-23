@@ -64,6 +64,50 @@ class SqliteEntityRepository:
         return None if row is None else row[0]
 
 
+def read_entities(con) -> List[entity_rules.Entity]:
+    """The entities a database holds, in key order."""
+    aliases: Dict[int, List[str]] = {}
+    for entity_id, alias in con.execute("SELECT entity_id, alias FROM entity_aliases ORDER BY alias"):
+        aliases.setdefault(entity_id, []).append(alias)
+    return [entity_rules.Entity(key, name, kind, tuple(aliases.get(row_id, ())), bool(private), external_id, notes)
+            for row_id, key, name, kind, private, external_id, notes in con.execute(
+                "SELECT id, entity_key, canonical_name, type, private, external_id, notes FROM entities "
+                "ORDER BY entity_key").fetchall()]
+
+
+def read_database(path) -> List[entity_rules.Entity]:
+    """The entities of the database at `path`, opened read-only; EntitiesError when it cannot be read."""
+    try:
+        with closing(sqlite3.connect(f"file:{path}?mode=ro", uri=True)) as con:
+            return read_entities(con)
+    except sqlite3.Error as e:
+        raise entity_rules.EntitiesError(f"could not read the entities of {path}: {e}") from e
+
+
+def replace_entities(con, entities: Sequence[entity_rules.Entity]) -> None:
+    """The stored entities become exactly these; an unchanged one keeps its row."""
+    old = {e.id: e for e in read_entities(con)}
+    new = {e.id: e for e in entities}
+    for key, entity in old.items():
+        if new.get(key) != entity:          # all removals first, so a name can move from one entity to another
+            con.execute("DELETE FROM entities WHERE entity_key = ?", (key,))
+    repository = SqliteEntityRepository(con)
+    for key, entity in new.items():
+        if old.get(key) != entity:
+            repository.add(entity)
+
+
+def write_links(con, fact_id, entity_keys) -> None:
+    """The fact's links become exactly these entities; unchanged links are left as they are."""
+    stored = {r[0] for r in con.execute("SELECT e.entity_key FROM fact_entities fe JOIN entities e ON e.id = fe.entity_id "
+                                        "WHERE fe.fact_id = ?", (fact_id,))}
+    if stored == set(entity_keys):
+        return
+    con.execute("DELETE FROM fact_entities WHERE fact_id = ?", (fact_id,))
+    con.executemany("INSERT INTO fact_entities (fact_id, entity_id) SELECT ?, id FROM entities WHERE entity_key = ?",
+                    [(fact_id, key) for key in entity_keys])
+
+
 class SqliteFactLinks:
     """`fact_repository_port.FactEntityLinks` over the database at `path`, with the entities that database holds."""
 
@@ -77,16 +121,9 @@ class SqliteFactLinks:
 
     def entities(self) -> List[entity_rules.Entity]:
         with closing(sqlite3.connect(self._path)) as con:
-            aliases: Dict[int, List[str]] = {}
-            for entity_id, alias in con.execute("SELECT entity_id, alias FROM entity_aliases ORDER BY alias"):
-                aliases.setdefault(entity_id, []).append(alias)
-            return [entity_rules.Entity(key, name, kind, tuple(aliases.get(row_id, ())), bool(private))
-                    for row_id, key, name, kind, private in con.execute(
-                        "SELECT id, entity_key, canonical_name, type, private FROM entities ORDER BY entity_key")]
+            return read_entities(con)
 
     def replace_links(self, fact_id: r.FactId, entity_keys: Sequence[str]) -> None:
         with closing(sqlite3.connect(self._path)) as con, con:
             con.execute("PRAGMA foreign_keys = ON")
-            con.execute("DELETE FROM fact_entities WHERE fact_id = ?", (fact_id,))
-            con.executemany("INSERT INTO fact_entities (fact_id, entity_id) "
-                            "SELECT ?, id FROM entities WHERE entity_key = ?", [(fact_id, key) for key in entity_keys])
+            write_links(con, fact_id, entity_keys)
