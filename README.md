@@ -158,6 +158,7 @@ and `<command> --help` for its options. Read commands accept `--json`.
 | `db restore-tables` | Replace chosen tables inside an existing database from a snapshot or an export folder, in one transaction. |
 | `db snapshot` | Take a verified snapshot of the database and keep only the newest ones. |
 | `db snapshots` | List the snapshots, newest first. |
+| `db switch` | Make a fresh build of the files the source of truth, after copying the current database aside. |
 | `db verify` | Exit 1 when the backup folder differs from the database for the selection; writes nothing. |
 | `docs build` | Rewrite every generated region of README.md and docs/\*.md from the code. |
 | `docs check` | Fail (exit 1) when a generated region differs from what the code renders; writes nothing. |

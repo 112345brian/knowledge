@@ -165,6 +165,12 @@ List the snapshots, newest first.
 - `--db DB`: Database (default: the configured one).
 - `--dir DIRECTORY`: Snapshot directory (default: snapshots/ beside the database).
 
+### `db switch`
+
+Make a fresh build of the files the source of truth, after copying the current database aside. The files stop being written.
+
+- `--dry-run`: Build and check the new database, then keep nothing.
+
 ### `db verify`
 
 Exit 1 when the backup folder differs from the database for the selection; writes nothing.

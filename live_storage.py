@@ -4,22 +4,40 @@ subject tags are the rules file's either way, private entities come from whichev
 
 __arbor__ = {"ring": "composition"}
 
+import contextlib
 from dataclasses import replace
 
 import build_rules
 import entity_repository_store
 import entity_rules
 import local_buildfiles
+import locks
 import privacy
 import privacy_store
 
 
 def is_live(locations, files=local_buildfiles):
-    """Whether the database holds the truth. Asked on each use, so a long-running server follows the mark."""
+    """Whether the database holds the truth. Asked on each use, so a long-running server follows the mark. Raises
+    LiveDatabaseError when it should and is missing or damaged (`build_rules.database_is_the_truth`)."""
     try:
-        return files.application_id(locations.db_path) == build_rules.LIVE_APPLICATION_ID
-    except OSError:         # unreadable: it may be the truth, so the files must not be written instead
-        return True
+        application_id = files.application_id(locations.db_path)
+    except OSError:
+        application_id = None
+    marked = [m for m in locations.live_markers if files.exists(m)]
+    return build_rules.database_is_the_truth(application_id, marked, locations.db_path)
+
+
+def switch_lock_path(locations):
+    """The lock the switch holds, and every write to the files holds while it asks whether they are still the truth."""
+    return locks.lock_path(locations.live_markers[0])
+
+
+@contextlib.contextmanager
+def files_writer(locations, files=local_buildfiles):
+    """Hold the files against a switch for one write; yields why the files may no longer be written, or None."""
+    with locks.file_lock(switch_lock_path(locations)):
+        yield ("the database became the source of truth while this was waiting; run the command again"
+               if is_live(locations, files) else None)
 
 
 class LiveRules:

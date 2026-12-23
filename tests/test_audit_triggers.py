@@ -165,10 +165,9 @@ def test_identifiers_and_keyless_tables_are_refused():
         live.audit_trigger_sql("facts", [("id", 0)])
 
 
-def test_the_audit_install_has_no_production_caller_until_the_docs_say_it_does():
-    """Today nothing installs the audit triggers on the real database (docs/db-source-of-truth.md, increment 2a, says so).
-    When a command, the Container or the MCP server starts calling `install`/`set_context`, this fails: update that
-    paragraph (and any release note) in the same change instead of leaving the docs claiming the opposite."""
+def test_the_audit_modules_callers_are_the_ones_the_docs_name():
+    """docs/db-source-of-truth.md (2a) names who installs the audit triggers and who names the writer. A new caller
+    updates that paragraph (and any release note) in the same change."""
     import glob
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     callers = []
@@ -179,4 +178,5 @@ def test_the_audit_install_has_no_production_caller_until_the_docs_say_it_does()
         text = open(path, encoding="utf-8").read()
         if re.search(r"^\s*(import|from)\s+live_schema_store\b", text, re.M):
             callers.append(rel)
-    assert callers == [], f"{callers} use live_schema_store: update docs/db-source-of-truth.md (2a) and this test"
+    assert sorted(callers) == ["curation_store.py", "fact_repository_store.py", "refresh_store.py", "snapshot_store.py",
+                              "switch_store.py"], f"{callers} use live_schema_store: update docs/db-source-of-truth.md (2a) and this test"

@@ -20,6 +20,25 @@ DB_SIDECARS = ("", "-journal", "-wal", "-shm")
 LIVE_APPLICATION_ID = 0x4B4E4C56
 
 
+class LiveDatabaseError(Exception):
+    """The database should be the source of truth and is not there to be it. Nothing may fall back to the files."""
+
+
+def database_is_the_truth(application_id, marked_outside, db_path) -> bool:
+    """Whether the database holds the facts. `application_id` is its mark (None: unreadable); `marked_outside` names
+    the marker files that exist. With no marker the database's own mark decides, and an unreadable one counts as
+    marked. With a marker, anything but a marked database raises LiveDatabaseError."""
+    if application_id == LIVE_APPLICATION_ID:
+        return True
+    if not marked_outside:
+        return application_id is None
+    raise LiveDatabaseError(
+        f"{db_path} is the source of truth ({marked_outside[0]} says so) but it is missing, damaged or not that "
+        "database. Nothing was written, and the files are not used in its place. Move any file at that path aside, "
+        "then put it back from the newest copy in the `snapshots` folder beside it: `knowledge.py db restore --from "
+        "COPY --into " + str(db_path) + "`.")
+
+
 class BuildError(Exception):
     """A build stage failed; `stage` names it: a step filename, or one of STAGES."""
     def __init__(self, stage, cause):

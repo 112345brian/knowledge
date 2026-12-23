@@ -8,6 +8,7 @@ import contextlib
 import sqlite3
 
 import build_rules
+import live_schema_store
 import entity_repository_store
 import privacy_store
 import subject_repository_store
@@ -84,7 +85,8 @@ class SqliteCurationStore:
                 con.execute("BEGIN IMMEDIATE")          # closing without COMMIT undoes everything
                 if con.execute("PRAGMA application_id").fetchone()[0] != build_rules.LIVE_APPLICATION_ID:
                     raise CurationError("this database is built from files; change the files instead")
-                yield _Session(con)
+                with live_schema_store.writing_as(con, "curation"):
+                    yield _Session(con)
             finally:
                 con.close()
         except (sqlite3.Error, AliasRejected) as e:

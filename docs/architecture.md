@@ -177,6 +177,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `database_facts` | composition | composition root | Composition root for where facts are kept. |
 | `db_export` | composition | composition root | Composition root (tach layer `composition`) for exporting the database to text files and importing them into a new database. |
 | `db_snapshot` | composition | composition root | Composition root (tach layer `composition`) for database snapshots and the in-place restore of chosen tables. |
+| `db_switch` | composition | composition root | Composition root (tach layer `composition`) of `knowledge.py db switch`: binds `switch_service` to the files, the build and the normal… |
 | `docs` | composition | composition root | Composition root for checking and rebuilding the generated documentation regions. |
 | `entities` | composition | composition root | Composition root for entity command use cases. |
 | `fact_ingest` | composition | composition root | The fact ingest (the facade: binds the use case in `fact_ingest_service` to the adapters a build step is given). |
@@ -238,6 +239,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `sql_runner_store` | infrastructure | infrastructure | Adapter for `sql_runner_port.SqlRunner`: executes scripts and statements against a sqlite file. |
 | `subject_repository_store` | infrastructure | infrastructure | SQLite adapter for `build_repositories_port.SubjectRepository` over the build database's subjects tables. |
 | `subjects_store` | infrastructure | infrastructure | The subject hierarchy as data (#43). |
+| `switch_store` | infrastructure | infrastructure | Adapter for `switch_port.SwitchStore` over the database, the data directory's git repository and the build. |
 | `add_fact_service` | application | application service | Append one ad hoc fact: the use case. |
 | `autobuild_service` | application | application service | The background rebuild, an application service (tach layer `application`): wait until the data has been quiet, rebuild once, and go again… |
 | `build_service` | application | application service | Rebuild the knowledge database: the use case behind `build.py` and `knowledge build`. |
@@ -268,6 +270,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `source_ingest_service` | application | application service | Application service for loading sources: store the records a reader produced, validate and store their relations, and record the vault… |
 | `subject_hierarchy_service` | application | application service | Subject hierarchy use cases: load the hierarchy file's entries into the stored subjects, and find (or create) the subject a fact is filed… |
 | `subjects_service` | application | application service | Subject command use cases. |
+| `switch_service` | application | application service | Make a fresh build the source of truth (docs/db-source-of-truth.md). |
 | `add_fact_port` | domain_services | domain service | Port exposing the single-fact use case to batch and migration flows. |
 | `audit_rules` | domain_services | domain service | Which tables the live database audits and how its fact history is protected (docs/db-source-of-truth.md, "Logging"), pure. |
 | `autobuild_port` | domain_services | domain service | The port the background rebuild reaches the world through (tach layer `domain_services`): the data's change times, the clock, sleeping and… |
@@ -332,6 +335,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `sql_runner_port` | domain_services | domain service | Port for running SQL against a database file by path: the leak self-test's fixture builder and its marker-injection step. |
 | `step_stores_port` | domain_services | domain service | Port for the data a build step loads from the private data files and the table writers that belong with them. |
 | `subject_files_port` | domain_services | domain service | Port for editing the persisted subject hierarchy: the I/O only. |
+| `switch_port` | domain_services | domain service | Domain service (tach layer `domain_services`): the port of the switch that makes a database the source of truth. |
 | `acquisition_rules` | model | model | What a source's acquisition record may hold (when, how, from where, a note): the vocabulary and the validation of the data-supplied… |
 | `entity_rules` | model | model | Entities as values: the vocabulary, the validation of an entities file, matching and the pure edits. |
 | `fact_entry` | model | model | The fact entry and the revision record as types with behaviour. |

@@ -79,10 +79,15 @@ def main(argv=None):
         print("usage: normal_db.py FULL_DB OUT_DIR   (builds OUT_DIR/knowledge-normal.db)", file=sys.stderr)
         return 2
     try:
+        import build_rules
+        import live_storage
         import local_buildfiles
         import paths
         import privacy_store
-        rules = privacy_store.load_rules(paths.load().privacy_rules())
+        # a database that is the source of truth holds its own private entities: entities.json is out of date for it
+        live = local_buildfiles.application_id(argv[0]) == build_rules.LIVE_APPLICATION_ID
+        source = live_storage.LiveRules(argv[0]) if live else privacy_store
+        rules = source.load_rules(paths.load().privacy_rules())
         path, counts = build_normal_atomic(local_buildfiles, argv[0], argv[1], rules)
     except Exception as e:
         print(f"error: normal DB build failed: {e}", file=sys.stderr)

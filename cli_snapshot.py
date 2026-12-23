@@ -57,6 +57,30 @@ def cmd_restore(ctx: typer.Context, source: str = typer.Option(..., "--from", he
     print(f"restored {source} to {into} (schema version {version})")
 
 
+def cmd_switch(ctx: typer.Context,
+               dry_run: bool = typer.Option(False, "--dry-run", help="Build and check the new database, then keep nothing.")):
+    """Build afresh, switch, and say what was kept."""
+    result = ctx.obj.db_switch(lambda line: print(line, file=sys.stderr)).switch_database(dry_run)
+    if result.refused is not None:
+        fail(result.refused)
+    counts = ", ".join(f"{n} {name}" for name, n in result.counts.items())
+    if result.finished_earlier:
+        print("would write the missing markers" if dry_run else "the database was already switched; wrote the missing markers")
+    elif dry_run:
+        print(f"dry run: a switch would make a fresh build of commit {result.data_commit} the source of truth ({counts}). "
+              "Nothing was changed.")
+    else:
+        print(f"Switched: the database is the source of truth ({counts}), built from commit {result.data_commit}.")
+        if result.previous:
+            print(f"The database it replaced: {result.previous}")
+        if result.first:
+            print(f"A copy of the new one: {result.first}")
+    for problem in result.problems:
+        print(f"error: {problem}", file=sys.stderr)
+    if result.problems:
+        raise typer.Exit(3)
+
+
 def cmd_restore_tables(ctx: typer.Context, table: List[str] = typer.Option(..., "--table", help="A table to replace (repeatable)."),
                        from_snapshot: Optional[str] = typer.Option(None, "--from-snapshot", help="Take the rows from this snapshot file."),
                        from_export: Optional[str] = typer.Option(None, "--from-export", help="Take the rows from this export folder."),
@@ -112,5 +136,6 @@ def register(db_app: typer.Typer) -> None:
     db_app.command("refresh", help="Merge the input files into a database that is the source of truth, after a snapshot.")(cmd_refresh)
     db_app.command("snapshot", help="Take a verified snapshot of the database and keep only the newest ones.")(cmd_snapshot)
     db_app.command("snapshots", help="List the snapshots, newest first.")(cmd_snapshots)
+    db_app.command("switch", help="Make a fresh build of the files the source of truth, after copying the current database aside. The files stop being written.")(cmd_switch)
     db_app.command("restore", help="Copy a snapshot to a NEW database file. Never overwrites.")(cmd_restore)
     db_app.command("restore-tables", help="Replace chosen tables inside an existing database from a snapshot or an export folder, in one transaction.")(cmd_restore_tables)

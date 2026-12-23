@@ -30,7 +30,9 @@ import client_bootstrap
 import local_buildfiles
 import normal_outputs
 import queries
+import db_switch
 import refresh
+import snapshot_store
 import review
 import rules_edit
 import scripts
@@ -39,6 +41,9 @@ import subjects
 
 
 class Container:
+    # what a command meets when the database it reads is damaged or absent; the CLI answers it without a traceback
+    UNREADABLE_DATABASE = snapshot_store.UNREADABLE_DATABASE
+
     def __init__(self, locations=None, clock=None):
         self._locations = locations
         self._clock = clock
@@ -172,6 +177,11 @@ class Container:
         """Refresh the live database's imported tables from the input files (`refresh.compose`)."""
         outputs = normal_outputs.NormalOutputs(local_buildfiles, self.locations)
         return refresh.compose(self.locations, self.clock, self.build_use_case(outputs), client_bootstrap.registry(), emit)
+
+    def db_switch(self, emit=lambda line: None):
+        """Make a fresh build the source of truth (`db_switch.compose`)."""
+        outputs = normal_outputs.NormalOutputs(local_buildfiles, self.locations)
+        return db_switch.compose(self.locations, self.clock, self.build_use_case(outputs), outputs, emit)
 
     def build_use_case(self, outputs, files=None):
         """The rebuild use case (`build_service`): `rebuild(emit)`, `check(emit)`, `build_database(path, sources, emit)`.

@@ -73,4 +73,5 @@ class ConfiguredFactRepositories:
         """The repository that holds the facts for this call."""
         if live_storage.is_live(self._locations, self._files):
             return compose(self._locations, files=self._files)
-        return fact_repository_store.FileFactRepository(data_dir, db, self._git, facts_file)
+        return fact_repository_store.FileFactRepository(data_dir, db, self._git, facts_file,
+                                                        lambda: live_storage.files_writer(self._locations, self._files))

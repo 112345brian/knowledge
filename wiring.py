@@ -31,6 +31,7 @@ from clock_port import Clock
 from datafiles_port import DataFiles
 from docs_files_port import DocsFiles
 from export_port import ExportFiles, ExportReads, ExportScope, ImportTarget, NotesFiles
+from switch_port import SwitchStore
 from snapshot_port import SchemaMigrations, Snapshots, TableRestore
 from entity_files_port import EntityFileReader, EntityFiles
 from entity_migration_port import EntityMigration
@@ -100,7 +101,7 @@ PORT_PROTOCOLS = {
     "sessions": SessionFactory, "steps": StepRegistry, "provenance": ProvenanceReader,
     "outputs": BuildOutputs, "refresh_store": RefreshStore, "scratch": ScratchBuild,
     "export_reads": ExportReads, "export_files": ExportFiles, "import_target": ImportTarget,
-    "export_scope": ExportScope, "snapshots": Snapshots, "table_restore": TableRestore, "snapshot_reads": ExportReads, "notes_source": NotesFiles, "notes_target": NotesFiles,
+    "export_scope": ExportScope, "switch_store": SwitchStore, "snapshots": Snapshots, "table_restore": TableRestore, "snapshot_reads": ExportReads, "notes_source": NotesFiles, "notes_target": NotesFiles,
     "docs_files": DocsFiles, "world": AutobuildWorld, "builder": Builder, "migrations": SchemaMigrations, "capture": FactCapture, "lookup": FactLookup, "session": Session, "source_pages": SourcePages,
 }
 

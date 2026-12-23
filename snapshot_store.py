@@ -14,11 +14,15 @@ import tempfile
 from typing import Any, List, Mapping, Optional, Sequence, Tuple
 
 import audit_rules
+import live_schema_store
 from migration_rules import MigrationError
 import snapshot_rules
 from export_store import readonly_uri
 from snapshot_rules import SnapshotError
 
+
+# what a command meets when the database it reads is damaged or absent; the CLI answers it without a traceback
+UNREADABLE_DATABASE = sqlite3.DatabaseError
 
 def _problems(con: sqlite3.Connection) -> List[str]:
     return [r[0] for r in con.execute("PRAGMA integrity_check") if r[0] != "ok"]
@@ -137,6 +141,9 @@ class SqliteSchemaMigrations:
             broken = set(con.execute("PRAGMA foreign_key_check").fetchall())
             for statement in statements:
                 con.execute(statement)
+            if con.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'audit_log'").fetchone():
+                for statement in live_schema_store.trigger_statements(con):
+                    con.execute(statement)
             introduced = set(con.execute("PRAGMA foreign_key_check").fetchall()) - broken
             if introduced:
                 tables = ", ".join(sorted({row[0] for row in introduced}))

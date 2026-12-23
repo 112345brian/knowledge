@@ -5,11 +5,12 @@ __arbor__ = {"ring": "infrastructure"}
 
 import os
 import sqlite3
-from contextlib import closing
+from contextlib import closing, nullcontext
 
 import add_fact_store
 import build_rules
 import fact_save
+import live_schema_store
 import migrate_memory_store
 import privacy
 import privacy_store
@@ -81,10 +82,10 @@ def _latest(history):
 class FileFactRepository:
     """The entry files and the revision log in `data_dir`; publishing commits what was written with `git` (a
     PrivateGit). `db` is the built database, for fact ids, sources and the subject tree; `facts_file` is where new
-    facts are appended."""
+    facts are appended. `guard()` is held around each write and yields why the files may not be written, or None."""
 
-    def __init__(self, data_dir, db=None, git=None, facts_file=None):
-        self._dir, self._db, self._git = data_dir, db, git
+    def __init__(self, data_dir, db=None, git=None, facts_file=None, guard=nullcontext):
+        self._dir, self._db, self._git, self._guard = data_dir, db, git, guard
         self._facts = facts_file or join_path(data_dir, FACTS_FILENAME)
 
     def citekey_problem(self, citekey):
@@ -182,12 +183,12 @@ class FileFactRepository:
                     self._git.ensure_clean_tree(repo)
             except self._git.PrivateGitError as e:
                 return Begun(False, errors=[str(e)])
-        return Begun(True, _FileChange(self._dir, self._facts, self._git, repo), notes, repo=repo)
+        return Begun(True, _FileChange(self._dir, self._facts, self._git, repo, self._guard), notes, repo=repo)
 
 
 class _FileChange:
-    def __init__(self, data_dir, facts_file, git, repo):
-        self._dir, self._facts, self._git, self._repo = data_dir, facts_file, git, repo
+    def __init__(self, data_dir, facts_file, git, repo, guard):
+        self._dir, self._facts, self._git, self._repo, self._guard = data_dir, facts_file, git, repo, guard
         self._written: list = []
 
     def _log(self):
@@ -198,6 +199,10 @@ class _FileChange:
             self._written.append(path)
 
     def append_records(self, records, reject=None):
+        with self._guard() as refused:
+            return Added(False, errors=[refused]) if refused else self._append_records(records, reject)
+
+    def _append_records(self, records, reject):
         try:
             check = None
             if reject is not None:      # a repeat is a repeat of any recorded fact, whichever file holds it
@@ -220,8 +225,11 @@ class _FileChange:
         return Added(True, rejected, total)
 
     def append_revision(self, source_key, changes, reason, via, session_id=None, expect=None, *, clock):
-        result = revisions_store.append_revision(source_key, changes, reason, via, session_id, data_dir=self._dir,
-                                                 expect=expect, clock=clock)
+        with self._guard() as refused:
+            if refused:
+                return revisions.RevisionResult(False, [refused])
+            result = revisions_store.append_revision(source_key, changes, reason, via, session_id, data_dir=self._dir,
+                                                     expect=expect, clock=clock)
         if result.ok:
             self._wrote(self._log())
         return result
@@ -313,17 +321,19 @@ class SqliteFactRepository:
         con.execute("BEGIN IMMEDIATE")           # closing without COMMIT undoes everything
         if con.execute("PRAGMA application_id").fetchone()[0] != build_rules.LIVE_APPLICATION_ID:
             return Added(False, errors=["this database is built from files; change the fact there"])
-        recorded, rejected = _rows(con, _ORIGINALS), []
-        for index, entry in enumerate(records):
-            reason = reject(recorded, entry) if reject is not None else None
-            if reason:
-                rejected.append((index, reason))
-                continue
-            problem = self._ingest(con, entry)
-            if problem:
-                return Added(False, errors=[problem])
-            recorded.append(entry)
-        privacy_store.SqlitePrivacyRepository(con).raise_history_of_private_facts()
+        first = records[0] if records else {}
+        with live_schema_store.writing_as(con, first.get("captured_via") or "add-fact", first.get("session_id")):
+            recorded, rejected = _rows(con, _ORIGINALS), []
+            for index, entry in enumerate(records):
+                reason = reject(recorded, entry) if reject is not None else None
+                if reason:
+                    rejected.append((index, reason))
+                    continue
+                problem = self._ingest(con, entry)
+                if problem:
+                    return Added(False, errors=[problem])
+                recorded.append(entry)
+            privacy_store.SqlitePrivacyRepository(con).raise_history_of_private_facts()
         total = con.execute("SELECT COUNT(*) FROM facts").fetchone()[0]
         con.execute("COMMIT")
         return Added(True, rejected, total)
@@ -400,15 +410,16 @@ class SqliteFactRepository:
             return result
         rev = result.revision
         assert rev is not None          # an ok result always carries one
-        ids = dict(con.execute("SELECT source_key, id FROM facts WHERE source_key IS NOT NULL"))
-        repository = revisions_store.SqliteRevisionRepository(con)
-        repository.insert(ids[source_key], rev)
-        repository.write_back(revision_apply_rules.write_back(ids[source_key], rev, ids))
-        floor = privacy_store.SqlitePrivacyRepository(con)
-        outcome = floor.apply_rules(rules)
-        floor.raise_history_of_private_facts()
-        if ids[source_key] in {fact_id for fact_id, _ in outcome.raised}:      # report what was stored
-            rev = {**rev, "visibility": "private"}
+        with live_schema_store.writing_as(con, via, session_id):
+            ids = dict(con.execute("SELECT source_key, id FROM facts WHERE source_key IS NOT NULL"))
+            repository = revisions_store.SqliteRevisionRepository(con)
+            repository.insert(ids[source_key], rev)
+            repository.write_back(revision_apply_rules.write_back(ids[source_key], rev, ids))
+            floor = privacy_store.SqlitePrivacyRepository(con)
+            outcome = floor.apply_rules(rules)
+            floor.raise_history_of_private_facts()
+            if ids[source_key] in {fact_id for fact_id, _ in outcome.raised}:      # report what was stored
+                rev = {**rev, "visibility": "private"}
         con.execute("COMMIT")
         return revisions.RevisionResult(True, revision=rev)
 

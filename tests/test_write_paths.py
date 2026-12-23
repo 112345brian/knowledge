@@ -40,6 +40,7 @@ WRITERS = {
     "subjects_store.py": {"edit_files"},
     "entity_migration_store.py": {"save_rules", "edit_files"},
     "private_edit_store.py": {"commit_private_change"},
+    "switch_store.py": {"commit_private_change"},          # commits the marker the switch leaves in the data directory
 }
 READERS = {
     "queries_service.py": {"search_facts", "list_facts", "get_fact", "get_history", "fact_as_of", "list_pending"},

@@ -10,6 +10,7 @@ with no context is audited as `via='unknown'`, never skipped.
 
 __arbor__ = {"ring": "infrastructure"}
 
+import contextlib
 import os
 import sqlite3
 from typing import List, Optional, Sequence
@@ -75,6 +76,16 @@ def install(con: sqlite3.Connection) -> List[str]:
     installed. A curated table that this database lacks is skipped, not an error (a fixture may hold a subset)."""
     with open(LIVE_SQL, encoding="utf-8") as f:
         con.executescript(f.read())
+    statements = trigger_statements(con)
+    with con:
+        for sql in statements:
+            con.execute(sql)
+    return [s.split()[2] for s in statements if s.startswith("CREATE TRIGGER")]
+
+
+def trigger_statements(con: sqlite3.Connection) -> List[str]:
+    """The DROP + CREATE statements for the tables this database has now. A schema change must run them again, inside
+    its own transaction: rebuilding a table drops the triggers on it."""
     statements: List[str] = []
     for table in audit_rules.AUDITED_TABLES:
         columns = _columns(con, table)
@@ -83,10 +94,19 @@ def install(con: sqlite3.Connection) -> List[str]:
     revisions = _columns(con, audit_rules.REVISIONS_TABLE)
     if revisions:
         statements += revisions_guard_sql(revisions)
-    with con:
-        for sql in statements:
-            con.execute(sql)
-    return [s.split()[2] for s in statements if s.startswith("CREATE TRIGGER")]
+    return statements
+
+
+@contextlib.contextmanager
+def writing_as(con: sqlite3.Connection, via: str, session_id: Optional[str] = None):
+    """Name the writer inside a transaction the caller has already begun, and forget them before it is committed (by
+    the caller, after this block). Commits nothing itself. A database without the live tables audits nothing."""
+    if not con.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'audit_context'").fetchone():
+        yield
+        return
+    con.execute("INSERT OR REPLACE INTO audit_context (id, via, session_id) VALUES (1, ?, ?)", (via, session_id))
+    yield
+    con.execute("DELETE FROM audit_context")
 
 
 def set_context(con: sqlite3.Connection, via: str, session_id: Optional[str] = None, at: Optional[str] = None) -> None:

@@ -6,6 +6,7 @@ __arbor__ = {"ring": "infrastructure"}
 import contextlib
 import sqlite3
 
+import live_schema_store
 import privacy_store
 from refresh_rules import RefreshError
 
@@ -83,7 +84,8 @@ class SqliteRefreshStore:
             live.execute("PRAGMA foreign_keys = ON")
             live.execute("BEGIN IMMEDIATE")
             try:
-                yield _Session(live, scratch)
+                with live_schema_store.writing_as(live, "refresh"):
+                    yield _Session(live, scratch)
                 live.execute("COMMIT")
             except BaseException as e:
                 live.execute("ROLLBACK")

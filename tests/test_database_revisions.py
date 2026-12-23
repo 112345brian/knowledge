@@ -102,3 +102,61 @@ def test_only_the_composition_root_constructs_the_bare_database_adapter():
             if isinstance(node, ast.ImportFrom) and node.module == "fact_repository_store":
                 assert "SqliteFactRepository" not in [a.name for a in node.names], path
     assert built == ["database_facts.py"]
+
+
+def _count_builds(monkeypatch, error=None):
+    import normal_db_service
+    built, real = [], normal_db_service.build_normal_atomic
+
+    def build(*args, **kwargs):
+        built.append(1)
+        if error:
+            raise OSError(error)
+        return real(*args, **kwargs)
+    monkeypatch.setattr("normal_db_service.build_normal_atomic", build)
+    return built
+
+
+def _new(published, key):
+    return entry(key, statement=f"Added {key}.", date_added="2026-09-02", visibility="normal")
+
+
+def test_many_added_facts_rebuild_the_normal_database_once_when_published(published, monkeypatch):
+    repo, path, _ = published
+    records = [_new(published, "n1"), _new(published, "n2")]
+    built, change = _count_builds(monkeypatch), repo.begin().change
+    for record in records:
+        assert change.append_records([record]).ok
+    assert built == []
+    assert change.publish("m").problem is None and built == [1]
+    assert change.publish("m").problem is None and built == [1]           # nothing left to do
+    assert sorted(query(path, "SELECT source_key FROM facts WHERE source_key IN ('n1', 'n2')")) == ["n1", "n2"]
+
+
+def test_added_facts_whose_normal_database_cannot_be_rebuilt_are_reported_and_it_is_removed(published, monkeypatch):
+    repo, _, normal = published
+    record, _ = _new(published, "n3"), _count_builds(monkeypatch, "disk full")
+    change = repo.begin().change
+    assert change.append_records([record]).ok
+    published_as = change.publish("m")
+    assert "disk full" in published_as.problem and not os.path.exists(normal)
+
+
+def test_every_caller_that_adds_facts_also_publishes_them():
+    """The normal database is rebuilt at `publish`, so a function that appends and never publishes leaves it behind."""
+    import ast
+    import glob
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    missing = []
+    for path in glob.glob(os.path.join(root, "*.py")):
+        with open(path, encoding="utf-8") as f:
+            tree = ast.parse(f.read())
+        for fn in [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]:
+            if fn.name in ("append_records", "_append_records"):   # the port's implementations, not callers
+                continue
+            calls = [n for n in ast.walk(fn) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)]
+            adds = any(c.func.attr == "append_records"
+                       or (c.func.attr == "append_fact" and any(k.arg == "change" for k in c.keywords)) for c in calls)
+            if adds and not any(c.func.attr == "publish" for c in calls):
+                missing.append(f"{os.path.basename(path)}:{fn.name}")
+    assert missing == []

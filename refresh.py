@@ -35,6 +35,7 @@ class Refresh:
         self._deps, self._locations, self._clients = deps, locations, clients
 
     def refresh_database(self, allow_large_delete=False):
+        live_storage.is_live(self._locations)      # a missing or damaged source of truth says so before anything runs
         sources = self._clients.check(self._locations.client_sources)
         with locks.file_lock(locks.lock_path(self._locations.db_path)):
             return refresh_service.refresh(

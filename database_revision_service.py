@@ -2,7 +2,8 @@
 Application ring (tach layer `application`).
 
 The repository writes the revision and the privacy floor in one transaction. After it, the fact's entity links are
-made to match its new text and knowledge-normal.db is rebuilt; if either fails the normal database is removed, since
+made to match its new text and knowledge-normal.db is rebuilt (added facts: once, at `publish`, however many there
+were; until then the old normal database lacks them, which hides nothing it should hide). If either fails the normal database is removed, since
 an old one could still serve what was just retracted or made private. The revision stays saved, and `publish` says the
 rest was not done.
 """
@@ -10,7 +11,7 @@ rest was not done.
 __arbor__ = {"ring": "application"}
 
 from dataclasses import dataclass
-from typing import Callable, ContextManager, Sequence, TypeVar
+from typing import Callable, ContextManager, List, Sequence, TypeVar
 
 import entity_link_rules
 from build_port import BuildOutputs
@@ -84,27 +85,38 @@ class PublishedFactRepository:
             return begun
         return Begun(True, _PublishedChange(self, begun.change), begun.notes, stored_in=begun.stored_in)
 
-    def write(self, write: Callable[[], _Result], written: Callable[[_Result], Sequence[str]]):
+    def write(self, write: Callable[[], _Result], written: Callable[[_Result], Sequence[str]], rebuild=True):
         """(result, why it is not published or None) for one write of `write()`, under the rebuild lock.
-        `written(result)` names the source keys it saved."""
+        `written(result)` names the source keys it saved. With `rebuild` false the normal database is left for
+        `rebuild_normal`."""
         result, problem = None, None
         try:
             with self._rebuild_lock():
                 result = write()
                 keys = written(result)
                 if keys:
-                    self._publish(keys)
+                    self._publish(keys, rebuild)
         except Exception as e:      # the port answers with a result, whatever failed
             if result is None or not result.ok:
                 return None, str(e)
             problem = str(e)
         return result, problem
 
-    def _publish(self, source_keys):
+    def rebuild_normal(self):
+        """Why the normal database could not be rebuilt under the rebuild lock, or None."""
+        try:
+            with self._rebuild_lock():
+                self._publish((), True)
+        except Exception as e:
+            return str(e)
+        return None
+
+    def _publish(self, source_keys, rebuild):
         try:
             for source_key in source_keys:
                 self._relink(source_key)
-            self._deps.outputs.build_normal(self.path, self._dir)
+            if rebuild:
+                self._deps.outputs.build_normal(self.path, self._dir)
         except BaseException as e:
             self._deps.outputs.discard_normal(self._dir)
             if isinstance(e, Exception):
@@ -120,12 +132,20 @@ class PublishedFactRepository:
 class _PublishedChange:
     def __init__(self, repository: PublishedFactRepository, change: FactChange):
         self._repository, self._change, self._problem = repository, change, None
+        self._stale = False
 
     def append_records(self, records, reject=None):
         def keys(added):
             left_out = {i for i, _ in added.rejected}
             return [str(r["source_key"]) for i, r in enumerate(records) if added.ok and i not in left_out]
-        added, problem = self._repository.write(lambda: self._change.append_records(records, reject), keys)
+        saved: List[str] = []
+
+        def remember(result):
+            saved.extend(keys(result))
+            return saved
+        added, problem = self._repository.write(lambda: self._change.append_records(records, reject), remember,
+                                                rebuild=False)
+        self._stale = self._stale or bool(saved)
         if added is None:
             return Added(False, errors=[problem])
         self._problem = self._problem or problem
@@ -141,5 +161,9 @@ class _PublishedChange:
         return result
 
     def publish(self, message):
+        # after a failure the normal database stays removed: a rebuild could serve a fact whose links are wrong
+        if self._stale and self._problem is None:
+            self._problem = self._repository.rebuild_normal()
+        self._stale = False
         problem = None if self._problem is None else f"NOT published: {self._problem}"
         return Published(str(self._repository.path), problem=problem, detail=problem)

@@ -4,7 +4,10 @@ Composition root (tach layer `composition`)."""
 
 __arbor__ = {"ring": "composition"}
 
+import contextlib
+
 import add_fact_store
+import build_rules
 import curation_store
 import database_curation_service
 import entities_store
@@ -59,6 +62,15 @@ class DatabaseCuration:
         return database_curation_service.merge_subjects(self.deps, self.target, old, into, dry_run)
 
 
+@contextlib.contextmanager
+def _files_writer(locations):
+    """`live_storage.files_writer` for the commands, which answer a refusal by stopping."""
+    with live_storage.files_writer(locations) as refused:
+        if refused:
+            raise build_rules.LiveDatabaseError(refused)
+        yield
+
+
 class _Configured:
     def __init__(self, locations, clock):
         self._locations, self._clock = locations, clock
@@ -82,13 +94,15 @@ class ConfiguredEntityFiles(_Configured):
     def save(self, entities, path):
         """Store exactly these entities."""
         if not self._live():
-            return entities_store.save(entities, path)
+            with _files_writer(self._locations):
+                return entities_store.save(entities, path)
         self._database().edit_entities(lambda current: (list(entities), True), "replace the entities")
 
     def edit_file(self, edit, what, message, allow_dirty=False, dry_run=False, *, path, git):
         """Apply a pure entity edit to the storage in use."""
         if not self._live():
-            return entities_store.edit_file(edit, what, message, allow_dirty, dry_run, path=path, git=git)
+            with _files_writer(self._locations):
+                return entities_store.edit_file(edit, what, message, allow_dirty, dry_run, path=path, git=git)
         return self._database().edit_entities(edit, what, dry_run)
 
 
@@ -98,7 +112,8 @@ class ConfiguredSubjectFiles(_Configured):
     def edit_file(self, edit, what, message, allow_dirty=False, dry_run=False, *, path, git):
         """Apply a pure subject edit to the storage in use."""
         if not self._live():
-            return subjects_store.edit_file(edit, what, message, allow_dirty, dry_run, path=path, git=git)
+            with _files_writer(self._locations):
+                return subjects_store.edit_file(edit, what, message, allow_dirty, dry_run, path=path, git=git)
         return self._database().edit_subjects(edit, what, dry_run)
 
     def rename(self, edit, old, new, what, message, allow_dirty=False, dry_run=False, *, path, git):
@@ -114,7 +129,8 @@ class ConfiguredSubjectFiles(_Configured):
                     f"{where} names {old!r}, and the build does not follow an alias there, so it would fail; rename "
                     "it once the database is the source of truth, or change that input first")
             return renamed, changed
-        return subjects_store.edit_file(followable, what, message, allow_dirty, dry_run, path=path, git=git)
+        with _files_writer(self._locations):
+            return subjects_store.edit_file(followable, what, message, allow_dirty, dry_run, path=path, git=git)
 
     def _named_without_aliases(self, name):
         """The input that names `name` and is read before the aliases are loaded, or None. Only general_facts.json
@@ -143,8 +159,9 @@ class ConfiguredEntityMigration(_Configured):
     def migrate_keywords(self, allow_dirty=False, dry_run=False, keep_keywords=False, *, git, data_dir):
         """Turn privacy keywords into private entities in the storage in use."""
         if not self._live():
-            return entity_migration_store.migrate_keywords(allow_dirty, dry_run, keep_keywords, git=git,
-                                                           data_dir=data_dir)
+            with _files_writer(self._locations):
+                return entity_migration_store.migrate_keywords(allow_dirty, dry_run, keep_keywords, git=git,
+                                                               data_dir=data_dir)
         database = self._database()
         rules_file = self._locations.privacy_rules()
         what, message = "migrate keywords to private entities", "entities: migrate privacy keywords to private entities"

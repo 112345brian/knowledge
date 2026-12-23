@@ -75,7 +75,7 @@ def build_database(deps, target_path, sources=None, emit: Emit = _quiet) -> Tupl
     if missing:
         raise BuildError("config", "client source(s) enabled without their input file: " +
                          ", ".join(f"{src} needs {name.lower()}" for src, name in missing) + " (set it under [client_inputs] in the config file)")
-    _refuse_if_migrated(deps.files, target_path)
+    _refuse_to_write_into_the_truth(deps.files, target_path)
     deps.files.remove_if_exists(target_path)
     try:
         session = deps.sessions.open(target_path)
@@ -164,11 +164,24 @@ def _prune(files, backup_dir, emit) -> Tuple[str, ...]:
     return tuple(removed)
 
 
-def _refuse_if_migrated(files, live) -> None:
-    """A database that is the source of truth holds writes no file has: a build must never swap it out."""
-    if files.application_id(live) == build_rules.LIVE_APPLICATION_ID:
-        raise BuildError("migrated", f"{live} is the source of truth, not a build of the files; nothing was replaced. "
+def _refuse_to_write_into_the_truth(files, path) -> None:
+    """A build writes into `path`: never one that is marked as the source of truth."""
+    if files.application_id(path) == build_rules.LIVE_APPLICATION_ID:
+        raise BuildError("migrated", f"{path} is the source of truth, not a build of the files; nothing was replaced. "
                                      "Change its schema with `knowledge.py db migrate`")
+
+
+def _refuse_if_migrated(files, locations) -> None:
+    """A database that is the source of truth holds writes no file has: a build must never swap it out, nor put a
+    build of the files where a missing or damaged one should be."""
+    live = locations.db_path
+    marked = [m for m in locations.live_markers if files.exists(m)]
+    try:
+        truth = build_rules.database_is_the_truth(files.application_id(live), marked, live)
+    except build_rules.LiveDatabaseError as e:
+        raise BuildError("migrated", str(e)) from e
+    if truth:
+        _refuse_to_write_into_the_truth(files, live)
 
 
 def _publish(deps, tmp, emit) -> Tuple[Optional[str], Tuple[str, ...]]:
@@ -177,7 +190,7 @@ def _publish(deps, tmp, emit) -> Tuple[Optional[str], Tuple[str, ...]]:
     files, live, backup_dir = deps.files, deps.locations.db_path, deps.locations.backup_dir
     backup = None
     try:
-        _refuse_if_migrated(files, live)      # again: it may have been migrated while this build ran
+        _refuse_if_migrated(files, deps.locations)      # again: it may have been migrated while this build ran
         if files.exists(live):
             try:
                 backup = _backup(files, live, backup_dir, build_rules.backup_name(deps.clock.now()))
@@ -200,7 +213,7 @@ def rebuild(deps, emit: Emit = _quiet) -> BuildOutcome:
     knowledge-normal.db is gone)."""
     files, locations = deps.files, deps.locations
     files.makedirs(locations.db_dir)
-    _refuse_if_migrated(files, locations.db_path)
+    _refuse_if_migrated(files, locations)
     emit(f"Rebuilding {locations.db_path}...")
     tmp, steps = build_to_temp(deps, locations.db_dir, emit)
     backup, pruned = _publish(deps, tmp, emit)

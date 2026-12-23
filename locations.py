@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Mapping, Optional, Tuple
 
 FACTS_FILENAME = "general_facts.json"
+DATA_MARKER_FILENAME = "source_of_truth.json"
 REVISIONS_FILENAME = "fact_revisions.jsonl"
 PRIVACY_RULES_FILENAME = "privacy_rules.json"
 ENTITIES_FILENAME = "entities.json"
@@ -129,6 +130,13 @@ class Locations:
     def db_path(self):
         """The live database file (`knowledge.db`) inside `db_dir`."""
         return join_path(self.knowledge_db_dir, "knowledge.db")
+
+    @property
+    def live_markers(self):
+        """The files, outside the database, that say it is the source of truth: one in the data directory (committed
+        there, so it goes wherever the files go) and one beside the database."""
+        return (join_path(self.private_data_dir, DATA_MARKER_FILENAME),
+                join_path(self.knowledge_db_dir, "knowledge.db.source-of-truth"))
 
     @property
     def snapshot_dir(self):
