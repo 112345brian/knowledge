@@ -1,15 +1,12 @@
-"""Adapter for review (#6): the reads behind the review queue. The pending rows and subject tree come
-from the built db, the current states from the entry files and the revision log. The decisions are
-in `review_rules`; the use cases are `review_service` and `lifecycle_service`.
+"""Adapter for review (#6): the reads behind the review queue, from the built db: the pending rows and
+the subject tree. The decisions are in `review_rules`; the use case is `review_service`.
 """
 
 __arbor__ = {"ring": "infrastructure"}
 
 import os
 
-import revisions
 import revisions_store
-from locations import join_path
 
 
 def db_exists(db_path):
@@ -31,30 +28,8 @@ def list_pending(db):
         return [dict(zip(names, r)) for r in cur.fetchall()]
 
 
-def current_states(data_dir):
-    """{source_key: current mutable snapshot incl. revision} from the entry files and revision
-    log, in entry order (dict order). Raises revisions.RevisionError if either is unusable."""
-    entries = revisions_store.load_entries(data_dir)
-    # The file name matters: it is what marks an entry in pilot_facts.json / facts_batch*.json that
-    # has no `freshness` as legacy ('unreviewed'/'recheck') instead of an error.
-    states = {e["key"]: revisions.implicit_revision(e["key"], e["entry"], e["legacy_date"], e["file"])
-              for e in entries}
-    base = {k: {f: s[f] for f in revisions.LEGACY_INHERITED} for k, s in states.items()}
-    for _, rec in revisions_store.read_log(join_path(data_dir, revisions.REVISIONS_FILENAME), base):
-        if rec["source_key"] in states:
-            states[rec["source_key"]] = rec
-    return states
-
-
 def subject_parents(db):
     """{subject name: parent name | None} from the db (read-only). Raises on an unreadable db."""
     with revisions_store.connection(db) as con:
         rows = con.execute("SELECT s.name, p.name FROM subjects s LEFT JOIN subjects p ON p.id = s.parent_id").fetchall()
     return {n: p for n, p in rows}
-
-
-def source_key_for_id(db, fact_id):
-    """(found, source_key): whether the db has fact `fact_id`, and its source_key (None if it has none)."""
-    with revisions_store.connection(db) as con:
-        row = con.execute("SELECT source_key FROM facts WHERE id = ?", (fact_id,)).fetchone()
-    return (False, None) if row is None else (True, row[0])

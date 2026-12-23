@@ -25,7 +25,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 @pytest.fixture
 def ib(world, monkeypatch):
-    for m in ("privacy_store", "review", "review_service", "review_store", "review_rules", "lifecycle", "lifecycle_service", "lifecycle_rules", "lifecycle_store", "inbox", "cli_inbox"):
+    for m in ("privacy_store", "review", "review_service", "review_store", "review_rules", "lifecycle", "lifecycle_service", "lifecycle_rules", "inbox", "cli_inbox"):
         sys.modules.pop(m, None)
     for k, v in GIT_ENV.items():
         monkeypatch.setenv(k, v)
@@ -411,13 +411,13 @@ def test_edit_does_not_overwrite_a_concurrent_change(ib, monkeypatch):
     w = ib
     seed(w)
     w.start()
-    real = w.lifecycle.revisions_store.append_revision
+    real = w.rs.append_revision
 
     def sneaky(key, changes, *a, **kw):
-        monkeypatch.setattr(w.lifecycle.revisions_store, "append_revision", real)
+        monkeypatch.setattr(w.rs, "append_revision", real)
         assert real(key, {"statement": "Someone else."}, "r", "cli", data_dir=w.env.data_dir, clock=system_clock()).ok
         return real(key, changes, *a, **kw)
-    monkeypatch.setattr(w.lifecycle.revisions_store, "append_revision", sneaky)
+    monkeypatch.setattr(w.rs, "append_revision", sneaky)
     res = app().lifecycle.edit_fact("p1", "mine", statement="Mine.", data_dir=w.env.data_dir, commit=False)
     assert not res.ok and res.outcome == "skipped" and "someone else" in res.message
     assert app().review.current_states(w.env.data_dir)["p1"]["statement"] == "Someone else."

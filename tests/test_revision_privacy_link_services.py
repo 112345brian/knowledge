@@ -449,8 +449,6 @@ def test_the_interactive_rules_port_is_the_foundations_load_rules_by_name_and_pa
     ours = inspect.signature(privacy_rules_port.Rules.load_rules)
     theirs = inspect.signature(PrivacyRepository.load_rules)
     assert list(ours.parameters) == list(theirs.parameters)
-    import revisions_port
-    assert not hasattr(revisions_port.Revisions, "read_log")       # reading the log is RevisionRepository.read_log
 
 
 def test_no_caller_discards_the_unprotected_mention_result():

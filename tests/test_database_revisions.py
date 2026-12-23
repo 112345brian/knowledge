@@ -8,7 +8,6 @@ import sqlite3
 
 import pytest
 
-import build_rules
 import database_facts
 import local_buildfiles
 import paths
@@ -36,7 +35,9 @@ def published(world, tmp_path):
 
 
 def revise(repo, key, changes, at=T1):
-    return repo.append_revision(key, changes, "because", "cli", clock=fixed_clock(at))
+    """One revision through a change, as the services write."""
+    change = repo.begin().change
+    return change.append_revision(key, changes, "because", "cli", clock=fixed_clock(at))
 
 
 def query(path, statement):
@@ -79,8 +80,12 @@ def test_a_normal_database_that_cannot_be_rebuilt_is_removed(published, monkeypa
     def fail(*a, **k):
         raise OSError("disk full")
     monkeypatch.setattr("normal_db_service.build_normal_atomic", fail)
-    with pytest.raises(build_rules.NormalBuildError, match="disk full"):
-        revise(repo, "a", {"visibility": "private"}, at=T2)
+    change = repo.begin().change
+    result = change.append_revision("a", {"visibility": "private"}, "because", "cli", clock=fixed_clock(T2))
+    published = change.publish("m")
+    assert result.ok                                                # saved, and then not published
+    assert published.problem.startswith("NOT published: ") and "disk full" in published.problem
+    assert published.where == str(repo.path)
     assert not os.path.exists(normal)
     assert repo.get("a")["visibility"] == "private"                 # the revision itself is saved
 

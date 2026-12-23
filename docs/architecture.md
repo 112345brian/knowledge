@@ -210,7 +210,6 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `fixity_store` | infrastructure | infrastructure | File fixity and identity for source files (#38). |
 | `ids` | infrastructure | infrastructure | Adapter for fresh identifiers: a random source_key for a new fact (randomness is infrastructure, so the domain takes the key as an… |
 | `leak_scan_store` | infrastructure | infrastructure | SQLite adapter for `normal_db_port.LeakScan`: it reads every cell of a normal DB and the private rows of the full DB, read-only. |
-| `lifecycle_store` | infrastructure | infrastructure | Adapter for the fact lifecycle (#8, #23, #33): what the decisions need from the outside world. |
 | `live_schema_store` | infrastructure | infrastructure | Adapter that gives a database the live-only tables and triggers (docs/db-source-of-truth.md, "Logging"). |
 | `local_buildfiles` | infrastructure | infrastructure | Adapter for `build_files_port.BuildFiles`: the real disk, sqlite files and module loader. |
 | `local_datafiles` | infrastructure | infrastructure | Adapter for `datafiles_port.DataFiles`: the real files, the revisions store's array reader and atomic writer, and the inter-process lock… |
@@ -226,7 +225,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `private_edit_store` | infrastructure | infrastructure | The shared edit-and-commit flow for hand-curated JSON files in knowledge-private (#43, #42). |
 | `private_git` | infrastructure | infrastructure | Commit every mutation of the knowledge-private JSON files, so git is a reliable backup and safety net for them (issue #10). |
 | `refresh_store` | infrastructure | infrastructure | SQLite adapter of the refresh ports: the live database and a scratch build side by side. |
-| `review_store` | infrastructure | infrastructure | Adapter for review (#6): the reads behind the review queue. |
+| `review_store` | infrastructure | infrastructure | Adapter for review (#6): the reads behind the review queue, from the built db: the pending rows and the subject tree. |
 | `revisions_store` | infrastructure | infrastructure | Adapter for the fact revision log (#30): the entry files, the log file and its lock, the clock and the db. |
 | `script_runner` | infrastructure | infrastructure | Starts the standalone scripts (build.py and the client tools) as child processes: the adapter behind `script_runner_port`. |
 | `snapshot_store` | infrastructure | infrastructure | Adapters of snapshots and of the in-place table restore: SQLite's online backup API and one transaction. |
@@ -293,7 +292,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `fact_ingest_port` | domain_services | domain service | Ports of the fact ingest that are not the build's repositories: which subject and vault file a name or path means, the revision a loaded… |
 | `fact_ingest_rules` | domain_services | domain service | Fact ingest rules (steps 04 and 11), domain: no file, no db. |
 | `fact_reads_port` | domain_services | domain service | Port for reading the built knowledge.db: what `knowledge.py search\|facts\|show\|subjects\|history\|audit-*\|build-info` need, without a… |
-| `fact_repository_port` | domain_services | domain service | Ports for loading a fact and saving its next revision, wherever facts are kept: the entry files and revision log today, the database once… |
+| `fact_repository_port` | domain_services | domain service | Ports for loading facts and saving their next revisions, wherever facts are kept: the entry files and revision log today, the database… |
 | `fact_save` | domain_services | domain service | What one save of a fact may write, whichever storage holds it: the request's shape, the next revision (`revisions.plan_next`) and the… |
 | `facts_batch_rules` | domain_services | domain service | Batch add_facts, the rules (domain: no file, db, git, clock or mode state). |
 | `facts_file_port` | domain_services | domain service | Port for the persisted fact-entry file and its validation lookups. |
@@ -301,7 +300,6 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `ids_port` | domain_services | domain service | Port for creating fresh source identifiers. |
 | `inputs_port` | domain_services | domain service | Port for what a build step reads from outside the database: files, the vault's own database and their fingerprints. |
 | `leak_rules` | domain_services | domain service | Leak test rules (domain: no sqlite, no files). |
-| `lifecycle_reads_port` | domain_services | domain service | Read port for inputs used by lifecycle decisions. |
 | `lifecycle_rules` | domain_services | domain service | Fact lifecycle (#8, #23, #33), the rules: result types and the pure decisions. |
 | `mcp_port` | domain_services | domain service | Ports of the MCP use case: how it records a fact and how it looks facts up, without a file, db or git in sight. |
 | `mcp_rules` | domain_services | domain service | MCP tool catalog and message rules (domain: pure, no input or output). |
@@ -318,12 +316,10 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `quote_check_rules` | domain_services | domain service | Whether a quote appears word for word in its source (domain: pure, no input or output). |
 | `refresh_port` | domain_services | domain service | Ports of the refresh: the merge session over the live and scratch databases, and the scratch build itself. |
 | `refresh_rules` | domain_services | domain service | Merging a freshly built database into the one that is the source of truth: the rules. |
-| `review_reads_port` | domain_services | domain service | Read port for the pending review queue and current fact states. |
+| `review_reads_port` | domain_services | domain service | Read port for the pending review queue: the built database. |
 | `review_rules` | domain_services | domain service | Review of pending facts (#6), the rules: result types and the pure decisions behind the queue. |
-| `reviews_port` | domain_services | domain service | Port exposing review operations to lifecycle use cases. |
 | `revision_apply_rules` | domain_services | domain service | What applying the revision log to a built database means (pure; domain service). |
 | `revisions` | domain_services | domain service | Fact revisions (#30): an append-only log of changes to facts, queryable as history. |
-| `revisions_port` | domain_services | domain service | Port for the persisted entries the revision log applies to. |
 | `script_runner_port` | domain_services | domain service | The port for starting this repo's standalone scripts and tools as separate processes. |
 | `snapshot_port` | domain_services | domain service | Domain service (tach layer `domain_services`): ports of snapshots and of the in-place restore of chosen tables. |
 | `snapshot_rules` | domain_services | domain service | Snapshot file names, retention and the restore-tables policy (docs/db-source-of-truth.md, "History and backup"), pure. |

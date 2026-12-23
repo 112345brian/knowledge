@@ -43,7 +43,6 @@ from fact_state import FactState
 import revisions
 from review_rules import ItemResult, ReviewResult
 from privacy_rules_port import Rules
-from private_git_port import PrivateGit
 from review_reads_port import ReviewReads
 from fact_repository_port import FactRepositories
 from clock_port import Clock
@@ -53,7 +52,6 @@ from locations import Locations
 @dataclass(frozen=True)
 class ReviewDeps:
     """Everything this service reaches the world through; the composition root supplies each one."""
-    git: PrivateGit
     fact_repositories: FactRepositories
     rules: Rules
     reads: ReviewReads
@@ -67,7 +65,10 @@ def list_pending(deps, db):
 
 def current_states(deps, data_dir=None):
     """{source_key: current mutable snapshot incl. revision}; raises revisions.RevisionError."""
-    return deps.reads.current_states(deps.locations.data_dir if data_dir is None else data_dir)
+    loaded = deps.fact_repositories.open(deps.locations.data_dir if data_dir is None else data_dir).load()
+    if not loaded.ok:
+        raise revisions.RevisionError("; ".join(loaded.errors))
+    return loaded.snapshot.states
 
 
 def default_data_dir(deps):
@@ -126,16 +127,9 @@ def pending_view(deps, db_path, data_dir):
 
 def resolve_ref(deps, ref, states, db):
     """-> (source_key | None, problem | None). A fact id needs `db` (a connection or a path);
-    a source_key resolves from `states` alone. May raise a db error when the db is unreadable."""
-    kind, value = review_rules.parse_ref(ref)
-    if kind == "bad":
-        return None, value
-    if kind == "id":
-        if db is None:
-            return None, "fact ids need a database to resolve; pass the source_key instead"
-        found, key = deps.reads.source_key_for_id(db, value)
-        return review_rules.key_from_id_row(value, found, key, states)
-    return review_rules.key_in_states(value, states)
+    a source_key resolves from `states` alone."""
+    repository = deps.fact_repositories.open(deps.locations.data_dir, db)
+    return review_rules.resolve_ref(ref, states, repository.key_for_id)
 
 
 # --------------------------------------------------------------------------- transitions
@@ -149,12 +143,12 @@ def _transition(deps, refs, to_status, outcome, reason, via, session_id, data_di
         result.errors.append("reason is required")
         return result
     data_dir = deps.locations.data_dir if data_dir is None else data_dir
-    log_path = deps.locations.revisions_log(data_dir)
-    try:
-        states = current_states(deps, data_dir)
-    except revisions.RevisionError as e:
-        result.errors.append(str(e))
+    repository = deps.fact_repositories.open(data_dir, db)
+    loaded = repository.load()
+    if not loaded.ok:
+        result.errors.extend(loaded.errors)
         return result
+    states = loaded.snapshot.states
     order = list(states)
 
     positioned = []
@@ -175,7 +169,7 @@ def _transition(deps, refs, to_status, outcome, reason, via, session_id, data_di
             if not todo:
                 result.notes.append("no pending facts")
             continue
-        key, problem = resolve_ref(deps, ref, states, db)
+        key, problem = review_rules.resolve_ref(ref, states, repository.key_for_id)
         if problem:
             add(pos, ItemResult(str(ref), "error" if "database" in problem else "unknown", None, problem))
             continue
@@ -195,21 +189,15 @@ def _transition(deps, refs, to_status, outcome, reason, via, session_id, data_di
     if not todo:
         return result
 
-    repo = None
-    if commit:
-        try:
-            repo = deps.git.find_repo(data_dir)
-            if repo is None:
-                result.notes.append(f"{data_dir} is not inside a git repository; the change will not be committed.")
-            elif not allow_dirty:
-                deps.git.ensure_clean_tree(repo)
-        except deps.git.PrivateGitError as e:
-            result.errors.append(str(e))
-            return result
+    begun = repository.begin(commit, allow_dirty)
+    if not begun.ok:
+        result.errors.extend(begun.errors)
+        return result
+    result.notes.extend(begun.notes)
+    change = begun.change
 
-    facts = deps.fact_repositories.in_data_dir(data_dir)
     for ref, key, pos in todo:
-        res = facts.append_revision(key, {"status": to_status}, reason, via, session_id,
+        res = change.append_revision(key, {"status": to_status}, reason, via, session_id,
                                     expect={"status": "pending"}, clock=deps.clock)
         if res.ok:
             add(pos, ItemResult(ref, outcome, key, revision=res.revision))
@@ -219,14 +207,13 @@ def _transition(deps, refs, to_status, outcome, reason, via, session_id, data_di
         else:
             add(pos, ItemResult(ref, "error", key, "; ".join(res.errors)))
 
-    if repo is not None and result.changed:
+    if result.changed:
         message = f"{verb}: {len(result.changed)} fact(s) ({', '.join(i.source_key for i in result.changed[:5])}" \
                   f"{', ...' if len(result.changed) > 5 else ''})"
-        try:
-            result.commit = deps.git.commit_private_change([log_path], message, repo)
-            result.detached = deps.git.is_detached(repo)
-        except deps.git.PrivateGitError as e:
-            result.commit_error = f"the revisions ARE in {log_path} but are NOT committed: {e}"
+        published = change.publish(message)
+        result.commit, result.detached = published.commit, published.detached
+        if published.problem:
+            result.commit_error = f"the revisions ARE in {published.where} but are {published.problem}"
     return result
 
 

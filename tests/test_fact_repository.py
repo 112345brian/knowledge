@@ -40,7 +40,8 @@ def repo(request, world, tmp_path):
 
 
 def revise(repo, key, changes, at=T1, **kw):
-    return repo.append_revision(key, changes, "because", "cli", clock=fixed_clock(at), **kw)
+    change = repo.begin(publish=False).change
+    return change.append_revision(key, changes, "because", "cli", clock=fixed_clock(at), **kw)
 
 
 def test_load_save_and_history(repo):

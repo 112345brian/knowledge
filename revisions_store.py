@@ -110,6 +110,31 @@ def atomic_write_text(path, text):
         raise
 
 
+def load_current(data_dir):
+    """Every fact as the files hold it, for reading: unlike `load_snapshot` (a save's view) it neither validates
+    the log's sequence nor needs subjects.json to be readable. Raises RevisionError or OSError."""
+    entries = load_entries(data_dir)
+    states = {e["key"]: revisions.implicit_revision(e["key"], e["entry"], e["legacy_date"], e["file"])
+              for e in entries}
+    for _, rec in read_log(join_path(data_dir, REVISIONS_FILENAME), entry_base(entries)):
+        if rec["source_key"] in states:
+            states[rec["source_key"]] = rec
+    try:
+        listed = subjects_store.read_file(subjects_store.data_path(data_dir)) or []
+    except subjects_store.SubjectsError:
+        listed = []
+    return _snapshot(entries, states, listed)
+
+
+def _snapshot(entries, states, listed):
+    subjects = {}
+    for e in entries:
+        name = e["entry"].get("subject")
+        subjects[e["key"]] = subjects_store.canonical(name, listed)[0] if isinstance(name, str) else None
+    return fact_save.Snapshot(states, subjects, {e["key"]: e["entry"] for e in entries},
+                              {s["name"]: s["parent"] for s in listed})
+
+
 def load_snapshot(data_dir, revisions_path=None):
     """Every fact as the files hold it, with the subject tree of subjects.json. Raises RevisionError,
     subjects_store.SubjectsError or OSError."""
@@ -117,12 +142,7 @@ def load_snapshot(data_dir, revisions_path=None):
     entries = load_entries(data_dir)
     states = revisions.latest_states(entries, read_log(revisions_path, entry_base(entries)), revisions_path)
     listed = subjects_store.read_file(subjects_store.data_path(data_dir)) or []
-    subjects = {}
-    for e in entries:
-        name = e["entry"].get("subject")
-        subjects[e["key"]] = subjects_store.canonical(name, listed)[0] if isinstance(name, str) else None
-    return fact_save.Snapshot(states, subjects, {e["key"]: e["entry"] for e in entries},
-                              {s["name"]: s["parent"] for s in listed})
+    return _snapshot(entries, states, listed)
 
 
 def append_revision(source_key, changes, reason, via, session_id=None, data_dir=None, revisions_path=None, expect=None, *, clock):

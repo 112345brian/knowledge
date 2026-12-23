@@ -21,7 +21,7 @@ KNOWLEDGE = os.path.join(REPO, "knowledge.py")
 @pytest.fixture
 def lw(rw):
     """The review world plus lifecycle (imported after it so every module shares one `revisions`)."""
-    for _m in ("lifecycle", "lifecycle_service", "lifecycle_rules", "lifecycle_store"):
+    for _m in ("lifecycle", "lifecycle_service", "lifecycle_rules"):
         sys.modules.pop(_m, None)
     import lifecycle
     rw.lc = lifecycle
@@ -370,6 +370,15 @@ def test_no_caller_discards_a_lifecycle_result_and_every_append_revision_result_
                     if not any(isinstance(n, ast.Attribute) and n.attr == "ok" and getattr(n.value, "id", None) == var
                                for n in ast.walk(fn)):
                         offenders.append(f"{rel}:{c.lineno} never checks {var}.ok")
+    for rel in ("lifecycle_service.py", "review_service.py"):   # "saved but not published" is only in publish's answer
+        tree = ast.parse(open(os.path.join(REPO, rel), encoding="utf-8").read())
+        for fn in [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]:
+            calls = [n for n in ast.walk(fn) if isinstance(n, ast.Call) and getattr(n.func, "attr", None) == "publish"]
+            kept = [n.targets[0].id for n in ast.walk(fn) if isinstance(n, ast.Assign) and n.value in calls]
+            read = {n.value.id for n in ast.walk(fn)
+                    if isinstance(n, ast.Attribute) and n.attr == "problem" and isinstance(n.value, ast.Name)}
+            if len(kept) != len(calls) or not set(kept) <= read:
+                offenders.append(f"{rel}:{fn.lineno} {fn.name} drops what publish said")
     with open(os.path.join(REPO, "cli_lifecycle.py")) as f:
         src = f.read()
     assert "res.ok" in src and "commit_error" in src  # the CLI's one reporting path reads both

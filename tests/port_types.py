@@ -11,7 +11,6 @@ from fact_reads_port import FactReads
 from mcp_port import FactCapture, FactLookup, Session, SourcePages
 from fact_ingest_port import Identity
 from inputs_port import Inputs
-from reviews_port import Reviews
 from script_runner_port import ScriptRunner
 from docs_files_port import DocsFiles
 from autobuild_port import AutobuildWorld, Builder
@@ -29,14 +28,12 @@ from build_repositories_port import UnitOfWork
 from fact_ingest_port import FactRevisionWriter, FactStore, PrivacyFloor
 from facts_file_port import FactsFile
 from ids_port import Ids
-from lifecycle_reads_port import LifecycleReads
 from memory_files_port import MemoryFiles
 from client.music_export_port import MusicExportReads
 from client.music_port import MusicRepository
 from normal_db_port import LeakScan, NormalSink, NormalSource
 from private_git_port import PrivateGit
 from privacy_rules_port import Rules
-from revisions_port import Revisions
 from sql_runner_port import SqlRunner
 from review_reads_port import ReviewReads
 from subject_files_port import SubjectFiles
@@ -76,7 +73,6 @@ import entity_repository_store
 import fact_ingest_store
 import ids
 import leak_scan_store
-import lifecycle_store
 import local_stores
 import migrate_memory_store
 from client import music_export_store, music_store
@@ -91,10 +87,8 @@ import sql_runner_store
 import subjects_store
 
 git: PrivateGit = private_git
-revisions: Revisions = revisions_store
 rules: Rules = privacy_store
 review_reads: ReviewReads = review_store
-lifecycle_reads: LifecycleReads = lifecycle_store
 facts_file: FactsFile = add_fact_store
 clock_port: Clock = clock.SystemClock()
 ids_port: Ids = ids
@@ -162,7 +156,6 @@ datafiles: DataFiles = local_datafiles
 fact_reads: FactReads = fact_reads_store
 identity: Identity = fact_ingest.BuildIdentity(None, None, local_inputs)
 inputs: Inputs = local_inputs
-reviews: Reviews = review.compose(None, None)
 script_runner_port: ScriptRunner = script_runner
 import refresh  # noqa: E402
 import refresh_store  # noqa: E402
@@ -171,8 +164,9 @@ refresh_stores: RefreshStore = refresh_store.SqliteRefreshStore("")
 scratch_build: ScratchBuild = refresh.BuildScratch(None, local_buildfiles, print)
 import fact_repository_store  # noqa: E402
 import privacy_store  # noqa: E402
-from fact_repository_port import FactEntityLinks, FactRepositories, FactRepository  # noqa: E402
+from fact_repository_port import FactChange, FactEntityLinks, FactRepositories, FactRepository  # noqa: E402
 file_facts: FactRepository = fact_repository_store.FileFactRepository("")
-file_fact_repositories: FactRepositories = fact_repository_store.FileFactRepositories()
+file_fact_repositories: FactRepositories = fact_repository_store.FileFactRepositories(private_git)
 database_facts: FactRepository = fact_repository_store.SqliteFactRepository("", privacy_store, "")
 database_links: FactEntityLinks = entity_repository_store.SqliteFactLinks("")
+file_change: FactChange | None = file_facts.begin(publish=False).change

@@ -53,20 +53,14 @@ __arbor__ = {"ring": "composition"}
 
 import fact_repository_store
 import lifecycle_service
-import lifecycle_store
 import private_git
-import review
-import revisions_store
 from wiring import bind_all
 
 API = ("supersede", "retract", "set_visibility", "edit_fact")
 
 
-def compose(locations, clock, review_api=None):
-    """The lifecycle API wired to the real adapters for these `locations`. It reads review state through the
-    review API (pass the one already composed, or one is built)."""
-    review_api = review.compose(locations, clock) if review_api is None else review_api
-    deps = lifecycle_service.LifecycleDeps(git=private_git, revisions=revisions_store, reviews=review_api,
-                                           lifecycle_reads=lifecycle_store, clock=clock, locations=locations,
-                                           fact_repositories=fact_repository_store.FileFactRepositories())
+def compose(locations, clock):
+    """The lifecycle API wired to the real adapters for these `locations`."""
+    deps = lifecycle_service.LifecycleDeps(clock=clock, locations=locations,
+                                           fact_repositories=fact_repository_store.FileFactRepositories(private_git))
     return bind_all(lifecycle_service, deps, API)

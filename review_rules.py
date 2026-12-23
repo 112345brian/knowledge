@@ -94,6 +94,20 @@ def key_in_states(text, states):
     return text, None
 
 
+def resolve_ref(ref, states, key_for_id):
+    """-> (source_key | None, problem | None). `key_for_id(fact_id)` looks an id up in the database
+    (`fact_repository_port.Found`); a source_key resolves from `states` alone."""
+    kind, value = parse_ref(ref)
+    if kind == "bad":
+        return None, value
+    if kind == "id":
+        found = key_for_id(value)
+        if found.problem:
+            return None, found.problem
+        return key_from_id_row(value, found.found, found.source_key, states)
+    return key_in_states(value, states)
+
+
 def overlay_pending(row, cur, rules):
     """The review-page fact for pending db `row`, overlaid with its current state `cur` (None when the
     data files do not know the key). `rules` are the privacy rules (with db context)."""

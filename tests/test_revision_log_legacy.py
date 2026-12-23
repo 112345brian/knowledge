@@ -95,8 +95,8 @@ def test_appending_to_an_old_log_works_and_writes_a_full_line(world):
 def test_current_states_reads_an_old_log(world):
     seed_with_kind(world)
     write_log(world, legacy_line("k1", 2, T2, status="retracted"))
-    import review_store
-    state = review_store.current_states(world.env.data_dir)["k1"]
+    import revisions_store
+    state = revisions_store.load_current(world.env.data_dir).states["k1"]
     assert (state["status"], state["revision"], state["kind"], state["applies_to"]) == ("retracted", 2, "decision", "adults")
 
 

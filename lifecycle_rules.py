@@ -2,9 +2,8 @@
 
 DOMAIN (import-linter contract "domain-has-no-infrastructure"): no file, db, git or clock access.
 Given the current state of the facts, these decide whether a supersede / retract / set-visibility
-is a write, unchanged or refused, and validate an edit. `lifecycle` is the use case that loads the
-state (through `review_store`, `revisions_store`, `lifecycle_store`), calls these, writes the
-revision and commits.
+is a write, unchanged or refused, and validate an edit. `lifecycle_service` is the use case that loads the
+state (through `fact_repository_port`), calls these, writes the revision and publishes it.
 """
 
 __arbor__ = {"ring": "domain_services"}
@@ -115,20 +114,16 @@ def decide_visibility(states, key, ctx):
 
 
 def floor_resolution(ctx, key, cur):
-    """privacy.check for the fact as it stands now; a string is a refusal message. `ctx["floor_inputs"]`
-    is a callable returning (rules, parents) or a refusal string (the use case reads the rules file and
-    the db's subject tree through lifecycle_store)."""
-    loaded = ctx["floor_inputs"]()
-    if isinstance(loaded, str):
-        return loaded
-    rules, parents = loaded
-    entry = ctx["entries"][key]["entry"]
-    subject = entry.get("subject")
-    known = set(parents) | {e["entry"].get("subject") for e in ctx["entries"].values()
-                            if isinstance(e["entry"].get("subject"), str)}
-    return privacy.resolve_visibility(subject, cur["statement"], "normal",
-                                      rules.with_context(parents=parents, known_subjects=known),
-                                      extra_text=privacy.free_text({**entry, **cur}))
+    """privacy.check for the fact as it stands now; a string is a refusal message. `ctx["floor_context"]`
+    returns the rules and subject tree (`fact_repository_port.FloorContext`); `ctx["snapshot"]` the facts."""
+    context = ctx["floor_context"]()
+    if context.problem:
+        return context.problem
+    snapshot = ctx["snapshot"]
+    known = set(context.parents) | {s for s in snapshot.subjects.values() if s}
+    return privacy.resolve_visibility(snapshot.subjects.get(key), cur["statement"], "normal",
+                                      context.rules.with_context(parents=context.parents, known_subjects=known),
+                                      extra_text=privacy.free_text({**snapshot.stored_text.get(key, {}), **cur}))
 
 
 def gated(decide, states, key, ctx, expect_status):

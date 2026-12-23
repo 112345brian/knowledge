@@ -68,7 +68,7 @@ class Container:
 
     @cached_property
     def lifecycle(self):
-        return lifecycle.compose(self.locations, self.clock, self.review)
+        return lifecycle.compose(self.locations, self.clock)
 
     @cached_property
     def add_fact(self):

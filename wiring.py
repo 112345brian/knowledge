@@ -44,7 +44,6 @@ from fact_ingest_port import FactRevisionWriter, FactStore, Identity, PrivacyFlo
 from facts_file_port import FactsFile
 from ids_port import Ids
 from inputs_port import Inputs
-from lifecycle_reads_port import LifecycleReads
 from locations import Locations
 from mcp_port import FactCapture, FactLookup, Session, SourcePages
 from memory_files_port import MemoryFiles
@@ -53,8 +52,6 @@ from private_git_port import PrivateGit
 from privacy_floor_service import FloorRows
 from privacy_rules_port import Rules
 from review_reads_port import ReviewReads
-from reviews_port import Reviews
-from revisions_port import Revisions
 from script_runner_port import ScriptRunner
 from subject_files_port import SubjectFiles
 from build_repositories_port import SubjectRepository
@@ -88,8 +85,8 @@ def bind_all(service, deps: Any, names: Union[Iterable[str], Mapping[str, str]],
 # The core's ports. A client source's ports are not listed here (the core does not know the client): its composition
 # root passes them as `ports=` to `bind_all`/`verify`/`conformance_problems`.
 PORT_PROTOCOLS = {
-    "git": PrivateGit, "revisions": Revisions, "fact_repositories": FactRepositories, "repository": FactRepository, "entity_links": FactEntityLinks, "rules": Rules, "reads": ReviewReads, "reviews": Reviews,
-    "lifecycle_reads": LifecycleReads, "facts_file": FactsFile, "clock": Clock, "ids": Ids,
+    "git": PrivateGit, "fact_repositories": FactRepositories, "repository": FactRepository, "entity_links": FactEntityLinks, "rules": Rules, "reads": ReviewReads,
+    "facts_file": FactsFile, "clock": Clock, "ids": Ids,
     "memory": MemoryFiles, "add_fact": AddFact, "fact_reads": FactReads, "runner": ScriptRunner,
     "entity_files": EntityFiles, "entity_reader": EntityFileReader, "entity_migration": EntityMigration,
     "subject_files": SubjectFiles, "entity_queries": EntityQueries, "subjects": SubjectRepository,
