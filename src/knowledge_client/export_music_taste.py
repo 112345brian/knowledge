@@ -10,8 +10,8 @@ doesn't build it) -- run anytime after music_ratings.py has
 populated `albums`.
 
 Usage:
-    python3 -m knowledge.client.export_music_taste                    # JSON to stdout
-    python3 -m knowledge.client.export_music_taste -o taste.json       # JSON to a file
+    python3 -m knowledge_client.export_music_taste                    # JSON to stdout
+    python3 -m knowledge_client.export_music_taste -o taste.json       # JSON to a file
 """
 import argparse
 import json
@@ -61,7 +61,7 @@ def main(argv=None):
     parser.add_argument("-o", "--output", help="write to this file instead of stdout")
     args = parser.parse_args(argv)
 
-    from knowledge.client import music_export_store
+    from knowledge_client import music_export_store
     from knowledge.app.container import Container
     app = Container()
     return run(music_export_store.open_reads(app.locations.db_path), app.datafiles, args.output)

@@ -7,7 +7,7 @@ checkpoint is ordered. Rows come back as plain dicts keyed by the vault's column
 import sqlite3
 from typing import Iterator, Optional
 
-from knowledge.client.vault_reader_port import ColumnTable, FoodLog, JefitSet, MealLog, VaultRow, WorkoutSet
+from knowledge_client.vault_reader_port import ColumnTable, FoodLog, JefitSet, MealLog, VaultRow, WorkoutSet
 
 DATE_AND_BOOKKEEPING = {
     "muscle_volume_weekly": ("date",),

@@ -19,7 +19,7 @@ written once by backfill_snapshot_date.py); a missing or malformed file fails th
 
 import posixpath
 
-from knowledge.client import measurement_rules, measurements_service, measurements_store, snapshot_date, vault_reader_store
+from knowledge_client import measurement_rules, measurements_service, measurements_store, snapshot_date, vault_reader_store
 
 
 def run(con, ctx):

@@ -123,7 +123,7 @@ def _linked_db(rich):
 
 
 def test_the_link_step_links_loaded_facts_and_skips_unloaded_or_blank_ones(rich, monkeypatch):
-    from knowledge.client import link_fact_measurements as step
+    from knowledge_client import link_fact_measurements as step
     con = _linked_db(rich)
     items = [{"_source_key": "p-1", "measurement_metric_link": "weight_lb"},
              {"_source_key": "p-1"},
@@ -139,7 +139,7 @@ def test_the_link_step_links_loaded_facts_and_skips_unloaded_or_blank_ones(rich,
 
 
 def test_the_link_step_with_no_items_commits_and_links_nothing(rich, monkeypatch):
-    from knowledge.client import link_fact_measurements as step
+    from knowledge_client import link_fact_measurements as step
     con = _linked_db(rich)
     monkeypatch.setattr(step.facts, "load_items", lambda ctx: [])
     step.run(con, object())
@@ -148,7 +148,7 @@ def test_the_link_step_with_no_items_commits_and_links_nothing(rich, monkeypatch
 
 def test_the_cited_metric_is_stored_so_the_links_can_be_derived_again(rich, monkeypatch):
     """The fact files are going away: what a fact cites must be in the database, not only the rows derived from it."""
-    from knowledge.client import link_fact_measurements as step
+    from knowledge_client import link_fact_measurements as step
     con = _linked_db(rich)
     items = [{"_source_key": "p-1", "measurement_metric_link": "weight_lb"},
              {"_source_key": "p-1", "measurement_metric_link": "weight_lb"},

@@ -33,8 +33,8 @@ from knowledge.build.fact_ingest_port import FactRevisionWriter, FactStore, Priv
 from knowledge.intake.facts_file_port import FactsFile
 from knowledge.base.ids_port import Ids
 from knowledge.intake.memory_files_port import MemoryFiles
-from knowledge.client.music_export_port import MusicExportReads
-from knowledge.client.music_port import MusicRepository
+from knowledge_client.music_export_port import MusicExportReads
+from knowledge_client.music_port import MusicRepository
 from knowledge.normaltier.normal_db_port import LeakScan, NormalSink, NormalSource
 from knowledge.base.private_git_port import PrivateGit
 from knowledge.privacy.privacy_rules_port import Rules
@@ -89,7 +89,7 @@ from knowledge.base import ids
 from knowledge.normaltier import leak_scan_store
 from knowledge.build import local_stores
 from knowledge.intake import migrate_memory_store
-from knowledge.client import music_export_store, music_store
+from knowledge_client import music_export_store, music_store
 from knowledge.normaltier import normal_db_store
 from knowledge.entities import privacy_store
 from knowledge.base import private_git
@@ -127,10 +127,10 @@ def _sqlite_tables(con: sqlite3.Connection) -> None:
     unit_of_work: UnitOfWork = local_stores.unit_of_work(con)
     entities: EntityRepository = entity_repository_store.SqliteEntityRepository(con)
     entity_file_reader: EntityFileReader = entities
-from knowledge.client.measurements_port import MeasurementRepository  # noqa: E402
-from knowledge.client.measurements_service import FactLinks  # noqa: E402
-from knowledge.client.vault_reader_port import VaultReader  # noqa: E402
-from knowledge.client import measurements_store, vault_reader_store  # noqa: E402
+from knowledge_client.measurements_port import MeasurementRepository  # noqa: E402
+from knowledge_client.measurements_service import FactLinks  # noqa: E402
+from knowledge_client.vault_reader_port import VaultReader  # noqa: E402
+from knowledge_client import measurements_store, vault_reader_store  # noqa: E402
 import sqlite3  # noqa: E402
 _scratch = sqlite3.connect(":memory:")
 vault_reader: VaultReader = vault_reader_store.SqliteVaultReader(_scratch)

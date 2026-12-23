@@ -39,7 +39,7 @@ class Session:
 
     def apply_schema(self, sources):
         """schema.sql plus the fragment of each enabled client source, in order."""
-        text = "\n".join(self._files.read_text(self._files.join(self._code_dir, name))
+        text = "\n".join(self._files.read_text(self._files.join(*self._clients.locate(self._code_dir, name)))
                          for name in self._clients.schema_files(sources))
         self.con.executescript(text)
 
@@ -74,7 +74,7 @@ class Registry:
 
     def __init__(self, files, code_dir, only=None, clients=None):
         self._files, self._code_dir = files, code_dir
-        self._clients = clients or client_bootstrap.registry(files, code_dir)
+        self._clients = clients or client_bootstrap.registry()
         self._only = None if only is None else tuple(only)
         self._known = set(self._clients.all_steps()) | set(self._only or ())
         self._handlers = {}
@@ -98,7 +98,7 @@ class Registry:
         if handler is not None:
             handler(session)
             return StepResult(step, "registered")
-        module = self._files.load_module(self._files.join(self._code_dir, step))
+        module = self._files.load_module(self._files.join(*self._clients.locate(self._code_dir, step)))
         module.run(session.con, session.context)
         return StepResult(step, "file")
 
@@ -115,8 +115,8 @@ def register_steps(registry):
 
 
 def compose_clients(files=None, code_dir_path=None):
-    """The client sources the client directory registers (none when there is no client directory)."""
-    return client_bootstrap.registry(files or local_buildfiles, code_dir_path or code_dir())
+    """The installed client sources (none when no client package is installed)."""
+    return client_bootstrap.registry()
 
 
 def compose_registry(files=None, code_dir_path=None, only=None, clients=None):

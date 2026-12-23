@@ -3,9 +3,9 @@
 Client-owned (it used to be `identity_service.ArtistIdentity`): artist identity is music-source logic. Every music
 step resolves names through it (`music_service`). Application ring.
 """
-from knowledge.client import music_records as m
-from knowledge.client.artist_directory import ArtistDirectory
-from knowledge.client.music_port import MusicRepository
+from knowledge_client import music_records as m
+from knowledge_client.artist_directory import ArtistDirectory
+from knowledge_client.music_port import MusicRepository
 
 
 class ArtistIdentity(ArtistDirectory):

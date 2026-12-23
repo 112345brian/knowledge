@@ -18,7 +18,7 @@ in artist_members (seed_artist_members), not derived here.
 The work is `music_service.import_scrobbles`; this step composes it for the build connection
 and prints what it reports.
 """
-from knowledge.client import music_ingest
+from knowledge_client import music_ingest
 
 
 def run(con, ctx):

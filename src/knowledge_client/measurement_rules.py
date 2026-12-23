@@ -74,7 +74,7 @@ def parse_snapshot_text(text, path):
 
 def missing_snapshot_message(path):
     return (f"{path} is missing: the measurements snapshot date is not stored in the data yet. "
-            f"Run `python3 -m knowledge.client.backfill_snapshot_date --apply` (see the README, 'Dates'); a date is never invented.")
+            f"Run `python3 -m knowledge_client.backfill_snapshot_date --apply` (see the README, 'Dates'); a date is never invented.")
 
 
 def validate_config(config, path):

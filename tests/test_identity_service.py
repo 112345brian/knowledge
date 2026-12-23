@@ -15,7 +15,7 @@ from knowledge.base import build_records as r
 from knowledge.sources import identity_rules as rules
 from knowledge.sources import identity_service as ident
 from knowledge.subjects import subject_identity_service
-from knowledge.client.artist_rules import parse_artist_rules
+from knowledge_client.artist_rules import parse_artist_rules
 from fake_build_repositories import CollectingDiagnostics, FakeInputs, FakeState, fake_session
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

@@ -1,5 +1,6 @@
 """The music-taste export: the document's shape, the SQL adapter behind its read port, and the tool's output
 (stdout vs file, messages) through the injected reads and DataFiles."""
+import codebase
 import io
 import json
 import os
@@ -15,14 +16,14 @@ sys.path.insert(0, REPO)
 
 from knowledge.facts import local_datafiles  # noqa: E402
 from knowledge.app import wiring  # noqa: E402
-from knowledge.client import export_music_taste, music_export_port, music_export_store  # noqa: E402
+from knowledge_client import export_music_taste, music_export_port, music_export_store  # noqa: E402
 
 
 @pytest.fixture
 def db(tmp_path):
     path = str(tmp_path / "knowledge.db")
     con = sqlite3.connect(path)
-    con.executescript(open(os.path.join(CODE, "client", "music.sql")).read())
+    con.executescript(open(os.path.join(codebase.CLIENT_ROOT, "music.sql")).read())
     con.executescript("""
         INSERT INTO artists(id, name) VALUES (1,'Alpha'),(2,'Beta'),(3,'Gamma'),(4,'Quiet');
         INSERT INTO venues(id, name, city_state) VALUES (1,'The Hall','Austin, TX');
@@ -68,7 +69,7 @@ def test_export_document_shape_and_values(db):
 def test_an_empty_database_exports_an_empty_document(tmp_path):
     path = str(tmp_path / "e.db")
     con = sqlite3.connect(path)
-    con.executescript(open(os.path.join(CODE, "client", "music.sql")).read())
+    con.executescript(open(os.path.join(codebase.CLIENT_ROOT, "music.sql")).read())
     con.close()
     reads = music_export_store.open_reads(path)
     data = export_music_taste.build_export(reads)
@@ -93,5 +94,5 @@ def test_the_store_satisfies_its_port_and_the_export_module_holds_no_sql():
     assert wiring.conformance_problems(
         "music_export", music_export_store.open_reads("x.db"), {"music_export": music_export_port.MusicExportReads}) == []
     assert wiring.conformance_problems("datafiles", local_datafiles) == []
-    text = open(os.path.join(CODE, "client", "export_music_taste.py")).read()
+    text = open(os.path.join(codebase.CLIENT_ROOT, "export_music_taste.py")).read()
     assert not any(w in text for w in ("SELECT ", "sqlite3", "cursor", ".execute("))

@@ -94,7 +94,7 @@ def _sources(directory):
 
 
 def test_new_client_modules_are_checked_by_name_convention_only():
-    sources = _sources(CODE / "client")
+    sources = _sources(CODE.parent / "knowledge_client")
     assert ring_problems(sources) == []
 
 

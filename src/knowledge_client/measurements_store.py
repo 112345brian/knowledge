@@ -10,7 +10,7 @@ import sqlite3
 from typing import Optional
 
 from knowledge.base.build_records import FactId
-from knowledge.client import measurements_records as r
+from knowledge_client import measurements_records as r
 
 MEAL_LOG_COLUMNS = ("calories_kcal", "fat_g", "saturated_fat_g", "carbs_g", "fiber_g", "sugar_g", "protein_g",
                     "sodium_mg", "potassium_mg", "cholesterol_mg", "vitamin_a", "vitamin_c", "calcium", "iron")

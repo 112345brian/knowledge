@@ -13,7 +13,7 @@ only called for a name `artists()` did not already list (the service keeps the c
 """
 from typing import Iterable, Optional, Protocol, Sequence, Tuple
 
-from knowledge.client import music_records as m
+from knowledge_client import music_records as m
 
 
 class MusicRepository(Protocol):

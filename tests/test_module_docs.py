@@ -54,7 +54,6 @@ NOT_YET_DESCRIBED = frozenset(
     "cli_review",
     "cli_sources",
     "cli_subjects",
-    "client_bootstrap",
     "client_registry",
     "clock",
     "clock_port",

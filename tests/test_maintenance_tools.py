@@ -14,7 +14,7 @@ from test_backfill_dates import fixture_files, put, read
 from knowledge.facts import local_datafiles
 
 TOOLS = {"dates": "knowledge.ingest.backfill_dates", "keys": "knowledge.ingest.backfill_source_keys",
-         "snapshot": "knowledge.client.backfill_snapshot_date"}
+         "snapshot": "knowledge_client.backfill_snapshot_date"}
 
 
 @pytest.fixture
@@ -41,7 +41,7 @@ def direct(which, data_dir, apply):
         code = backfill_source_keys.run(local_datafiles, data_dir, apply=apply, stdout=out, stderr=err)
     else:
         from knowledge.build import local_inputs
-        from knowledge.client import backfill_snapshot_date
+        from knowledge_client import backfill_snapshot_date
         code = backfill_snapshot_date.run(local_datafiles, local_inputs, data_dir, apply=apply, stdout=out, stderr=err)
     return code, out.getvalue(), err.getvalue()
 
@@ -119,7 +119,7 @@ def test_extracted_hashes_run_directly_with_an_in_memory_world(tmp_path):
 
 
 def test_clean_concerts_runs_directly_and_is_idempotent(tmp_path):
-    from knowledge.client import clean_concerts_csv, music_ingest_rules
+    from knowledge_client import clean_concerts_csv, music_ingest_rules
     path = str(tmp_path / "concerts.csv")
     cols = music_ingest_rules.CONCERT_COLUMNS
     row = {c: "" for c in cols}

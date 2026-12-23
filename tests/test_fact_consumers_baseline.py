@@ -3,6 +3,7 @@
 Written BEFORE issue #30 changed the facts schema/ingest and green on the old code; it must stay
 green after. Nothing here mentions source_key or revisions on purpose.
 """
+import codebase
 from codebase import CODE_ROOT as CODE
 import importlib.util
 import os
@@ -47,7 +48,7 @@ def test_fts_search_and_update_trigger(ingest):
 
 def test_claims_seeding_matches_facts_by_statement_prefix(ingest):
     con = build(ingest)
-    spec = importlib.util.spec_from_file_location("seed_claims", os.path.join(CODE, "client", "seed_claims.py"))
+    spec = importlib.util.spec_from_file_location("seed_claims", os.path.join(codebase.CLIENT_ROOT, "seed_claims.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     mod.run(con, locs(), claims=[dict(statement="X", notes="n", fact_match_prefixes=["Example value changed"])])

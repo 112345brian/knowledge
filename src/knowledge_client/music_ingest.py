@@ -1,7 +1,7 @@
 """Composition root for the client music steps: binds `music_service` to the SQLite music adapter for the
 build connection a step is given. Nothing is built at import; each step composes its own for its own run."""
-from knowledge.client import music_service, music_store
-from knowledge.client.music_port import MusicRepository
+from knowledge_client import music_service, music_store
+from knowledge_client.music_port import MusicRepository
 from knowledge.app.wiring import bind_all
 
 

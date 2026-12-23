@@ -46,7 +46,7 @@ source_roots = ["src"]
 # client/ is the client's own directory: tach does not govern it (nothing there is listed, so adding a module needs
 # no entry here). The one rule that points at it, "the base never imports a client source", is enforced by the
 # import-linter contract and tests/test_client_boundary.py, which do not need the client modules listed either.
-exclude = ["tests", "docs", ".venv", "**/__pycache__", "client", "**/__main__.py"]
+exclude = ["tests", "docs", ".venv", "**/__pycache__", "knowledge_client", "**/__main__.py"]
 layers = ["serving", "cli", "pipeline", "composition", "infrastructure", "application", "domain_services", "model"]
 root_module = "forbid"
 # Without this, tach lets a higher layer import ANY lower layer without declaring it, which would
@@ -892,6 +892,11 @@ layer = "domain_services"
 depends_on = []
 
 [[modules]]
+path = "knowledge.build.local_plugins"       # INFRASTRUCTURE: the installed plugins (entry points)
+layer = "infrastructure"
+depends_on = []
+
+[[modules]]
 path = "knowledge.build.local_buildfiles"    # INFRASTRUCTURE: the real disk, sqlite files and module loader for a rebuild
 layer = "infrastructure"
 depends_on = []
@@ -1478,9 +1483,9 @@ layer = "domain_services"
 depends_on = []
 
 [[modules]]
-path = "knowledge.app.client_bootstrap"  # COMPOSITION ROOT: loads client/bootstrap.py once the client directory is recognised
+path = "knowledge.app.client_bootstrap"  # COMPOSITION ROOT: registers the client sources of installed packages
 layer = "composition"
-depends_on = ["knowledge.build.build_rules", "knowledge.build.client_registry", "knowledge.build.local_buildfiles", "knowledge.base.codepaths"]
+depends_on = ["knowledge.build.build_rules", "knowledge.build.client_registry", "knowledge.build.local_plugins"]
 
 [[modules]]
 path = "knowledge.curation.curation_port"  # DOMAIN SERVICE: change the entities and subjects of a live database

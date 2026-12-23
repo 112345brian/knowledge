@@ -1,35 +1,33 @@
-"""Composition: the one place the base looks for the client's registration, and the only place that does.
+"""Composition: the one place the base looks for client sources, and the only place that does.
 
-`registry()` returns a `ClientRegistry` over the core pipeline. When the checkout has a `client/bootstrap.py`
-(the client directory is recognised), that module is loaded by path and its `register(registry)` is called; with no
-client directory the registry is empty and the build is core only. A client's own sources are registered there, in
-its directory, so nothing in the base changes when one is added.
+`registry()` returns a `ClientRegistry` over the core pipeline. Each installed package that names a module in the
+`knowledge.client_sources` entry-point group has that module's `register(registry)` called; with none the build is core
+only. A source names its step and schema files as `<prefix>/...` (the module's `PREFIX`, "client" if it has none), and
+they are read from that module's folder. So nothing in the base imports a client or knows where one is.
+
+tach layer `composition`.
 """
 
 __arbor__ = {"ring": "composition"}
 
 
+import os
+
 from knowledge.build import build_rules
-from knowledge.build import local_buildfiles
 from knowledge.build.client_registry import ClientRegistry
-from knowledge.base import codepaths
-
-BOOTSTRAP = "client/bootstrap.py"
+from knowledge.build import local_plugins
 
 
-def code_dir():
-    return codepaths.code_dir()
+GROUP = "knowledge.client_sources"
 
 
-def registry(files=None, code_dir_path=None) -> ClientRegistry:
-    files = files or local_buildfiles
-    here = code_dir_path or code_dir()
+def registry(plugins=None) -> ClientRegistry:
+    """The registry of the client sources in `plugins` (default: the installed ones)."""
     found = ClientRegistry(build_rules.CORE_PIPELINE)
-    path = files.join(here, BOOTSTRAP)
-    if files.exists(path):
-        module = files.load_module(path)
+    for module in local_plugins.installed_plugins(GROUP) if plugins is None else plugins:
         register = getattr(module, "register", None)
         if register is None:
-            raise AttributeError(f"{BOOTSTRAP} defines no register(registry)")
+            raise AttributeError(f"{module.__name__} defines no register(registry)")
         register(found)
+        found.add_root(getattr(module, "PREFIX", "client"), os.path.dirname(os.path.abspath(module.__file__)))
     return found

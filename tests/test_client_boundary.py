@@ -12,7 +12,7 @@ import os
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CODE = os.path.join(REPO, "src", "knowledge")
-CLIENT = os.path.join(CODE, "client")
+CLIENT = codebase.CLIENT_ROOT
 
 
 def _client_stems():
@@ -43,7 +43,7 @@ def client_imports(path, stems):
         elif isinstance(node, ast.Call):
             fn = ast.unparse(node.func)
             if fn in ("importlib.import_module", "import_module", "__import__") and node.args                     and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
-                name = node.args[0].value.removeprefix("knowledge.")   # a string, so codebase.parse left it
+                name = codebase.bare(node.args[0].value)   # a string, so codebase.parse left it
                 if name.split(".")[0] == "client" or name in stems:
                     found.append((node.lineno, f"{fn}({name!r})"))
     return found
@@ -67,15 +67,15 @@ def test_no_non_client_module_imports_client_code():
 def test_the_scan_catches_each_form_of_client_import(tmp_path):
     f = tmp_path / "bad.py"
     f.write_text(
-        "import knowledge.client.music_store\n"
-        "from knowledge.client import music_service\n"
+        "import knowledge_client.music_store\n"
+        "from knowledge_client import music_service\n"
         "import music_records\n"
         "def g():\n"
-        "    from knowledge.client.artist_rules import x\n"
+        "    from knowledge_client.artist_rules import x\n"
         "    import importlib\n"
         "    importlib.import_module('client.concerts')\n"
         "    __import__('seed_claims')\n"
-        "    importlib.import_module('knowledge.client.concerts')\n"
+        "    importlib.import_module('knowledge_client.concerts')\n"
         "    importlib.import_module('knowledge.music_records')\n")
     got = client_imports(str(f), {"music_records", "seed_claims"})
     assert [line for line, _ in got] == [1, 2, 3, 5, 7, 8, 9, 10]
@@ -102,4 +102,4 @@ def test_the_composition_seam_is_the_registry_not_an_import():
     client_steps = [path for path in client_bootstrap.registry().all_steps() if path.startswith("client/")]
     assert client_steps, "the registry lists the client steps"
     for path in client_steps:
-        assert os.path.isfile(os.path.join(CODE, *path.split("/")))
+        assert os.path.isfile(codebase.path(path))

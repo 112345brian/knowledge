@@ -5,7 +5,7 @@ get-or-create and INSERT OR IGNORE are the port's documented operations."""
 import sqlite3
 from typing import Iterable, Optional, Sequence, Tuple
 
-from knowledge.client import music_records as r
+from knowledge_client import music_records as r
 
 
 class SqliteMusicRepository:

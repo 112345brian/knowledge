@@ -13,7 +13,7 @@ import csv
 import io
 import sys
 
-from knowledge.client import music_ingest_rules
+from knowledge_client import music_ingest_rules
 
 
 def clean(files, csv_path, stdout=None):

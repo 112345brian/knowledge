@@ -28,11 +28,11 @@ from typing import Dict, List, Optional, Tuple
 
 from knowledge.base.build_steps_port import UnitOfWork
 from knowledge.base.build_steps_port import StepResult
-from knowledge.client import music_ingest_rules
-from knowledge.client import music_records as r
-from knowledge.client.artist_identity_service import ArtistIdentity
-from knowledge.client.artist_rules import parse_artist_rules
-from knowledge.client.music_port import MusicRepository
+from knowledge_client import music_ingest_rules
+from knowledge_client import music_records as r
+from knowledge_client.artist_identity_service import ArtistIdentity
+from knowledge_client.artist_rules import parse_artist_rules
+from knowledge_client.music_port import MusicRepository
 from knowledge.base.inputs_port import Inputs
 from knowledge.base.locations import Locations
 

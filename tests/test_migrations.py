@@ -1,5 +1,6 @@
 """Schema migrations of a migrated (source of truth) database: numbered steps, a snapshot first, all or nothing."""
 
+import codebase
 import glob
 import os
 import re
@@ -61,7 +62,7 @@ def test_the_oldest_supported_schema_migrates_to_todays_schema(tmp_path):
     old, new = str(tmp_path / "old.db"), str(tmp_path / "new.db")
     make_db(old, script=read(BASELINE))
     con = sqlite3.connect(new)
-    client_sql = sorted(glob.glob(os.path.join(CODE, "client", "*.sql")))
+    client_sql = sorted(glob.glob(os.path.join(codebase.CLIENT_ROOT, "*.sql")))
     assert client_sql, "no client schema files found"
     for script in [os.path.join(CODE, "schema.sql")] + client_sql:
         con.executescript(read(script))

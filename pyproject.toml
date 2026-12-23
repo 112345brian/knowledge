@@ -9,6 +9,9 @@ dependencies = [
     "typer>=0.12",
 ]
 
+[project.entry-points."knowledge.client_sources"]
+shipped = "knowledge_client.bootstrap"
+
 [project.scripts]
 know = "knowledge.app.cli_main:run"
 
@@ -17,7 +20,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/knowledge"]
+packages = ["src/knowledge", "src/knowledge_client"]
 
 [dependency-groups]
 dev = [
@@ -61,17 +64,17 @@ files = [
     "src/knowledge/app/cli_docs.py",
     "src/knowledge/app/cli_export.py",
     "src/knowledge/app/cli_snapshot.py",
-    "src/knowledge/client/artist_identity_service.py",
-    "src/knowledge/client/claims_port.py",
-    "src/knowledge/client/measurements_port.py",
-    "src/knowledge/client/measurements_records.py",
-    "src/knowledge/client/measurements_service.py",
-    "src/knowledge/client/music_export_port.py",
-    "src/knowledge/client/music_port.py",
-    "src/knowledge/client/music_records.py",
-    "src/knowledge/client/music_service.py",
-    "src/knowledge/client/music_store.py",
-    "src/knowledge/client/vault_reader_port.py",
+    "src/knowledge_client/artist_identity_service.py",
+    "src/knowledge_client/claims_port.py",
+    "src/knowledge_client/measurements_port.py",
+    "src/knowledge_client/measurements_records.py",
+    "src/knowledge_client/measurements_service.py",
+    "src/knowledge_client/music_export_port.py",
+    "src/knowledge_client/music_port.py",
+    "src/knowledge_client/music_records.py",
+    "src/knowledge_client/music_service.py",
+    "src/knowledge_client/music_store.py",
+    "src/knowledge_client/vault_reader_port.py",
     "src/knowledge/app/client_bootstrap.py",
     "src/knowledge/base/clock_port.py",
     "src/knowledge/app/container.py",
@@ -258,6 +261,7 @@ source_modules = [
     "kn.build_files_port",
     "kn.build_port",
     "kn.local_buildfiles",
+    "kn.local_plugins",
     "kn.datafiles_port",
     "kn.local_datafiles",
     "kn.music_export_port",
@@ -524,6 +528,7 @@ source_modules = [
     "kn.build_files_port",
     "kn.build_port",
     "kn.local_buildfiles",
+    "kn.local_plugins",
     "kn.datafiles_port",
     "kn.local_datafiles",
     "kn.music_export_port",
@@ -881,6 +886,7 @@ forbidden_modules = [
     "kn.build_files_port",
     "kn.build_port",
     "kn.local_buildfiles",
+    "kn.local_plugins",
     "kn.datafiles_port",
     "kn.local_datafiles",
     "kn.music_export_port",
@@ -1437,6 +1443,7 @@ source_modules = [
 ]
 forbidden_modules = [
     "kn.local_buildfiles",
+    "kn.local_plugins",
     "kn.local_datafiles",
     "kn.music_export_store",
     "kn.local_stores",
@@ -1499,7 +1506,7 @@ python = "3.11"
 preset = "standard"
 sources = ["src"]
 source_roots = ["src"]
-exclude = ["tests", ".venv", "client", "docs", "scripts", "knowledge_mcp", "mcp_server.py"]
+exclude = ["tests", ".venv", "knowledge_client", "docs", "scripts", "knowledge_mcp", "mcp_server.py"]
 classify_from = "tach.toml"
 
 rings = ["model", "domain_services", "application", "infrastructure", "composition", "pipeline", "cli", "serving"]

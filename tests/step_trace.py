@@ -132,6 +132,7 @@ class SpyFiles:
 
         def run(con, ctx, *args, **kwargs):
             rel = os.path.relpath(path, os.path.join(REPO, "src", "knowledge")).replace(os.sep, "/")
+            rel = rel.replace("../knowledge_client/", "client/")   # the client package sits beside the core
             st = StepTrace(rel)
             trace.steps.append(st)
             before = len(spy._con.events) if spy._con is not None else 0

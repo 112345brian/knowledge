@@ -25,7 +25,7 @@ def world(tmp_path, monkeypatch):
 
 
 def run(world, data_dir, *flags):
-    return subprocess.run([sys.executable, "-m", "knowledge.client.backfill_snapshot_date", "--data-dir", data_dir, *flags],
+    return subprocess.run([sys.executable, "-m", "knowledge_client.backfill_snapshot_date", "--data-dir", data_dir, *flags],
                           env=world.env, capture_output=True, text=True, cwd=REPO)
 
 

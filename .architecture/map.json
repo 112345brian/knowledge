@@ -767,7 +767,7 @@
    "purpose": "Typer commands to list, show, alias, describe and deprecate subjects.",
    "role": "delivery"
   },
-  "src/knowledge/client/__init__.py": {
+  "src/knowledge_client/__init__.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:48Z",
    "commit": "0426110",
@@ -777,7 +777,7 @@
    "purpose": "Package marker whose docstring indexes the optional client sources.",
    "role": "infrastructure"
   },
-  "src/knowledge/client/artist_directory.py": {
+  "src/knowledge_client/artist_directory.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:48Z",
    "commit": "0426110",
@@ -787,7 +787,7 @@
    "purpose": "Resolves source artist names to artist ids for one import run, adding new artists through the repository.",
    "role": "use-case"
   },
-  "src/knowledge/client/artist_identity_service.py": {
+  "src/knowledge_client/artist_identity_service.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:48Z",
    "commit": "0426110",
@@ -797,7 +797,7 @@
    "purpose": "Extends the artist directory to record configured group memberships.",
    "role": "use-case"
   },
-  "src/knowledge/client/artist_rules.py": {
+  "src/knowledge_client/artist_rules.py": {
    "also": [
     {
      "move_to": "a rules-file reader adapter beside the Inputs-based loader",
@@ -814,7 +814,7 @@
    "purpose": "Canonicalizes and keys artist names and builds ArtistRules from parsed data.",
    "role": "business-rule"
   },
-  "src/knowledge/client/backfill_snapshot_date.py": {
+  "src/knowledge_client/backfill_snapshot_date.py": {
    "also": [
     {
      "move_to": "measurement rules",
@@ -843,7 +843,7 @@
    "purpose": "One-off command that writes measurements_snapshot.json if it is absent.",
    "role": "delivery"
   },
-  "src/knowledge/client/bootstrap.py": {
+  "src/knowledge_client/bootstrap.py": {
    "also": [
     {
      "move_to": "entities",
@@ -866,7 +866,7 @@
    "purpose": "Registers the client's sources, steps, inputs, tables and merge specs with the build registry.",
    "role": "composition-root"
   },
-  "src/knowledge/client/claims_port.py": {
+  "src/knowledge_client/claims_port.py": {
    "also": [
     {
      "move_to": "delete the unused module, or a claim records module",
@@ -883,7 +883,7 @@
    "purpose": "Defines a claim repository protocol that no adapter in the repo implements.",
    "role": "port"
   },
-  "src/knowledge/client/clean_concerts_csv.py": {
+  "src/knowledge_client/clean_concerts_csv.py": {
    "also": [
     {
      "move_to": "a concerts CSV file adapter",
@@ -906,7 +906,7 @@
    "purpose": "Command that de-duplicates the concerts CSV in place.",
    "role": "delivery"
   },
-  "src/knowledge/client/concerts.py": {
+  "src/knowledge_client/concerts.py": {
    "also": [
     {
      "move_to": "inject the composed service from the build runner",
@@ -923,7 +923,7 @@
    "purpose": "Build step that runs the concert import and prints its report lines.",
    "role": "delivery"
   },
-  "src/knowledge/client/export_music_taste.py": {
+  "src/knowledge_client/export_music_taste.py": {
    "also": [
     {
      "move_to": "the composition root",
@@ -946,7 +946,7 @@
    "purpose": "Command that exports ratings and concert data from the database as one JSON document.",
    "role": "delivery"
   },
-  "src/knowledge/client/link_fact_measurements.py": {
+  "src/knowledge_client/link_fact_measurements.py": {
    "also": [
     {
      "move_to": "a fact-entry reader port supplied by the composition root",
@@ -969,7 +969,7 @@
    "purpose": "Build step that links facts to the measurements of the metric they cite.",
    "role": "delivery"
   },
-  "src/knowledge/client/measurement_rules.py": {
+  "src/knowledge_client/measurement_rules.py": {
    "also": [
     {
      "move_to": "client/snapshot_date.py",
@@ -1004,7 +1004,7 @@
    "purpose": "Maps vault readings into measurements with metric labels, trust levels and recheck rules.",
    "role": "business-rule"
   },
-  "src/knowledge/client/measurements.py": {
+  "src/knowledge_client/measurements.py": {
    "also": [
     {
      "move_to": "a measurements composition module, like music_ingest",
@@ -1021,7 +1021,7 @@
    "purpose": "Build step that wires the vault and database adapters, runs the measurements load and prints its summary.",
    "role": "delivery"
   },
-  "src/knowledge/client/measurements_port.py": {
+  "src/knowledge_client/measurements_port.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:48Z",
    "commit": "0426110",
@@ -1031,7 +1031,7 @@
    "purpose": "Defines what the measurements load writes to the knowledge database.",
    "role": "port"
   },
-  "src/knowledge/client/measurements_records.py": {
+  "src/knowledge_client/measurements_records.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:48Z",
    "commit": "0426110",
@@ -1041,7 +1041,7 @@
    "purpose": "Frozen records exchanged with the measurement repository.",
    "role": "domain-model"
   },
-  "src/knowledge/client/measurements_service.py": {
+  "src/knowledge_client/measurements_service.py": {
    "also": [
     {
      "move_to": "entities",
@@ -1064,7 +1064,7 @@
    "purpose": "Loads vault measurement, training and nutrition readings into the database and links facts to them.",
    "role": "use-case"
   },
-  "src/knowledge/client/measurements_store.py": {
+  "src/knowledge_client/measurements_store.py": {
    "also": [
     {
      "move_to": "use-cases",
@@ -1081,7 +1081,7 @@
    "purpose": "Writes measurements, logs and fact-measurement links to the build SQLite database.",
    "role": "adapter"
   },
-  "src/knowledge/client/music_export_port.py": {
+  "src/knowledge_client/music_export_port.py": {
    "also": [
     {
      "move_to": "a music export records module",
@@ -1098,7 +1098,7 @@
    "purpose": "Defines the reads the music export needs.",
    "role": "port"
   },
-  "src/knowledge/client/music_export_store.py": {
+  "src/knowledge_client/music_export_store.py": {
    "also": [
     {
      "move_to": "keep in a named view or the export use case",
@@ -1121,7 +1121,7 @@
    "purpose": "SQLite implementation of the music export reads.",
    "role": "adapter"
   },
-  "src/knowledge/client/music_ingest.py": {
+  "src/knowledge_client/music_ingest.py": {
    "also": [
     {
      "move_to": "client/music_port.py",
@@ -1138,7 +1138,7 @@
    "purpose": "Binds the music services to the SQLite repository for a build connection.",
    "role": "composition-root"
   },
-  "src/knowledge/client/music_ingest_rules.py": {
+  "src/knowledge_client/music_ingest_rules.py": {
    "also": [
     {
      "move_to": "source-format parser adapters (concerts CSV, RYM, Last.fm)",
@@ -1155,7 +1155,7 @@
    "purpose": "Parses concert, album and scrobble rows and de-duplicates concerts.",
    "role": "business-rule"
   },
-  "src/knowledge/client/music_port.py": {
+  "src/knowledge_client/music_port.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -1165,7 +1165,7 @@
    "purpose": "Defines the repository the music imports write through.",
    "role": "port"
   },
-  "src/knowledge/client/music_ratings.py": {
+  "src/knowledge_client/music_ratings.py": {
    "also": [
     {
      "move_to": "inject the composed service from the build runner",
@@ -1182,7 +1182,7 @@
    "purpose": "Build step that runs the ratings import and prints its report lines.",
    "role": "delivery"
   },
-  "src/knowledge/client/music_records.py": {
+  "src/knowledge_client/music_records.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -1192,7 +1192,7 @@
    "purpose": "Frozen records and id types for the music source.",
    "role": "domain-model"
   },
-  "src/knowledge/client/music_service.py": {
+  "src/knowledge_client/music_service.py": {
    "also": [
     {
      "move_to": "an artist rules reader adapter behind a port",
@@ -1221,7 +1221,7 @@
    "purpose": "Imports concerts, ratings, scrobbles and group memberships through the music repository.",
    "role": "use-case"
   },
-  "src/knowledge/client/music_store.py": {
+  "src/knowledge_client/music_store.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -1231,7 +1231,7 @@
    "purpose": "SQLite implementation of the music repository.",
    "role": "adapter"
   },
-  "src/knowledge/client/scrobbles.py": {
+  "src/knowledge_client/scrobbles.py": {
    "also": [
     {
      "move_to": "inject the composed service from the build runner",
@@ -1248,7 +1248,7 @@
    "purpose": "Build step that runs the scrobble import and prints its report lines.",
    "role": "delivery"
   },
-  "src/knowledge/client/seed_artist_members.py": {
+  "src/knowledge_client/seed_artist_members.py": {
    "also": [
     {
      "move_to": "inject the composed service from the build runner",
@@ -1265,7 +1265,7 @@
    "purpose": "Build step that runs the artist membership seeding and prints its report line.",
    "role": "delivery"
   },
-  "src/knowledge/client/seed_claims.py": {
+  "src/knowledge_client/seed_claims.py": {
    "also": [
     {
      "move_to": "a claims file reader adapter",
@@ -1288,7 +1288,7 @@
    "purpose": "Build step that loads claims.json and inserts the claims and their fact links.",
    "role": "delivery"
   },
-  "src/knowledge/client/snapshot_date.py": {
+  "src/knowledge_client/snapshot_date.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",
@@ -1298,7 +1298,7 @@
    "purpose": "Reads the measurements snapshot date and configuration files.",
    "role": "adapter"
   },
-  "src/knowledge/client/vault_reader_port.py": {
+  "src/knowledge_client/vault_reader_port.py": {
    "also": [
     {
      "move_to": "a vault records module",
@@ -1315,7 +1315,7 @@
    "purpose": "Defines typed reads of the vault database.",
    "role": "port"
   },
-  "src/knowledge/client/vault_reader_store.py": {
+  "src/knowledge_client/vault_reader_store.py": {
    "also": [],
    "classified_at": "2026-12-22T21:55:49Z",
    "commit": "0426110",

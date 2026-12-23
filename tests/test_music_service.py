@@ -5,14 +5,14 @@ import json
 
 import pytest
 
-from knowledge.client import music_records as r
-from knowledge.client.artist_directory import ArtistDirectory
-from knowledge.client.artist_rules import parse_artist_rules
+from knowledge_client import music_records as r
+from knowledge_client.artist_directory import ArtistDirectory
+from knowledge_client.artist_rules import parse_artist_rules
 from fake_build_repositories import fake_session
 from fake_client_repositories import FakeClientState, FakeMusic
 from knowledge.base.locations import Locations
 from music_fakes import FakeInputs
-from knowledge.client import music_service as svc
+from knowledge_client import music_service as svc
 
 CSV_HEADER = "Concert,Start Date,End Date,Location,Notes\n"
 DATA = "/data"

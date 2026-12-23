@@ -171,7 +171,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `add_fact` | composition | composition root | Composition root for the single-fact use case: binds `add_fact_service` to the real adapters (the facts file, the privacy rules, git, the… |
 | `autobuild` | composition | composition root | Composition root for the background rebuild (tach layer `composition`): binds `autobuild_service` to the data folder and the real rebuild… |
 | `building` | composition | composition root | Composition root of the database rebuild: binds `build_service` to its adapters and owns the session factory and the step registry. |
-| `client_bootstrap` | composition | composition root | Composition: the one place the base looks for the client's registration, and the only place that does. |
+| `client_bootstrap` | composition | composition root | Composition: the one place the base looks for client sources, and the only place that does. |
 | `container` | composition | composition root | The composition root of the whole application: one object that wires every use case for one `Locations` and one `Clock`. |
 | `database_curation` | composition | composition root | Composition root for where entities and subjects are kept. |
 | `database_facts` | composition | composition root | Composition root for where facts are kept. |
@@ -222,6 +222,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `local_buildfiles` | infrastructure | infrastructure | Adapter for `build_files_port.BuildFiles`: the real disk, sqlite files and module loader. |
 | `local_datafiles` | infrastructure | infrastructure | Adapter for `datafiles_port.DataFiles`: the real files, the revisions store's array reader and atomic writer, and the inter-process lock… |
 | `local_inputs` | infrastructure | infrastructure | Adapter for `inputs_port.Inputs`: the real file system, the vault's sqlite database, and the file-fingerprint and acquisition-attribute… |
+| `local_plugins` | infrastructure | infrastructure | Adapter: the plugins installed packages register through entry points. |
 | `local_stores` | infrastructure | infrastructure | Adapter for `step_stores_port.StepStores`: the privacy, entity, subject, revision, claims and source stores, by name. |
 | `locks` | infrastructure | infrastructure | Adapter for the inter-process file lock: the sidecar lock file and the exclusive lock on it (fcntl on POSIX, msvcrt on Windows). |
 | `mcp_moded_store` | infrastructure | infrastructure | The MCP server's reads and writes, held to the session's mode (off / normal / private; the rules are in `modes`). |

@@ -81,8 +81,8 @@ def build_fixture(files, directory, runner=sql_runner_store, clients=None):
     and the rows are data (`scripts`, `statements`); `runner` (a SqlRunner) executes them."""
     path = os.path.join(directory, "fixture-full.db")
     # the fixture holds the client sources' rows too, so every registered fragment is applied
-    clients = clients or client_bootstrap.registry(files)
-    scripts = [files.read_text(os.path.join(HERE, name)) for name in clients.schema_files(clients.names)]
+    clients = clients or client_bootstrap.registry()
+    scripts = [files.read_text(os.path.join(*clients.locate(HERE, name))) for name in clients.schema_files(clients.names)]
     statements = []
 
     def ex(sql, params=()):

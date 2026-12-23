@@ -4,7 +4,7 @@ A fact entry in pilot_facts.json / facts_batch*.json may carry `measurement_metr
 whose measurements back the fact. This step runs after the facts step and the measurements step and inserts a
 `fact_measurements` row per measurement of that metric, for every fact that was loaded.
 """
-from knowledge.client import measurements_service, measurements_store
+from knowledge_client import measurements_service, measurements_store
 from knowledge.ingest import facts
 
 

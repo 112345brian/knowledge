@@ -7,9 +7,9 @@ every music step goes through it.
 """
 from typing import Dict, Mapping, Optional
 
-from knowledge.client import artist_rules
-from knowledge.client import music_records as r
-from knowledge.client.music_port import MusicRepository
+from knowledge_client import artist_rules
+from knowledge_client import music_records as r
+from knowledge_client.music_port import MusicRepository
 
 
 class ArtistDirectory:

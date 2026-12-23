@@ -10,7 +10,7 @@ nothing else attached.
 The work is `music_service.seed_artist_members`; this step composes it for the build
 connection and prints what it reports.
 """
-from knowledge.client import music_ingest
+from knowledge_client import music_ingest
 
 
 def run(con, ctx):

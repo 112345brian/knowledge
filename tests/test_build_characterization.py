@@ -99,7 +99,7 @@ def test_every_pipeline_path_is_a_module_with_run_con_ctx():
     import ast
     from knowledge.build import build_rules
     for path in client_bootstrap.registry().all_steps():
-        tree = codebase.parse(open(os.path.join(CODE, path), encoding="utf-8").read())
+        tree = codebase.parse(open(codebase.path(path), encoding="utf-8").read())
         runs = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "run"]
         assert runs, f"{path} has no module-level run()"
         assert [a.arg for a in runs[0].args.args[:2]] == ["con", "ctx"], path

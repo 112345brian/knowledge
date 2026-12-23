@@ -50,7 +50,7 @@ def test_every_declared_port_has_a_static_adapter_assignment():
         for node in ast.walk(tree):
             if isinstance(node, ast.AnnAssign) and isinstance(node.annotation, ast.Name):
                 assigned.add(node.annotation.id)
-    from knowledge.client import music_ingest
+    from knowledge_client import music_ingest
     protocols = {proto.__name__ for proto in (*wiring.PORT_PROTOCOLS.values(), *music_ingest.ports().values())}
     assert protocols <= assigned, f"ports without mypy adapter assignments: {sorted(protocols - assigned)}"
 
@@ -268,7 +268,7 @@ DEPS_CLASSES = {"review_service": "ReviewDeps", "lifecycle_service": "LifecycleD
 
 def test_every_service_has_a_frozen_deps_class_with_only_required_ports():
     assert set(DEPS_CLASSES) == set(SERVICES)
-    from knowledge.client import music_ingest
+    from knowledge_client import music_ingest
     known_ports = {**wiring.PORT_PROTOCOLS, **music_ingest.ports()}   # a client source brings its own ports
     for module, cls_name in DEPS_CLASSES.items():
         cls = getattr(importlib.import_module(codebase.dotted(module)), cls_name)
@@ -476,7 +476,7 @@ def test_library_and_composition_modules_import_without_a_private_repo():
     steps = sorted(f"{m.folder}.{m.name}" for m in codebase.modules() if m.folder and m.name != "__init__")
     roots = ("add_fact", "review", "lifecycle", "facts_batch", "migrate_memory", "rules_edit", "entities", "subjects",
              "fact_queries", "cli_main", "cli_add_fact", "build", "queries")
-    code = "import " + ", ".join([codebase.dotted(r) for r in roots] + [f"knowledge.{s}" for s in steps]) + "; print('ok')"
+    code = "import " + ", ".join([codebase.dotted(r) for r in roots] + [f"knowledge_{s}" if s.startswith("client.") else f"knowledge.{s}" for s in steps]) + "; print('ok')"
     env = {**os.environ, "KNOWLEDGE_CONFIG": "/nonexistent/config.toml"}
     r = subprocess.run([sys.executable, "-c", code], cwd=REPO, env=env, capture_output=True, text=True)
     assert r.returncode == 0 and r.stdout.strip() == "ok", r.stderr

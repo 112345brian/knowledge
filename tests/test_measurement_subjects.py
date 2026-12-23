@@ -5,7 +5,7 @@ import sqlite3
 from types import SimpleNamespace
 
 from knowledge.subjects import subject_repository_store
-from knowledge.client import measurements_service
+from knowledge_client import measurements_service
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CODE = os.path.join(REPO, "src", "knowledge")

@@ -8,7 +8,7 @@ nothing. The fact <-> measurement link is the link step's own narrow port (`meas
 """
 from typing import Optional, Protocol
 
-from knowledge.client import measurements_records as m
+from knowledge_client import measurements_records as m
 
 
 class MeasurementRepository(Protocol):

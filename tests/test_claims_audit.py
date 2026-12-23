@@ -4,6 +4,7 @@ Part 1 pins what the claims schema and seed_claims.py did BEFORE this change (th
 old code). Part 2 covers the new behaviour. Superseded/retracted facts are written directly into a
 fixture db built from the real schema.sql, since nothing in the pipeline can set that status yet (#8).
 """
+import codebase
 from codebase import CODE_ROOT as CODE
 import importlib.util
 import os
@@ -42,7 +43,7 @@ def add_claim(con, statement, fact_ids=(), **cols):
 
 
 def load_seed():
-    spec = importlib.util.spec_from_file_location("seed_claims", os.path.join(CODE, "client", "seed_claims.py"))
+    spec = importlib.util.spec_from_file_location("seed_claims", os.path.join(codebase.CLIENT_ROOT, "seed_claims.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod

@@ -40,7 +40,7 @@ class NormalOutputs:
     def _report_tables(self, existing):
         """The core report tables, then the registered client sources' (`client_bootstrap`)."""
         from knowledge.app import client_bootstrap
-        clients = self._clients or client_bootstrap.registry(self._files)
+        clients = self._clients or client_bootstrap.registry()
         return clients.report_tables(existing, build_rules.CORE_REPORT_TABLES)
 
     def build_normal(self, full_path, directory):

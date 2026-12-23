@@ -19,7 +19,7 @@ Idempotent: re-running deletes and re-inserts this source file's own albums.
 The work is `music_service.import_ratings`; this step composes it for the build connection
 and prints what it reports.
 """
-from knowledge.client import music_ingest
+from knowledge_client import music_ingest
 
 
 def run(con, ctx):

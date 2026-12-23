@@ -216,157 +216,157 @@
    "basis": "tach.toml layer 'cli'"
   },
   {
-   "path": "src/knowledge/client/artist_directory.py",
+   "path": "src/knowledge_client/artist_directory.py",
    "layer": "entities",
    "basis": "docs/architecture.md says 'domain service'"
   },
   {
-   "path": "src/knowledge/client/artist_identity_service.py",
+   "path": "src/knowledge_client/artist_identity_service.py",
    "layer": "use-cases",
    "basis": "docs/architecture.md says 'application service'"
   },
   {
-   "path": "src/knowledge/client/artist_rules.py",
+   "path": "src/knowledge_client/artist_rules.py",
    "layer": "entities",
    "basis": "docs/architecture.md says 'pipeline rules'"
   },
   {
-   "path": "src/knowledge/client/backfill_snapshot_date.py",
+   "path": "src/knowledge_client/backfill_snapshot_date.py",
    "layer": "adapters",
    "basis": "docs/architecture.md says 'ETL adapter (driving, batch)'"
   },
   {
-   "path": "src/knowledge/client/bootstrap.py",
+   "path": "src/knowledge_client/bootstrap.py",
    "layer": "frameworks",
    "basis": "docs/architecture.md says 'composition root'"
   },
   {
-   "path": "src/knowledge/client/claims_port.py",
+   "path": "src/knowledge_client/claims_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/client/clean_concerts_csv.py",
+   "path": "src/knowledge_client/clean_concerts_csv.py",
    "layer": "adapters",
    "basis": "docs/architecture.md says 'ETL adapter (driving, batch)'"
   },
   {
-   "path": "src/knowledge/client/concerts.py",
+   "path": "src/knowledge_client/concerts.py",
    "layer": "adapters",
    "basis": "docs/architecture.md says 'ETL adapter (driving, batch)'"
   },
   {
-   "path": "src/knowledge/client/export_music_taste.py",
+   "path": "src/knowledge_client/export_music_taste.py",
    "layer": "adapters",
    "basis": "docs/architecture.md says 'ETL adapter (driving, batch)'"
   },
   {
-   "path": "src/knowledge/client/link_fact_measurements.py",
+   "path": "src/knowledge_client/link_fact_measurements.py",
    "layer": "adapters",
    "basis": "docs/architecture.md says 'ETL adapter (driving, batch)'"
   },
   {
-   "path": "src/knowledge/client/measurement_rules.py",
+   "path": "src/knowledge_client/measurement_rules.py",
    "layer": "entities",
    "basis": "docs/architecture.md says 'pipeline rules'"
   },
   {
-   "path": "src/knowledge/client/measurements.py",
+   "path": "src/knowledge_client/measurements.py",
    "layer": "adapters",
    "basis": "docs/architecture.md says 'ETL adapter (driving, batch)'"
   },
   {
-   "path": "src/knowledge/client/measurements_port.py",
+   "path": "src/knowledge_client/measurements_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/client/measurements_records.py",
+   "path": "src/knowledge_client/measurements_records.py",
    "layer": "entities",
    "basis": "docs/architecture.md says 'domain service'"
   },
   {
-   "path": "src/knowledge/client/measurements_service.py",
+   "path": "src/knowledge_client/measurements_service.py",
    "layer": "use-cases",
    "basis": "docs/architecture.md says 'application service'"
   },
   {
-   "path": "src/knowledge/client/measurements_store.py",
+   "path": "src/knowledge_client/measurements_store.py",
    "layer": "adapters",
    "basis": "docs/architecture.md says 'infrastructure'"
   },
   {
-   "path": "src/knowledge/client/music_export_port.py",
+   "path": "src/knowledge_client/music_export_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/client/music_export_store.py",
+   "path": "src/knowledge_client/music_export_store.py",
    "layer": "adapters",
    "basis": "docs/architecture.md says 'infrastructure'"
   },
   {
-   "path": "src/knowledge/client/music_ingest.py",
+   "path": "src/knowledge_client/music_ingest.py",
    "layer": "frameworks",
    "basis": "docs/architecture.md says 'composition root'"
   },
   {
-   "path": "src/knowledge/client/music_ingest_rules.py",
+   "path": "src/knowledge_client/music_ingest_rules.py",
    "layer": "entities",
    "basis": "docs/architecture.md says 'pipeline rules'"
   },
   {
-   "path": "src/knowledge/client/music_port.py",
+   "path": "src/knowledge_client/music_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/client/music_ratings.py",
+   "path": "src/knowledge_client/music_ratings.py",
    "layer": "adapters",
    "basis": "docs/architecture.md says 'ETL adapter (driving, batch)'"
   },
   {
-   "path": "src/knowledge/client/music_records.py",
+   "path": "src/knowledge_client/music_records.py",
    "layer": "entities",
    "basis": "docs/architecture.md says 'domain service'"
   },
   {
-   "path": "src/knowledge/client/music_service.py",
+   "path": "src/knowledge_client/music_service.py",
    "layer": "use-cases",
    "basis": "docs/architecture.md says 'application service'"
   },
   {
-   "path": "src/knowledge/client/music_store.py",
+   "path": "src/knowledge_client/music_store.py",
    "layer": "adapters",
    "basis": "docs/architecture.md says 'infrastructure'"
   },
   {
-   "path": "src/knowledge/client/scrobbles.py",
+   "path": "src/knowledge_client/scrobbles.py",
    "layer": "adapters",
    "basis": "docs/architecture.md says 'ETL adapter (driving, batch)'"
   },
   {
-   "path": "src/knowledge/client/seed_artist_members.py",
+   "path": "src/knowledge_client/seed_artist_members.py",
    "layer": "adapters",
    "basis": "docs/architecture.md says 'ETL adapter (driving, batch)'"
   },
   {
-   "path": "src/knowledge/client/seed_claims.py",
+   "path": "src/knowledge_client/seed_claims.py",
    "layer": "adapters",
    "basis": "docs/architecture.md says 'ETL adapter (driving, batch)'"
   },
   {
-   "path": "src/knowledge/client/snapshot_date.py",
+   "path": "src/knowledge_client/snapshot_date.py",
    "layer": "adapters",
    "basis": "docs/architecture.md says 'ETL adapter (driving, batch)'"
   },
   {
-   "path": "src/knowledge/client/vault_reader_port.py",
+   "path": "src/knowledge_client/vault_reader_port.py",
    "layer": "use-cases",
    "basis": "a port is owned by the application ring"
   },
   {
-   "path": "src/knowledge/client/vault_reader_store.py",
+   "path": "src/knowledge_client/vault_reader_store.py",
    "layer": "adapters",
    "basis": "docs/architecture.md says 'infrastructure'"
   },
@@ -802,6 +802,11 @@
   },
   {
    "path": "src/knowledge/database/live_schema_store.py",
+   "layer": "adapters",
+   "basis": "tach.toml layer 'infrastructure'"
+  },
+  {
+   "path": "src/knowledge/build/local_plugins.py",
    "layer": "adapters",
    "basis": "tach.toml layer 'infrastructure'"
   },

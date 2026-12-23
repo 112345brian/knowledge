@@ -27,6 +27,7 @@ PLANNED_PREFIX = "#planned:"
 SHADOW_PKG = "kn"
 ROOT_PKG = "knowledge"
 CODE = os.path.join("src", ROOT_PKG)
+CLIENT_PKG = "knowledge_client"
 
 # The ETL steps and helpers live in ingest/ (a plain directory on the source path, not a package), so their
 # names are bare module names like every other module. Everything below treats the repo root and ingest/ as one
@@ -40,10 +41,15 @@ def _package_dirs():
 PACKAGE_DIRS = _package_dirs()
 
 
+def client_dir(src_dir):
+    """The optional client package beside the core one."""
+    return os.path.join(os.path.dirname(os.path.normpath(src_dir)), CLIENT_PKG)
+
+
 def _source_files(src_dir):
-    """{module stem: path} for the package folder (`src/knowledge`), ingest/ and client/."""
+    """{module stem: path} for the package folder (`src/knowledge`), its folders, and the client package."""
     found = {}
-    for d in (src_dir, *(os.path.join(src_dir, p) for p in PACKAGE_DIRS)):
+    for d in (src_dir, *(os.path.join(src_dir, p) for p in PACKAGE_DIRS), client_dir(src_dir)):
         if os.path.isdir(d):
             for f in os.listdir(d):
                 if f.endswith(".py") and not f.startswith("__"):
@@ -88,8 +94,10 @@ def planned_modules(text):
 def _shadow_name(name, pkg):
     """The shadow name of an imported module: `knowledge.privacy.modes` and `knowledge.ingest.facts` are `kn.modes`
     and `kn.facts` (the shadow is flat), and a package alone is `kn`."""
-    if name == ROOT_PKG:
+    if name in (ROOT_PKG, CLIENT_PKG):
         return pkg
+    if name.startswith(CLIENT_PKG + "."):
+        return ".".join([pkg, name.removeprefix(CLIENT_PKG + ".")])
     parts = name.removeprefix(ROOT_PKG + ".").split(".")
     if parts[0] in PACKAGE_DIRS:
         parts = parts[1:]
@@ -98,7 +106,7 @@ def _shadow_name(name, pkg):
 
 def _is_folder(module):
     """`knowledge` or one of its packages: what is imported from it is a module."""
-    return module == ROOT_PKG or module in {f"{ROOT_PKG}.{p}" for p in PACKAGE_DIRS}
+    return module in (ROOT_PKG, CLIENT_PKG) or module in {f"{ROOT_PKG}.{p}" for p in PACKAGE_DIRS}
 
 
 def _rewrite_internal_imports(source, names, pkg=SHADOW_PKG):
@@ -107,7 +115,7 @@ def _rewrite_internal_imports(source, names, pkg=SHADOW_PKG):
     edits = []  # (lineno0, col, old, new)
     def ours(module):
         first = module.removeprefix(ROOT_PKG + ".").split(".")[0]
-        return module == ROOT_PKG or first in names or first in PACKAGE_DIRS
+        return first == CLIENT_PKG or module == ROOT_PKG or first in names or first in PACKAGE_DIRS
 
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -124,12 +132,11 @@ def _rewrite_internal_imports(source, names, pkg=SHADOW_PKG):
 
 
 CORE_PKG = "kncore"
-CLIENT_DIR = "client"
 
 
 def client_stems(src_dir):
-    """The module stems that live in client/ (the optional client sources: music, measurements, claims ...)."""
-    folder = os.path.join(src_dir, CLIENT_DIR)
+    """The module stems of the client package (the optional client sources: music, measurements, claims ...)."""
+    folder = client_dir(src_dir)
     if not os.path.isdir(folder):
         return set()
     return {f[:-3] for f in os.listdir(folder) if f.endswith(".py") and f != "__init__.py" and f[:-3].isidentifier()}

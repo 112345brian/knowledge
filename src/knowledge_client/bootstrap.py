@@ -82,7 +82,7 @@ def register(registry: ClientRegistry) -> None:
         "concerts", steps=(Step("client/concerts.py", after=AFTER_SUBJECTS, order=10), _MUSIC_MEMBERS),
         schema=_MUSIC_SCHEMA, inputs=(Input("CONCERTS_CSV", "concerts-csv", required=True),),
         report_tables=_MUSIC_TABLES, report_after=_MUSIC_REPORT_AFTER, data_files=_MUSIC_DATA, refresh=_MUSIC_REFRESH,
-        tools=(Tool("clean-concerts", "knowledge.client.clean_concerts_csv", "Clean concerts.csv in place (dedupes rows)."),),
+        tools=(Tool("clean-concerts", "knowledge_client.clean_concerts_csv", "Clean concerts.csv in place (dedupes rows)."),),
         leak_rows=(("INSERT INTO artists (id, name) VALUES (1, 'Secret Band')", ()),)))
     registry.add(ClientSource(
         "ratings", steps=(Step("client/music_ratings.py", after=AFTER_SUBJECTS, order=20), _MUSIC_MEMBERS),

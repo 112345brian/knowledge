@@ -89,6 +89,7 @@ class ClientRegistry:
     def __init__(self, core_pipeline: Sequence[str]):
         self._core = tuple(core_pipeline)
         self._sources: Dict[str, ClientSource] = {}
+        self._roots: Dict[str, str] = {}
 
     # ---- registration
 
@@ -148,6 +149,18 @@ class ClientRegistry:
         self._sources[source.name] = source
 
     # ---- what is registered
+
+    def add_root(self, prefix: str, directory: str) -> None:
+        """The files a source names as `<prefix>/...` are under `directory`."""
+        if self._roots.setdefault(prefix, directory) != directory:
+            raise ValueError(f"two client packages both use the prefix {prefix!r}")
+
+    def locate(self, code_dir: str, name: str) -> Tuple[str, str]:
+        """(folder, path in it) of a step or schema file: a client's own folder for its prefix, else `code_dir`."""
+        prefix, _, rest = name.partition("/")
+        if prefix in self._roots:
+            return self._roots[prefix], rest
+        return code_dir, name
 
     @property
     def names(self) -> Tuple[str, ...]:

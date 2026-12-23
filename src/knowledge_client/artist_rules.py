@@ -8,7 +8,7 @@ reach them through it. The rules themselves are `music_records.ArtistRules`, the
 import html
 from typing import Any, Mapping, Optional
 
-from knowledge.client import music_records
+from knowledge_client import music_records
 
 
 def canonical_artist_name(name: str, aliases: Optional[Mapping[str, str]] = None) -> str:

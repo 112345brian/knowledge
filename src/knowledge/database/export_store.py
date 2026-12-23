@@ -191,8 +191,11 @@ class SqliteImportTarget:
     """`ImportTarget` over a new database file with the core schema. Foreign keys are checked at the end, not per row
     (the tables arrive parents first, but `facts.superseded_by_fact_id` points inside its own table)."""
 
-    def __init__(self, db_path: str):
+    def __init__(self, db_path: str, locate=None):
+        """`locate(code_dir, name)` gives the (folder, path in it) of a schema file a client package brings; without it
+        every schema file is the core's."""
         self.db_path = db_path
+        self._locate = locate or (lambda directory, name: (directory, name))
         self._con: Optional[sqlite3.Connection] = None
 
     def _open(self) -> sqlite3.Connection:
@@ -210,7 +213,7 @@ class SqliteImportTarget:
         try:
             con.execute("PRAGMA foreign_keys = OFF")
             for name in schema_files:
-                with open(_inside(CODE_DIR, name), encoding="utf-8") as f:
+                with open(_inside(*self._locate(CODE_DIR, name)), encoding="utf-8") as f:
                     con.executescript(f.read())
             con.execute("PRAGMA foreign_keys = OFF")
         except BaseException:

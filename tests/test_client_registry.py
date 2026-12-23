@@ -1,4 +1,5 @@
 """The client registry: a client source is data the client directory registers, so adding one changes no base file."""
+import types
 import codebase
 import os
 
@@ -91,21 +92,33 @@ def test_client_report_tables_can_keep_the_existing_interleaved_order():
                       "scrobbles"]
 
 
-def test_without_a_client_directory_the_build_is_core_only(tmp_path):
-    from knowledge.build import local_buildfiles
-    registry = client_bootstrap.registry(local_buildfiles, str(tmp_path))
+def test_with_no_client_package_the_build_is_core_only():
+    registry = client_bootstrap.registry(plugins=())
     assert registry.names == () and registry.steps_for(()) == list(build_rules.CORE_PIPELINE)
 
 
-def test_the_bootstrap_is_loaded_by_path_once_the_client_directory_has_one(tmp_path):
-    from knowledge.build import local_buildfiles
-    (tmp_path / "client").mkdir()
-    (tmp_path / "client" / "bootstrap.py").write_text(
-        "from knowledge.build.client_registry import ClientSource, Step\n"
-        "def register(registry):\n"
-        "    registry.add(ClientSource('mine', steps=(Step('client/mine.py', after='ingest/facts.py'),)))\n")
-    registry = client_bootstrap.registry(local_buildfiles, str(tmp_path))
-    assert registry.names == ("mine",) and "client/mine.py" in registry.steps_for(("mine",))
+def test_the_installed_client_package_is_found_by_its_entry_point():
+    import knowledge_client.bootstrap
+    from knowledge.build import local_plugins
+    assert knowledge_client.bootstrap in local_plugins.installed_plugins(client_bootstrap.GROUP)
+
+
+def test_a_plugin_names_its_files_by_a_prefix_that_stands_for_its_folder(tmp_path):
+    def register(registry):
+        registry.add(ClientSource("mine", steps=(Step("mine/step.py", after="ingest/facts.py"),)))
+    plugin = types.SimpleNamespace(register=register, PREFIX="mine", __file__=str(tmp_path / "bootstrap.py"))
+    registry = client_bootstrap.registry(plugins=(plugin,))
+    assert registry.names == ("mine",) and "mine/step.py" in registry.steps_for(("mine",))
+    assert registry.locate("core", "mine/step.py") == (str(tmp_path), "step.py")
+    assert registry.locate("core", "ingest/facts.py") == ("core", "ingest/facts.py")
+
+
+def test_a_plugin_without_register_or_with_a_taken_prefix_is_refused(tmp_path):
+    with pytest.raises(AttributeError, match="register"):
+        client_bootstrap.registry(plugins=(types.SimpleNamespace(__name__="empty"),))
+    two = [types.SimpleNamespace(register=lambda registry: None, __file__=str(tmp_path / d / "b.py")) for d in "ab"]
+    with pytest.raises(ValueError, match="prefix"):
+        client_bootstrap.registry(plugins=two)
 
 
 def test_no_base_module_names_a_shipped_client_source():

@@ -1,5 +1,5 @@
 """The artist-name rules (`client.artist_rules`): canonical spelling and the case-insensitive key."""
-from knowledge.client.artist_rules import artist_key, canonical_artist_name
+from knowledge_client.artist_rules import artist_key, canonical_artist_name
 
 
 def test_canonical_name_unescapes_html_before_matching_aliases():

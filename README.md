@@ -259,24 +259,28 @@ mobile apps cannot reach it.
 
 `know build` applies `schema.sql` and runs the ordered steps in `build_rules.py`. The core pipeline
 builds without any optional source. A checkout enables optional sources (under `client/`) through
-its config file; each may add schema fragments and ingest steps. No base module (the repo root
-or `ingest/`) imports from `client/`: a client source owns its ports, records and adapters, and an
+its config file; each may add schema fragments and ingest steps. No module of the base package
+`knowledge` imports from `knowledge_client`: a client source owns its ports, records and adapters, and an
 import-linter contract and `tests/test_client_boundary.py` fail the build if the direction is broken.
 
 The built database and its normal-view copy are generated. Never edit either by hand.
 
 ### Adding a client source
 
-A client source lives under `client/`. Register it in `client/bootstrap.py`; the base loads that file by path and
-calls `register(registry)`. Adding its code needs no edit to base code or repository configuration. Add its name
-to `client_sources` in the config file to enable it. The source's `Input` declarations read settings
-from `Locations.client_inputs` by setting name.
+The shipped client sources are the package `knowledge_client` (`src/knowledge_client/`). Register a source in its
+`bootstrap.py`; the base finds that module through the `knowledge.client_sources` entry point in `pyproject.toml` and
+calls `register(registry)`. Adding a source needs no edit to the base. Add its name to `client_sources` in the config
+file to enable it. The source's `Input` declarations read settings from `Locations.client_inputs` by setting name.
+
+Step and schema paths begin with `client/`, which stands for the folder of the registering module. Another package can
+bring its own sources: it names its module in the same entry-point group and sets `PREFIX` there to a different name.
+After adding or renaming an entry point, run `uv sync`.
 
 For example, add a step and schema for a small feed:
 
 ```python
-# client/bootstrap.py
-from client_registry import ClientSource, Input, Step
+# src/knowledge_client/bootstrap.py
+from knowledge.build.client_registry import ClientSource, Input, Step
 
 def register(registry):
     registry.add(ClientSource(
@@ -289,7 +293,7 @@ def register(registry):
 ```
 
 ```python
-# client/my_feed.py
+# src/knowledge_client/my_feed.py
 def run(con, ctx):
     path = ctx.locations.client_input("MY_FEED_JSON")
     # Read and load the feed using the client's adapters.
@@ -301,8 +305,8 @@ config file. A required setting omitted from it makes the build stop with a conf
 `ClientSource` can also declare ordered steps with `Step(after=..., order=...)`, shared schema fragments, `Tool`
 commands, synthetic `leak_rows`, private `data_files`, report tables, and fact metadata that contributes to the
 personal-topic heuristic.
-The base guarantees that adding a source does not require editing files outside `client/`. The architecture test
-derives ring rules from module suffixes; `client/` is not governed by `tach.toml`.
+The base guarantees that adding a source does not require editing files outside `knowledge_client`. The architecture test
+derives ring rules from module suffixes; `knowledge_client` is not governed by `tach.toml`.
 
 Procedures for registering facts are in [docs/register-facts-protocol.md](docs/register-facts-protocol.md).
 

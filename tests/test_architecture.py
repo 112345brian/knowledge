@@ -82,8 +82,17 @@ BUILD_TOOLING = {"normal_db", "leak_test"}  # the normal-db and leak-test entry 
 ONION_LAYERS = ("composition", "infrastructure", "application", "domain_services", "model")  # the library side of tach.toml, outermost first
 
 
+def _in_tree(package):
+    """A package folder, relative to a checkout."""
+    return os.path.join("src", "knowledge_client") if package == "client" else os.path.join(ac.CODE, package)
+
+
+def _folder(package):
+    return codebase.CLIENT_ROOT if package == "client" else os.path.join(CODE, package)
+
+
 def _package_modules():
-    return {p: {f[:-3] for f in os.listdir(os.path.join(CODE, p)) if f.endswith(".py") and f != "__init__.py"} for p in PACKAGES}
+    return {p: {f[:-3] for f in os.listdir(_folder(p)) if f.endswith(".py") and f != "__init__.py"} for p in PACKAGES}
 
 
 def test_packages_hold_only_modules_tach_knows_under_their_package_name():
@@ -156,7 +165,7 @@ def test_client_ring_rules_are_derived_without_a_client_config():
     known = {name.split(".", 1)[-1]: row["layer"] for name, row in tach.items()}
     problems = []
     for stem in sorted(ac.client_stems(CODE)):
-        path = os.path.join(CODE, "client", stem + ".py")
+        path = os.path.join(codebase.CLIENT_ROOT, stem + ".py")
         problems.extend(f"client/{stem}.py: {problem}" for problem in
                         _client_ring_violations(_read(path), _client_layer(stem), known))
     assert problems == [], "client ring violations:\n" + "\n".join(problems)
@@ -164,7 +173,7 @@ def test_client_ring_rules_are_derived_without_a_client_config():
 
 def test_client_ring_rules_flag_outward_imports_without_registration():
     assert _client_ring_violations("import sqlite3", "application", {})
-    assert _client_ring_violations("from knowledge.client import foo_store", "application", {})
+    assert _client_ring_violations("from knowledge_client import foo_store", "application", {})
     assert _client_ring_violations("import json", "application", {}) == []
 
 
@@ -245,7 +254,7 @@ def tree(tmp_path):
     # Baseline = the maximal legal graph: every module imports exactly what tach.toml lets it
     # import (tach `exact = true` also rejects declared-but-unused dependencies), plus the
     # documented subprocess exceptions.
-    for folder in (ac.CODE, *(os.path.join(ac.CODE, p) for p in PACKAGES)):
+    for folder in (ac.CODE, *(_in_tree(p) for p in PACKAGES)):
         (d / folder).mkdir(parents=True)
         (d / folder / "__init__.py").write_text("")
     for name, mod in _tach_modules(tach_text).items():
@@ -254,7 +263,7 @@ def tree(tmp_path):
         _module_path(d, name).write_text("\n".join(lines) + "\n")
     # client/ is not in tach.toml, but the import-linter contracts name the shipped client modules: an empty stub each
     for stem in ac.client_stems(CODE):
-        stub = d / ac.CODE / "client" / f"{stem}.py"
+        stub = d / "src" / "knowledge_client" / f"{stem}.py"
         if not stub.exists():
             stub.write_text("")
     return d
@@ -271,7 +280,8 @@ _MODULE_DIR = {name: package for package, names in _package_modules().items() fo
 
 def _module_path(tree, module):
     """Where a synthetic module lives: in its package directory, or the root."""
-    return tree / ac.CODE / _MODULE_DIR.get(module, ".") / f"{module}.py"
+    package = _MODULE_DIR.get(module)
+    return tree / (_in_tree(package) if package else ac.CODE) / f"{module}.py"
 
 
 def _offend(tree, module, code):
@@ -603,11 +613,11 @@ CASES = [
     # ---- the base / client boundary: nothing outside client/ imports a client source (the shadow's `kncore`)
     ("base-imports-a-client-module", "privacy", "import music_store",   # a bare stem: only the shadow resolves it
      [("import-linter", ["never imports a client source", "kncore.privacy", "kn.music_store", "BROKEN"])]),
-    ("base-imports-a-client-module-from-the-package", "privacy", "from knowledge.client import music_store",
+    ("base-imports-a-client-module-from-the-package", "privacy", "from knowledge_client import music_store",
      [("tach", ["privacy", "music_store"]), ("import-linter", ["never imports a client source", "kncore.privacy", "kn.music_store"])]),
-    ("base-imports-a-client-module-lazily", "build_service", "def f():\n    import client.music_service",
+    ("base-imports-a-client-module-lazily", "build_service", "def f():\n    import knowledge_client.music_service",
      [("import-linter", ["never imports a client source", "kncore.build_service", "kn.music_service"])]),
-    ("base-ingest-step-imports-a-client-module", "seed_sources", "from knowledge.client import music_records",
+    ("base-ingest-step-imports-a-client-module", "seed_sources", "from knowledge_client import music_records",
      [("tach", ["seed_sources", "music_records"]), ("import-linter", ["never imports a client source", "kncore.seed_sources", "kn.music_records"])]),
     ("domain-music-ingest-rules-imports-pathlib", "music_ingest_rules", "from pathlib import Path",
      [("import-linter", ["kn.music_ingest_rules", "pathlib"])]),
@@ -932,7 +942,7 @@ def test_build_steps_do_no_file_or_database_io_of_their_own():
         if name in ENTRY_POINTS or name.endswith("_rules") or layer.get(name) == "infrastructure":
             continue    # a client source's own adapter (client/*_store.py) is infrastructure, not a step
         path = ac._source_files(CODE)[name]
-        if os.path.relpath(path, CODE).split(os.sep)[0] not in ("ingest", "client"):
+        if os.path.relpath(path, os.path.dirname(CODE)).split(os.sep)[:2][-1] != "ingest" and os.path.dirname(path) != codebase.CLIENT_ROOT:
             continue
         steps.append(name)
         for node in ast.walk(tree):

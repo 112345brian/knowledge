@@ -8,7 +8,7 @@ import typing
 import pytest
 
 from knowledge.app import wiring
-from knowledge.client import claims_port, measurements_port, measurements_records, music_port, music_records
+from knowledge_client import claims_port, measurements_port, measurements_records, music_port, music_records
 from fake_client_repositories import (FakeClaims, FakeClientState, FakeMeasurements, FakeMusic)
 
 SQL_WORDS = {"execute", "executemany", "executescript", "cursor", "sql", "query", "queries", "statement_sql", "con",

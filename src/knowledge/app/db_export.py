@@ -28,5 +28,5 @@ def compose_export(db_path, directory, notes_dir=None, scope=None):
 def compose_import(db_path, directory, notes_into=None, scope=None):
     """The import use case: read the export in `directory`, create the new database at `db_path`; notes (if asked
     for) are copied into `notes_into`."""
-    return bind_all(import_service, ImportDeps(DirExportFiles(directory), SqliteImportTarget(db_path),
+    return bind_all(import_service, ImportDeps(DirExportFiles(directory), SqliteImportTarget(db_path, client_bootstrap.registry().locate),
                                                scope or RegistryScope(client_bootstrap.registry()), DirNotes(notes_into)), IMPORT_API)

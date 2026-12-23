@@ -14,5 +14,5 @@ The core pipeline (`ingest/`) builds a complete knowledge.db without any of them
 
 The three music sources share client/music.sql (the artists tables).
 
-Nothing in `ingest/` imports from here. Run a standalone tool as `python3 -m knowledge.client.<name>`.
+Nothing in `ingest/` imports from here. Run a standalone tool as `python3 -m knowledge_client.<name>`.
 """

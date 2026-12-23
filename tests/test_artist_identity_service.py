@@ -1,9 +1,9 @@
 """Artist identity (`client.artist_identity_service` over `client.artist_directory`), against the in-memory music fake.
 
 Moved from tests/test_identity_service.py when artist identity became client logic: each test is unchanged."""
-from knowledge.client import music_records as mu
-from knowledge.client import artist_rules
-from knowledge.client.artist_identity_service import ArtistIdentity
+from knowledge_client import music_records as mu
+from knowledge_client import artist_rules
+from knowledge_client.artist_identity_service import ArtistIdentity
 from fake_client_repositories import FakeClientState, FakeMusic
 
 

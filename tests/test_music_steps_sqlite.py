@@ -13,7 +13,7 @@ import sqlite3
 
 import pytest
 
-from knowledge.client import music_ingest
+from knowledge_client import music_ingest
 from knowledge.base.locations import Locations
 from music_fakes import FakeInputs
 from schema_helper import full_schema

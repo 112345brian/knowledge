@@ -10,15 +10,15 @@ locked and atomic writes, idempotent (an existing file is never regenerated), an
 file is reported by name and nothing is written until you fix it by hand.
 
 Usage:
-    python3 -m knowledge.client.backfill_snapshot_date                       # dry run on the private data dir
-    python3 -m knowledge.client.backfill_snapshot_date --apply               # write
-    python3 -m knowledge.client.backfill_snapshot_date --data-dir DIR ...    # a copy, for trying it out
+    python3 -m knowledge_client.backfill_snapshot_date                       # dry run on the private data dir
+    python3 -m knowledge_client.backfill_snapshot_date --apply               # write
+    python3 -m knowledge_client.backfill_snapshot_date --data-dir DIR ...    # a copy, for trying it out
 """
 import argparse
 import json
 import sys
 
-from knowledge.client.snapshot_date import MEASUREMENTS_SNAPSHOT_FILE, read_snapshot_date
+from knowledge_client.snapshot_date import MEASUREMENTS_SNAPSHOT_FILE, read_snapshot_date
 from knowledge.base.locations import join_path
 
 # What the old `TODAY` constant in the measurements step stood for.

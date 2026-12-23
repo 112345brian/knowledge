@@ -1,6 +1,7 @@
 """Claim seeding split: normalization and the matching policy are pure (`claims_rules`, tested against a fake
 repository), and the SQLite adapter (`claims_store`) does the INSERTs and keeps SQLite's LIKE behaviour exactly.
 """
+import codebase
 from codebase import CODE_ROOT as CODE
 import importlib.util
 import json
@@ -16,7 +17,7 @@ from conftest import REPO
 
 
 def load_seed():
-    spec = importlib.util.spec_from_file_location("seed_claims", os.path.join(CODE, "client", "seed_claims.py"))
+    spec = importlib.util.spec_from_file_location("seed_claims", os.path.join(codebase.CLIENT_ROOT, "seed_claims.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod

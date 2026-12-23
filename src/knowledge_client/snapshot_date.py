@@ -3,8 +3,8 @@
 messages are the domain's (`measurement_rules`). A missing or malformed file fails the build loudly."""
 import json
 
-from knowledge.client import measurement_rules
-from knowledge.client.measurement_rules import MEASUREMENTS_SNAPSHOT_FILE  # noqa: F401  (the public API)
+from knowledge_client import measurement_rules
+from knowledge_client.measurement_rules import MEASUREMENTS_SNAPSHOT_FILE  # noqa: F401  (the public API)
 from knowledge.base.locations import join_path
 
 

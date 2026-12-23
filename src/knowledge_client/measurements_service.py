@@ -14,10 +14,10 @@ from knowledge.base import build_records as r
 from knowledge.subjects.subject_identity_service import SubjectIdentity
 from knowledge.sources.sources_port import SourceRepository
 from knowledge.base.build_steps_port import UnitOfWork
-from knowledge.client import measurement_rules
-from knowledge.client import measurements_records as mr
-from knowledge.client.measurements_port import MeasurementRepository
-from knowledge.client.vault_reader_port import VaultReader
+from knowledge_client import measurement_rules
+from knowledge_client import measurements_records as mr
+from knowledge_client.measurements_port import MeasurementRepository
+from knowledge_client.vault_reader_port import VaultReader
 
 SOURCE_AUTHOR = "user"      # the author recorded on the sources a load creates from vault tables
 SOURCE_TYPE = "primary"     # and their source_type

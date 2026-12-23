@@ -13,6 +13,7 @@ from typing import NamedTuple
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CODE_ROOT = os.path.join(REPO, "src", "knowledge")   # where the importable code lives
+CLIENT_ROOT = os.path.join(REPO, "src", "knowledge_client")   # the optional client package; "client/..." to the tests
 STEP_FOLDERS = ("ingest", "client")  # the two folders that are part of a module's identity
 SKIP = {"tests", "docs", "scripts", "src", "node_modules"}
 # If the walk does not reach these, it is looking in the wrong place.
@@ -28,7 +29,10 @@ def packages():
 
 
 def bare(name):
-    """`knowledge.privacy.modes` -> `modes`, `knowledge.ingest.facts` -> `ingest.facts`."""
+    """`knowledge.privacy.modes` -> `modes`, `knowledge.ingest.facts` -> `ingest.facts`, `knowledge_client.x` ->
+    `client.x`."""
+    if name == "knowledge_client" or name.startswith("knowledge_client."):
+        return "client" + name.removeprefix("knowledge_client")
     if not name.startswith("knowledge."):
         return name
     name = name.removeprefix("knowledge.")
@@ -88,21 +92,26 @@ def source(name):
 def path(rel):
     """A file of the program by the name tests use for it: a path under the code root if there is one (`schema.sql`,
     `ingest/facts.py`), else the module of that name in whichever package."""
-    direct = os.path.join(CODE_ROOT, *rel.split("/"))
+    top, parts = CODE_ROOT, rel.split("/")
+    if parts[0] == "client" and len(parts) > 1:
+        top, parts = CLIENT_ROOT, parts[1:]
+    direct = os.path.join(top, *parts)
     return direct if os.path.isfile(direct) else source(rel.split("/")[-1])
 
 
 def dotted(module):
     """The import name of a module given by stem (`review_service`, `client.music_service`)."""
-    found = os.path.relpath(path(module.replace(".", "/") + ".py"), CODE_ROOT)
-    return "knowledge." + found[:-3].replace(os.sep, ".")
+    found = os.path.relpath(path(module.replace(".", "/") + ".py"), os.path.dirname(CODE_ROOT))
+    return found[:-3].replace(os.sep, ".")
 
 
 def modules(*, tests=False):
     """Every production module; with `tests=True` the test files too, as `tests/<name>.py`."""
     found = []
-    for path in _walk(CODE_ROOT, SKIP):
-        parts = os.path.relpath(path, CODE_ROOT).split(os.sep)
+    for top, path in [(top, p) for top in (CODE_ROOT, CLIENT_ROOT) for p in _walk(top, SKIP)]:
+        parts = os.path.relpath(path, top).split(os.sep)
+        if top == CLIENT_ROOT:
+            parts = ["client", *parts]
         folder = parts[0] if len(parts) > 1 and parts[0] in STEP_FOLDERS else ""
         name = parts[-1]
         found.append(Module(f"{folder}/{name}" if folder else name, path, name[:-3], folder))
