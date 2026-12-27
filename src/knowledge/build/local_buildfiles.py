@@ -76,6 +76,10 @@ def size(path):
     return os.path.getsize(path)
 
 
+def modified_time(path):
+    return os.path.getmtime(path)
+
+
 def open_database(path):
     return sqlite3.connect(path)
 

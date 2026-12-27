@@ -2,6 +2,7 @@
 publication and the supported optional client-source combinations; the disk-level recovery tests are in
 tests/test_build.py."""
 from knowledge.app import client_bootstrap
+import datetime
 import itertools
 import os
 import sys
@@ -12,12 +13,16 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
 from knowledge.build import build_rules  # noqa: E402
 from knowledge.database import migration_rules
+from knowledge.normaltier import normal_rules  # noqa: E402
 from knowledge.build import build_rules  # noqa: E402
 from knowledge.build import build_service  # noqa: E402
 from knowledge.app import building  # noqa: E402
 from knowledge.build.build_port import NormalBuild, StepResult  # noqa: E402
 from knowledge.build.build_rules import BuildError, NormalBuildError  # noqa: E402
 from knowledge.base.locations import Locations  # noqa: E402
+
+
+NOW = datetime.datetime(2026, 10, 3, 8, 0, 0).timestamp()   # the instant FakeClock.now() answers
 
 
 class FakeFiles:
@@ -64,6 +69,13 @@ class FakeFiles:
 
     def unique_token(self):
         return f"t{next(self.tokens)}"
+
+    def modified_time(self, path):
+        if path not in self.fs:
+            raise FileNotFoundError(path)
+        return self.times.get(path, NOW)
+
+    times: dict = {}
 
     def system_temp_dir(self):
         return "/tmp"
@@ -280,6 +292,61 @@ def test_check_normal_failure_is_not_published_and_discards_nothing():
         build_service.check(deps)
     assert not ei.value.published
     assert files.fs == {} and not any(c[0] == "discard_normal" for c in calls)
+
+
+LEFTOVERS = ["/db/knowledge.db.building-old", "/db/knowledge.db.building-old-journal",
+             "/db/knowledge-normal.db.building-old", "/db/backups/backup.partial-old"]
+
+
+def _with_ages(monkeypatch, ages):
+    files = FakeFiles({"/db/knowledge.db": b"previous", **{path: b"x" for path in ages}})
+    monkeypatch.setattr(files, "times", {path: NOW - age for path, age in ages.items()}, raising=False)
+    return files
+
+
+def test_rebuild_removes_stale_temp_files_an_earlier_run_or_a_sync_client_left(monkeypatch):
+    deps, files, _ = make(_with_ages(monkeypatch, {path: 7200 for path in LEFTOVERS}))
+    lines = []
+    build_service.rebuild(deps, lines.append)
+    assert not [p for p in LEFTOVERS if p in files.fs]
+    assert any("removed 4 leftover temp files" in line for line in lines)
+
+
+def test_rebuild_keeps_temp_files_another_process_may_still_be_writing(monkeypatch):
+    deps, files, _ = make(_with_ages(monkeypatch, {path: 60 for path in LEFTOVERS}))
+    build_service.rebuild(deps)
+    assert all(p in files.fs for p in LEFTOVERS)
+
+
+def test_the_sweep_touches_only_temp_names(monkeypatch):
+    others = ["/db/knowledge-normal.db", "/db/notes.txt", "/db/backups/knowledge.db.bak-20200101T000000"]
+    deps, files, _ = make(_with_ages(monkeypatch, {path: 7200 for path in others}))
+    build_service.rebuild(deps)
+    assert all(p in files.fs for p in others)
+
+
+def test_a_leftover_that_cannot_be_removed_is_a_warning_and_the_build_goes_on(monkeypatch):
+    files = _with_ages(monkeypatch, {path: 7200 for path in LEFTOVERS[:1]})
+
+    def refuse(path):
+        raise PermissionError(path)
+
+    monkeypatch.setattr(files, "remove", refuse)
+    deps, files, _ = make(files)
+    lines = []
+    build_service.rebuild(deps, lines.append)
+    assert files.fs["/db/knowledge.db"] == b"built"
+    assert any(line.startswith("warning: could not remove") for line in lines)
+
+
+def test_check_sweeps_nothing(monkeypatch):
+    deps, files, _ = make(_with_ages(monkeypatch, {path: 7200 for path in LEFTOVERS}))
+    build_service.check(deps)
+    assert all(p in files.fs for p in LEFTOVERS)
+
+
+def test_the_swept_normal_prefix_is_the_one_the_normal_build_uses():
+    assert build_rules.NORMAL_BUILDING_PREFIX == f"{normal_rules.NORMAL_DB_NAME}.building-"
 
 
 # ---- the supported optional client-source combinations ----------------------------------------------------

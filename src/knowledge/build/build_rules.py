@@ -13,6 +13,12 @@ KEEP_BACKUPS = 5
 BACKUP_PREFIX = "knowledge.db.bak-"
 BACKUP_DUPLICATE = re.compile(r"^(?P<base>.*?)(?:-(?P<n>\d+))?$")
 DB_SIDECARS = ("", "-journal", "-wal", "-shm")
+BUILDING_PREFIX = "knowledge.db.building-"
+NORMAL_BUILDING_PREFIX = "knowledge-normal.db.building-"
+PARTIAL_BACKUP_PREFIX = "backup.partial-"    # does not start with BACKUP_PREFIX, so it is never counted or pruned as a backup
+# A temp file this old is nobody's: a build takes well under a minute. Younger ones may still be being written
+# (the normal database is also rebuilt after a single write, outside the rebuild lock).
+LEFTOVER_AGE_SECONDS = 3600
 
 
 class BuildError(Exception):

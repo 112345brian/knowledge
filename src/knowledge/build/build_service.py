@@ -6,6 +6,7 @@ It owns the ORDER (schema, each step in registry order, provenance, finalize), t
 that can fail raises `BuildError(stage)`), the ATOMIC PUBLICATION (a full build in a temp file next to the live
 database, then one replace: a failure anywhere before it leaves the previous knowledge.db byte-identical), the
 BACKUP LIFECYCLE (a unique name per backup, never overwritten, only the newest `KEEP_BACKUPS` kept) and the
+LEFTOVER SWEEP before a rebuild, the
 NORMAL-DB GENERATION after publication (a failure there keeps the new knowledge.db and removes the old
 knowledge-normal.db, which could hold a fact that has since become private).
 
@@ -28,8 +29,6 @@ from knowledge.base.clock_port import Clock
 from knowledge.build.client_registry import ClientSources
 from knowledge.base.locations import Locations
 
-BUILDING_PREFIX = "knowledge.db.building-"
-PARTIAL_BACKUP_PREFIX = "backup.partial-"    # does not start with BACKUP_PREFIX, so it is never counted or pruned as a backup
 MAX_BACKUP_ATTEMPTS = 10_000
 
 Emit = Callable[[str], None]
@@ -112,7 +111,7 @@ def build_database(deps, target_path, sources=None, emit: Emit = _quiet) -> Tupl
 def build_to_temp(deps, directory, emit: Emit = _quiet) -> Tuple[str, Tuple[StepResult, ...]]:
     """Build into a fresh, uniquely named temp file in `directory`; return (its path, the step results). On any
     failure the temp file and its sidecars are removed and the error propagates."""
-    tmp = deps.files.join(directory, BUILDING_PREFIX + deps.files.unique_token())
+    tmp = deps.files.join(directory, build_rules.BUILDING_PREFIX + deps.files.unique_token())
     deps.files.create_exclusive(tmp)
     try:
         return tmp, build_database(deps, tmp, emit=emit)
@@ -140,7 +139,7 @@ def _backup(files, live_path, backup_dir, name) -> str:
     behind (it would count as the newest backup and push a real one out)."""
     files.makedirs(backup_dir)
     path = _claim_backup_path(files, backup_dir, name)
-    partial = files.join(backup_dir, PARTIAL_BACKUP_PREFIX + files.unique_token())
+    partial = files.join(backup_dir, build_rules.PARTIAL_BACKUP_PREFIX + files.unique_token())
     try:
         files.copy(live_path, partial)
         files.replace(partial, path)
@@ -163,6 +162,35 @@ def _prune(files, backup_dir, emit) -> Tuple[str, ...]:
     except OSError as e:
         emit(f"warning: could not prune old backups: {e}")
     return tuple(removed)
+
+
+def _sweep_leftovers(deps, emit) -> None:
+    """Remove temp files that outlived their build: a killed process leaves them, and a sync client can bring a
+    deleted one back. Housekeeping: a failure here is a warning, never a failed build."""
+    files, locations = deps.files, deps.locations
+    oldest_kept = deps.clock.now().timestamp() - build_rules.LEFTOVER_AGE_SECONDS
+    removed = 0
+    for directory, prefixes in ((locations.db_dir, (build_rules.BUILDING_PREFIX, build_rules.NORMAL_BUILDING_PREFIX)),
+                                (locations.backup_dir, (build_rules.PARTIAL_BACKUP_PREFIX,))):
+        try:
+            names = [n for n in files.listdir(directory) if n.startswith(prefixes)]
+        except FileNotFoundError:
+            continue    # no backup folder yet
+        except OSError as e:
+            emit(f"warning: could not look for leftover temp files in {directory}: {e}")
+            continue
+        for name in names:
+            path = files.join(directory, name)
+            try:
+                if files.modified_time(path) < oldest_kept:
+                    files.remove(path)
+                    removed += 1
+            except FileNotFoundError:
+                pass
+            except OSError as e:
+                emit(f"warning: could not remove leftover temp file {path}: {e}")
+    if removed:
+        emit(f"  removed {removed} leftover temp files")
 
 
 def _refuse_to_write_into_the_truth(files, path) -> None:
@@ -216,6 +244,7 @@ def rebuild(deps, emit: Emit = _quiet) -> BuildOutcome:
     files.makedirs(locations.db_dir)
     _refuse_if_migrated(files, locations)
     emit(f"Rebuilding {locations.db_path}...")
+    _sweep_leftovers(deps, emit)
     tmp, steps = build_to_temp(deps, locations.db_dir, emit)
     backup, pruned = _publish(deps, tmp, emit)
     try:
