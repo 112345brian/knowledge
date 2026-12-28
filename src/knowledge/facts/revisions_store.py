@@ -40,6 +40,9 @@ _INSERT_REVISION_SQL = (
 # The facts row a revision sets: the rules' STATE_FIELDS, one `col = ?` each, in that order.
 _WRITE_BACK_SQL = ("UPDATE facts SET " + ", ".join(f"{c} = ?" for c in revision_apply_rules.STATE_FIELDS)
                    + " WHERE id = ?")
+# A citation stores the entry's quote too: correcting the fact's quote corrects that copy (never another citation's).
+_CITED_QUOTE_SQL = ("UPDATE fact_sources SET quote = ? WHERE fact_id = ? "
+                    "AND quote = (SELECT source_quote FROM facts WHERE id = fact_sources.fact_id)")
 _FIRST_COLUMNS = ("changed_at", "freshness", *revisions.LEGACY_INHERITED)
 _FIRST_REVISIONS_SQL = ("SELECT source_key, " + ", ".join(_FIRST_COLUMNS) + " FROM fact_revisions WHERE revision = 1")
 
@@ -211,6 +214,7 @@ class SqliteRevisionRepository:
     def write_back(self, write: r.RevisionWriteBack) -> None:
         values = [write.superseded_by_fact_id if c == "superseded_by_fact_id" else write.record[c]
                   for c in revision_apply_rules.STATE_FIELDS]
+        self._con.execute(_CITED_QUOTE_SQL, (write.record["source_quote"], write.fact_id))   # reads the old quote: first
         self._con.execute(_WRITE_BACK_SQL, (*values, write.fact_id))
 
     def count(self) -> int:

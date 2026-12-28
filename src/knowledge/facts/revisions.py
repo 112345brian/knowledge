@@ -188,27 +188,30 @@ def check_array(items, path):
 
 # --------------------------------------------------------------------------- log text
 
-# Fields added after the log format first shipped (#39, #40, #45). A line written before they existed has none
-# of them; it says nothing about them, so it keeps whatever the fact had at that point.
-LEGACY_INHERITED = ("kind", "valid_from", "valid_to", "applies_to")
-_LEGACY_DEFAULTS = {"kind": "unclassified", "valid_from": None, "valid_to": None, "applies_to": None}
+# Fields added after the log format first shipped, grouped by when (#39/#40/#45, then the source quote). A line
+# written before a group existed has none of it; it says nothing about those fields, so it keeps whatever the fact
+# had at that point.
+_LEGACY_GROUPS = (("kind", "valid_from", "valid_to", "applies_to"), ("source_quote",))
+LEGACY_INHERITED = tuple(f for group in _LEGACY_GROUPS for f in group)
+_LEGACY_DEFAULTS = {"kind": "unclassified", "valid_from": None, "valid_to": None, "applies_to": None, "source_quote": None}
 
 
 def inherit_legacy_fields(rec, previous):
-    """`rec` with the fields in LEGACY_INHERITED taken from `previous` (the same fact's previous revision, or its
-    original entry), when `rec` is a pre-#39 line: a dict with none of them. A record with some of them is
-    malformed and is left alone for validate_record_shape to refuse. With no `previous`, the column defaults."""
-    if not isinstance(rec, dict) or any(f in rec for f in LEGACY_INHERITED):
+    """`rec` with each group of later fields it has none of taken from `previous` (the same fact's previous revision,
+    or its original entry). A record with only some of a group is malformed and is left alone for
+    validate_record_shape to refuse. With no `previous`, the column defaults."""
+    if not isinstance(rec, dict):
         return rec
-    source = previous if previous is not None else _LEGACY_DEFAULTS
-    return {**rec, **{f: source[f] for f in LEGACY_INHERITED}}
+    source = {**_LEGACY_DEFAULTS, **(previous or {})}
+    absent = [f for group in _LEGACY_GROUPS if not any(f in rec for f in group) for f in group]
+    return {**rec, **{f: source[f] for f in absent}}
 
 
 def parse_log(lines, path, base=None):
     """Parse the log: [(line_number, record)] from an iterable of text lines. Blank lines are
     skipped. A line that is not a valid record raises RevisionError naming `path:line`.
 
-    A line written before `kind`, `valid_from`, `valid_to` and `applies_to` existed is accepted: those fields
+    A line written before `kind`, `valid_from`, `valid_to`, `applies_to` or `source_quote` existed is accepted: those fields
     are inherited from the fact's previous revision, or for its first logged revision from `base`
     ({source_key: a mapping holding those fields}, the fact's original entry), else the column defaults. The
     file is never rewritten; new lines are written in full."""

@@ -15,7 +15,7 @@ PRAGMA foreign_keys = ON;
 
 -- Schema version (#47): bump this whenever a table, column, constraint, view or trigger below changes.
 -- The build records it in build_info; tests/test_build_info.py fails when the schema changed without a bump.
-PRAGMA user_version = 6;
+PRAGMA user_version = 7;
 
 -- Which inputs and code produced this db (#47); written by the build, see build_info.py. input_key is a stable
 -- name, never a path.
@@ -357,6 +357,7 @@ CREATE TABLE fact_revisions (
     applies_to       TEXT CHECK (applies_to IS NULL OR length(trim(applies_to, char(32, 9, 10, 11, 12, 13))) > 0),
     valid_to         TEXT CHECK (valid_to IS NULL OR valid_to GLOB '[0-9][0-9][0-9][0-9]' OR valid_to GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]' OR valid_to GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]'),
     notes            TEXT,
+    source_quote     TEXT,
     CHECK (valid_from IS NULL OR valid_to IS NULL OR substr(valid_from, 1, min(length(valid_from), length(valid_to))) <= substr(valid_to, 1, min(length(valid_from), length(valid_to)))),
     UNIQUE (source_key, revision)
 );

@@ -19,7 +19,8 @@ from knowledge.base.timestamps import has_offset
 
 VALID_STATUS = ("pending", "active", "superseded", "retracted")
 MUTABLE_FIELDS = ("statement", "trust_level", "trust_rationale", "status", "visibility",
-                  "superseded_by", "recheck_by", "recheck_rationale", "freshness", "kind", "valid_from", "valid_to", "applies_to", "notes")
+                  "superseded_by", "recheck_by", "recheck_rationale", "freshness", "kind", "valid_from", "valid_to", "applies_to", "notes",
+                  "source_quote")
 META_FIELDS = ("source_key", "revision", "changed_at", "changed_via", "session_id", "change_reason")
 REVISION_KEYS = META_FIELDS + MUTABLE_FIELDS  # on-disk key order is part of the format
 # (file, the date backfill_dates.py writes onto entries that have no date_added). The build no
@@ -225,7 +226,7 @@ def _record_shape_problems(rec):
         errs.append("applies_to must be null or non-blank text (blank is normalized to null before it is written)")
     if rec["kind"] not in KIND_VALUES:
         errs.append(f"kind {rec['kind']!r} must be one of {list(KIND_VALUES)}")
-    for k in ("trust_rationale", "recheck_by", "recheck_rationale", "freshness", "notes"):
+    for k in ("trust_rationale", "recheck_by", "recheck_rationale", "freshness", "notes", "source_quote"):
         if rec[k] is not None and not isinstance(rec[k], str):
             errs.append(f"{k} must be null or a string")
     problem = freshness_problem(rec["freshness"], rec["recheck_by"], rec["recheck_rationale"])

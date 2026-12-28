@@ -288,8 +288,10 @@ def test_compat_list_search_subjects_row_shapes(db):
 
 
 def test_compat_history_and_as_of_match_revisions_for_visible_fact(db):
-    assert modes_store.get_history(S("normal"), db, 1) == revisions_store.get_history(db, 1)
-    assert modes_store.get_fact_as_of(S("normal"), db, 1, "2026-12-31") == revisions_store.get_fact_as_of(db, 1, "2026-12-31")
+    def unquoted(rev):      # normal mode leaves the source quote out
+        return {k: v for k, v in rev.items() if k != "source_quote"}
+    assert modes_store.get_history(S("normal"), db, 1) == [unquoted(r) for r in revisions_store.get_history(db, 1)]
+    assert modes_store.get_fact_as_of(S("normal"), db, 1, "2026-12-31") == unquoted(revisions_store.get_fact_as_of(db, 1, "2026-12-31"))
     assert modes_store.get_history(S("private"), db, 8) == revisions_store.get_history(db, 8)
     assert modes_store.get_fact_as_of(S("private"), db, 8, T1) == revisions_store.get_fact_as_of(db, 8, T1)
 
@@ -612,6 +614,8 @@ FACT_READERS_ALLOWED = {
     "normal_rules.py",
     # names the revision log file in the data dir; reads no fact table
     "locations.py",
+    # schema changes to a source-of-truth database; serves nothing
+    "migration_rules.py",
     # names the revision record's fields; no SQL
     "fact_entry.py",
     # the CLI's read-only query adapter (search, facts, show, subjects): the full db, not a tool surface

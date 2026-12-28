@@ -13,7 +13,7 @@ cli_lifecycle.py; the inbox and the MCP server will be too):
     supersede(ref, by_ref, reason, ...)          -> LifecycleResult   status 'superseded', superseded_by = replacement
     retract(ref, reason, ...)                    -> LifecycleResult   status 'retracted' (clears superseded_by)
     set_visibility(ref, visibility, reason, ...) -> LifecycleResult   'private' always; 'normal' only if the privacy floor allows
-    edit_fact(ref, reason, statement=..., ...)   -> ReviseResult      one revision changing statement / trust / recheck / notes (#33)
+    edit_fact(ref, reason, statement=..., ...)   -> ReviseResult      one revision changing statement / quote / trust / recheck / notes (#33)
 
 `ref` / `by_ref` are a fact id (int, or a string of digits; needs `db`, a sqlite connection or a
 path to the built db) or a source_key (works for facts from general_facts.json, pilot_facts.json and
@@ -241,15 +241,16 @@ def _revise(deps, ref, changes, reason, via, session_id, data_dir, commit, allow
 
 def edit_fact(deps, ref, reason, statement=None, trust_level=None, trust_rationale=None, recheck_by=None, notes=None,
               via="cli", session_id=None, data_dir=None, commit=True, allow_dirty=False, db=None,
-              expect_status=None):
+              expect_status=None, source_quote=None):
     """Append one revision changing the given fields (None = leave alone; "" clears trust_rationale,
-    recheck_by, notes). The subject is immutable and the visibility is never lowered: if the new
+    recheck_by, notes). `source_quote` corrects a garbled quote and cannot be blanked. The subject is immutable and the visibility is never lowered: if the new
     statement trips a privacy rule the revision also raises visibility to private. `expect_status`
     (the inbox passes 'pending') makes a fact reviewed elsewhere since it was listed a clean
     skip. The write carries an `expect` of every field it changes as it was read, so a concurrent
     edit is never silently overwritten. ONE commit in the data repo, like review.approve."""
     changes, errors = _validate_edit({"statement": statement, "trust_level": trust_level,
-                                      "trust_rationale": trust_rationale, "recheck_by": recheck_by, "notes": notes})
+                                      "trust_rationale": trust_rationale, "recheck_by": recheck_by, "notes": notes,
+                                      "source_quote": source_quote})
     if errors:
         return _fail(ref, "; ".join(errors))
     if not changes:

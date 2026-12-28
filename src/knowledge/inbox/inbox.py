@@ -125,6 +125,7 @@ def render_fact(f, token):
         f'<input type="hidden" name="token" value="{esc(token)}"><input type="hidden" name="action" value="edit_fact">'
         f'<input type="hidden" name="ref" value="{esc(ref)}">'
         f'<label>Statement<textarea name="statement">{esc(f["statement"])}</textarea></label>'
+        f'<label>Source quote<textarea name="source_quote">{esc(f.get("source_quote"))}</textarea></label>'
         f'<label>Trust level <select name="trust_level">{_trust_options(f["trust_level"])}</select></label>'
         f'<label>Trust rationale <input type="text" name="trust_rationale" value="{esc(f.get("trust_rationale"))}"></label>'
         f'<label>Recheck by (YYYY-MM-DD) <input type="text" name="recheck_by" value="{esc(f.get("recheck_by"))}"></label>'
@@ -237,9 +238,11 @@ def run_action(server, form):
                 return {"action": action, "ok": False, "errors": ["no facts to approve"], "notes": [], "commit": None, "items": []}
             return _from_review(action, server.app.review.approve(refs, reason="bulk approved in inbox", **common))
         if action == "edit_fact":
+            # A form sends line breaks as CRLF, and an empty box for a fact that has no quote.
+            quote = form.get("source_quote", "").replace("\r\n", "\n") or None
             res = server.app.lifecycle.edit_fact(ref, form.get("reason", ""), statement=form.get("statement"), trust_level=form.get("trust_level"),
                             trust_rationale=form.get("trust_rationale"), recheck_by=form.get("recheck_by"),
-                            notes=form.get("notes"), expect_status="pending", **common)
+                            notes=form.get("notes"), source_quote=quote, expect_status="pending", **common)
             return _from_revise(action, res)
         if action == "make_private":
             res = server.app.lifecycle.set_visibility(ref, form.get("visibility", "private"),

@@ -184,6 +184,11 @@ def validate_edit(changes):
                 errors.append("statement must not be blank")
                 continue
             out[name] = value.strip()
+        elif name == "source_quote":
+            if not value.strip():
+                errors.append("source quote must not be blank: correct it, or retract the fact")
+                continue
+            out[name] = value.strip()
         elif name == "trust_level":
             if value not in VALID_TRUST:
                 errors.append(f"trust level {value!r} must be one of {sorted(VALID_TRUST)}")

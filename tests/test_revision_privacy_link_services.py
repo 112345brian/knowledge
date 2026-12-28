@@ -37,7 +37,7 @@ T1, T2, T3 = "2026-10-01T08:00:00+00:00", "2026-10-02T09:00:00+00:00", "2026-10-
 def rec(key, n, at, **ch):
     base = {"statement": "S", "trust_level": "low", "trust_rationale": None, "status": "active", "visibility": "normal",
             "superseded_by": None, "recheck_by": None, "recheck_rationale": "r", "freshness": "no-decay",
-            "kind": "unclassified", "valid_from": None, "valid_to": None, "applies_to": None, "notes": None}
+            "kind": "unclassified", "valid_from": None, "valid_to": None, "applies_to": None, "notes": None, "source_quote": None}
     base.update(ch)
     return {"source_key": key, "revision": n, "changed_at": at, "changed_via": "t", "session_id": None,
             "change_reason": "r", **base}
@@ -73,7 +73,7 @@ class FakeRevisionRepository:
         return {f["source_key"]: i for i, f in self.w.facts.items()}
 
     def first_revisions(self):
-        inherited = {"kind": "unclassified", "valid_from": None, "valid_to": None, "applies_to": None}
+        inherited = {"kind": "unclassified", "valid_from": None, "valid_to": None, "applies_to": None, "source_quote": None}
         return {f["source_key"]: r.FirstRevision(T1, "no-decay", dict(inherited)) for f in self.w.facts.values()}
 
     def read_log(self, path, base):
@@ -335,7 +335,7 @@ def test_sqlite_revision_repository_round_trip():
     assert t.fact_ids_by_source_key() == {"a": 1, "b": 2}
     first = t.first_revisions()
     assert first["a"] == r.FirstRevision(T1, "no-decay", {"kind": "plan", "valid_from": "2020", "valid_to": None,
-                                                           "applies_to": None})
+                                                           "applies_to": None, "source_quote": None})
     t.insert(1, rec("a", 2, T2, statement="New", visibility="private", status="superseded", superseded_by="b"))
     t.write_back(revision_apply_rules.write_back(
         1, rec("a", 2, T2, statement="New", visibility="private", status="superseded", superseded_by="b",

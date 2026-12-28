@@ -45,6 +45,8 @@ MIGRATIONS: Mapping[int, Sequence[str]] = {
     PRIMARY KEY (fact_id, metric_key)
 )""",),
     6: ("ALTER TABLE subjects ADD COLUMN listed INTEGER NOT NULL DEFAULT 0 CHECK (listed IN (0,1))",),
+    7: ("ALTER TABLE fact_revisions ADD COLUMN source_quote TEXT",
+        "UPDATE fact_revisions SET source_quote = (SELECT f.source_quote FROM facts f WHERE f.id = fact_id)"),
 }
 
 

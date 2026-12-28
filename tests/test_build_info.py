@@ -28,8 +28,8 @@ from knowledge.build import local_buildfiles
 
 # Bump rule: when this fails, schema.sql or a client/*.sql fragment changed. Bump `PRAGMA user_version` in schema.sql, then update BOTH
 # constants below (the version and the fingerprint the failure message prints).
-EXPECTED_SCHEMA_VERSION = 6
-EXPECTED_SCHEMA_FINGERPRINT = 'eb5df8304e3ac1dc'
+EXPECTED_SCHEMA_VERSION = 7
+EXPECTED_SCHEMA_FINGERPRINT = 'ae38554b95bcb92c'
 
 
 def schema_text():

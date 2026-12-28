@@ -216,10 +216,15 @@ def hide_fields(fact, mode):
     return fact
 
 
+def _without_quote(revision):
+    """A revision as normal mode shows it: the source quote is never returned there, corrected or not."""
+    return {k: v for k, v in revision.items() if k != "source_quote"}
+
+
 def visible_revisions(rows, mode):
-    """Revision dicts `mode` may see: normal mode drops snapshots stored private."""
+    """Revision dicts `mode` may see: normal mode drops snapshots stored private, and every source quote."""
     if mode is not Mode.private:
-        return [r for r in rows if r["visibility"] == "normal"]
+        return [_without_quote(r) for r in rows if r["visibility"] == "normal"]
     return rows
 
 
@@ -232,8 +237,8 @@ def revision_in_force(rows, mode, as_of):
     for r in rows:
         if parse_timestamp(r["changed_at"]) <= cutoff:
             chosen = r
-    if chosen is not None and mode is not Mode.private and chosen["visibility"] != "normal":
-        return None
+    if chosen is not None and mode is not Mode.private:
+        return _without_quote(chosen) if chosen["visibility"] == "normal" else None
     return chosen
 
 

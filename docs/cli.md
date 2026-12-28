@@ -229,6 +229,7 @@ Edit a fact by appending a revision. REF is a fact id (digits) or a source_key. 
 - `--notes NOTES`
 - `--reason REASON` (required): Why (recorded in history).
 - `--recheck-by RECHECK_BY`: YYYY-MM-DD
+- `--source-quote SOURCE_QUOTE`: The source's words, to correct a garbled quote. Copy them exactly.
 - `--statement STATEMENT`: New statement text.
 - `--trust TRUST`: New trust level.
 - `--trust-rationale TRUST_RATIONALE`

@@ -204,7 +204,8 @@ def test_only_the_revision_and_privacy_adapters_write_the_history_and_visibility
     """The SQL that writes `fact_revisions` or raises `facts.visibility` lives in two adapters; a decision about
     when to write it lives in the services and rules."""
     # leak_test.py (the normal-db lane) builds its own probe database and inserts history rows itself; out of scope here.
-    homes = {"revisions_store.py", "privacy_store.py", "fact_ingest_store.py", "leak_test.py"}
+    # migration_rules.py fills a new history column once, when a source-of-truth database changes schema.
+    homes = {"revisions_store.py", "privacy_store.py", "fact_ingest_store.py", "leak_test.py", "migration_rules.py"}
     needles = ("INSERT INTO fact_revisions", "UPDATE fact_revisions", "SET visibility = 'private'", "UPDATE subjects SET private")
     offenders = []
     for path in _python_sources():

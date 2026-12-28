@@ -184,7 +184,7 @@
    [
     1,
     "2026-10-01T00:00:00+00:00",
-    6,
+    7,
     "<ENV>",
     "<ENV>",
     null,
@@ -609,6 +609,18 @@
    ]
   ]
  },
+ "fact_metric_links": {
+  "columns": [
+   "fact_id",
+   "metric_key"
+  ],
+  "rows": [
+   [
+    2,
+    "weight_lb"
+   ]
+  ]
+ },
  "fact_revisions": {
   "columns": [
    "id",
@@ -632,7 +644,8 @@
    "valid_from",
    "applies_to",
    "valid_to",
-   "notes"
+   "notes",
+   "source_quote"
   ],
   "rows": [
    [
@@ -657,7 +670,8 @@
     null,
     null,
     null,
-    "Example Record.md, more"
+    "Example Record.md, more",
+    "q"
    ],
    [
     10,
@@ -678,6 +692,7 @@
     null,
     "recheck",
     "unclassified",
+    null,
     null,
     null,
     null,
@@ -705,6 +720,7 @@
     null,
     null,
     null,
+    null,
     null
    ],
    [
@@ -726,6 +742,7 @@
     null,
     "recheck",
     "unclassified",
+    null,
     null,
     null,
     null,
@@ -753,7 +770,8 @@
     null,
     null,
     null,
-    "example-records/entry.md, x"
+    "example-records/entry.md, x",
+    null
    ],
    [
     3,
@@ -777,7 +795,8 @@
     null,
     null,
     null,
-    "Example Record.md"
+    "Example Record.md",
+    null
    ],
    [
     4,
@@ -798,6 +817,7 @@
     null,
     "recheck",
     "unclassified",
+    null,
     null,
     null,
     null,
@@ -825,6 +845,7 @@
     null,
     null,
     null,
+    null,
     null
    ],
    [
@@ -846,6 +867,7 @@
     null,
     "recheck",
     "unclassified",
+    null,
     null,
     null,
     null,
@@ -873,6 +895,7 @@
     null,
     null,
     null,
+    null,
     null
    ],
    [
@@ -897,7 +920,8 @@
     null,
     null,
     null,
-    "Example Origin.md"
+    "Example Origin.md",
+    null
    ],
    [
     9,
@@ -918,6 +942,7 @@
     null,
     "recheck",
     "unclassified",
+    null,
     null,
     null,
     null,
@@ -4285,18 +4310,6 @@
     5,
     "Club",
     "Town"
-   ]
-  ]
- },
- "fact_metric_links": {
-  "columns": [
-   "fact_id",
-   "metric_key"
-  ],
-  "rows": [
-   [
-    2,
-    "weight_lb"
    ]
   ]
  }

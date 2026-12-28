@@ -63,7 +63,7 @@ def revision(key, n, at, **changes):
     base = {"statement": "Plain.", "trust_level": "low", "trust_rationale": None, "status": "active",
             "visibility": "normal", "superseded_by": None, "recheck_by": None, "recheck_rationale": "no decay",
             "freshness": "no-decay", "kind": "unclassified", "valid_from": None, "valid_to": None,
-            "applies_to": None, "notes": None}
+            "applies_to": None, "notes": None, "source_quote": None}
     base.update(changes)
     return {"source_key": key, "revision": n, "changed_at": at, "changed_via": "test", "session_id": None,
             "change_reason": "r", **base}

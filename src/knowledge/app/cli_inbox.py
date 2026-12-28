@@ -52,6 +52,7 @@ def register(app):
                               "visibility is never lowered.")
     def cmd_edit(ctx: typer.Context, ref: str,
                  statement: Optional[str] = typer.Option(None, "--statement", help="New statement text."),
+                 source_quote: Optional[str] = typer.Option(None, "--source-quote", help="The source's words, to correct a garbled quote. Copy them exactly."),
                  trust: Optional[str] = typer.Option(None, "--trust", help="New trust level."),
                  trust_rationale: Optional[str] = typer.Option(None, "--trust-rationale"),
                  recheck_by: Optional[str] = typer.Option(None, "--recheck-by", help="YYYY-MM-DD"),
@@ -61,7 +62,7 @@ def register(app):
                  as_json: bool = typer.Option(False, "--json")):
         c = ctx.obj
         res = c.lifecycle.edit_fact(ref, reason, statement=statement, trust_level=trust, trust_rationale=trust_rationale,
-                              recheck_by=recheck_by, notes=notes, via="cli", allow_dirty=allow_dirty, db=c.queries.default_db_path())
+                              recheck_by=recheck_by, notes=notes, source_quote=source_quote, via="cli", allow_dirty=allow_dirty, db=c.queries.default_db_path())
         if as_json:
             print(json.dumps(res.to_dict(), indent=2, ensure_ascii=False))
         else:

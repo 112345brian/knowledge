@@ -12,7 +12,7 @@ cli_lifecycle.py; the inbox and the MCP server will be too):
     supersede(ref, by_ref, reason, ...)          -> LifecycleResult   status 'superseded', superseded_by = replacement
     retract(ref, reason, ...)                    -> LifecycleResult   status 'retracted' (clears superseded_by)
     set_visibility(ref, visibility, reason, ...) -> LifecycleResult   'private' always; 'normal' only if the privacy floor allows
-    edit_fact(ref, reason, statement=..., ...)   -> ReviseResult      one revision changing statement / trust / recheck / notes (#33)
+    edit_fact(ref, reason, statement=..., ...)   -> ReviseResult      one revision changing statement / quote / trust / recheck / notes (#33)
 
 `ref` / `by_ref` are a fact id (int, or a string of digits; needs `db`, a sqlite connection or a
 path to the built db) or a source_key (works for facts from general_facts.json, pilot_facts.json and
