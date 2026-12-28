@@ -59,9 +59,10 @@ def test_a_quote_cannot_be_blanked(lw, blank):
     assert not res.ok and "must not be blank" in res.errors[0] and not os.path.exists(lw.log)
 
 
-def test_the_same_quote_writes_nothing(lw):
-    seed(lw)
-    assert edit(lw, GARBLED).errors == ["no field would change"] and not os.path.exists(lw.log)
+@pytest.mark.parametrize("sent", [CLEAN, GARBLED])   # the codes are undone before the comparison
+def test_the_same_quote_writes_nothing(lw, sent):
+    lw.seed(general=[pend("p1", "Plain one.", date_added=T1, source_quote=CLEAN)])
+    assert edit(lw, sent).errors == ["no field would change"] and not os.path.exists(lw.log)
 
 
 def test_a_second_correction_and_an_unrelated_edit_keep_the_latest_quote(lw):

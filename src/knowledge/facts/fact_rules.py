@@ -24,3 +24,14 @@ KIND_VALUES = ("observation", "measurement", "decision", "preference", "plan", "
 VIA_RE = re.compile(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")
 # Stable identity of a fact across rebuilds (#30): revisions in the revision log point at it.
 SOURCE_KEY_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+
+
+_HTML_CODE = re.compile("&(lt|gt|amp);")
+
+
+def plain_signs(text):
+    """`text` with one layer of `&lt;`, `&gt;` and `&amp;` undone. Models writing a tool call send these for < > &,
+    and a quote stored that way never matches its page. Anything that is not text is returned as it is."""
+    if not isinstance(text, str):
+        return text
+    return _HTML_CODE.sub(lambda m: {"lt": "<", "gt": ">", "amp": "&"}[m.group(1)], text)

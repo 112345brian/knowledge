@@ -14,7 +14,7 @@ from typing import List, Optional
 
 from knowledge.privacy import privacy
 from knowledge.base.fact_state import FactState, supersession_cycle
-from knowledge.facts.fact_rules import VALID_TRUST
+from knowledge.facts.fact_rules import VALID_TRUST, plain_signs
 
 
 CHANGED_OUTCOMES = ("superseded", "retracted", "visibility_set")
@@ -183,12 +183,12 @@ def validate_edit(changes):
             if not value.strip():
                 errors.append("statement must not be blank")
                 continue
-            out[name] = value.strip()
+            out[name] = plain_signs(value.strip())
         elif name == "source_quote":
             if not value.strip():
                 errors.append("source quote must not be blank: correct it, or retract the fact")
                 continue
-            out[name] = value.strip()
+            out[name] = plain_signs(value.strip())
         elif name == "trust_level":
             if value not in VALID_TRUST:
                 errors.append(f"trust level {value!r} must be one of {sorted(VALID_TRUST)}")

@@ -16,7 +16,7 @@ from typing import List, Optional
 
 from knowledge.privacy import privacy  # noqa: F401  (the AddResult.privacy annotation)
 from knowledge.base import validtime
-from knowledge.facts.fact_rules import KIND_VALUES, SOURCE_KEY_RE, VALID_TRUST, VALID_VISIBILITY, VIA_RE
+from knowledge.facts.fact_rules import plain_signs, KIND_VALUES, SOURCE_KEY_RE, VALID_TRUST, VALID_VISIBILITY, VIA_RE
 from knowledge.base.timestamps import has_offset
 
 # A new fact starts 'pending' (awaiting review, #6) unless the caller already reviewed it
@@ -69,6 +69,10 @@ class NewFact:
     # What an automatic check established about the source ("quote found word for word at ..."). It asks for the fact
     # to skip review; `settle_auto_approval` decides, once the stored visibility is known. Never written as a key.
     auto_approval: Optional[str] = None
+
+    def __post_init__(self):
+        self.statement = plain_signs(self.statement)
+        self.source_quote = plain_signs(self.source_quote)
 
 
 @dataclass
