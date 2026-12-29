@@ -33,10 +33,12 @@ def run_command(argv):
 
 
 class LocalAutobuildWorld:
-    """`autobuild_port.AutobuildWorld` over the data folder `watch_dir`; `slot_path` is the waiting slot's lock."""
+    """`autobuild_port.AutobuildWorld` over the data folder `watch_dir` and the input files
+    outside it, `watch_files`; `slot_path` is the waiting slot's lock."""
 
-    def __init__(self, watch_dir, slot_path, attempt_path):
+    def __init__(self, watch_dir, slot_path, attempt_path, watch_files=()):
         self._watch_dir, self._slot_path, self._attempt_path = watch_dir, slot_path, attempt_path
+        self._watch_files = tuple(watch_files)
 
     def last_attempt(self):
         """The start time `record_attempt` kept, or None when there is none that can be read."""
@@ -51,7 +53,8 @@ class LocalAutobuildWorld:
         _write(self._attempt_path, repr(float(started)))
 
     def newest_change(self):
-        """The latest modification time of the folder (an added or removed file changes it) and its files."""
+        """The latest modification time of the folder (an added or removed file changes it),
+        its files and the watched files."""
         try:
             times = [os.stat(self._watch_dir).st_mtime]
             with os.scandir(self._watch_dir) as entries:
@@ -62,6 +65,11 @@ class LocalAutobuildWorld:
                         continue          # removed while scanning: the folder's own time already moved
         except OSError:
             return None
+        for path in self._watch_files:
+            try:
+                times.append(os.stat(path).st_mtime)
+            except OSError:
+                continue              # missing, or being replaced: the build reports a missing input itself
         return max(times)
 
     def now(self):
@@ -87,7 +95,7 @@ class LaunchdScheduler:
         """Write the launch agent's plist and (re)load it for this user."""
         path = os.path.join(self._home, "Library", "LaunchAgents", f"{rules.LAUNCH_AGENT_LABEL}.plist")
         log_path = os.path.join(self._home, "Library", "Logs", "knowledge-autobuild.log")
-        agent = rules.launch_agent(rules.LAUNCH_AGENT_LABEL, job.program(), [job.watch_dir], log_path, job.environment)
+        agent = rules.launch_agent(rules.LAUNCH_AGENT_LABEL, job.program(), job.watch_paths, log_path, job.environment)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         tmp = path + ".tmp"
         with open(tmp, "wb") as f:
@@ -109,7 +117,7 @@ class SystemdScheduler:
         folder = os.path.join(self._config_home, "systemd", "user")
         log_path = os.path.join(self._state_home, "knowledge", "autobuild.log")
         os.makedirs(os.path.dirname(log_path), exist_ok=True)     # systemd does not create it
-        for name, text in rules.systemd_units(job.program(), job.watch_dir, log_path, job.environment).items():
+        for name, text in rules.systemd_units(job.program(), job.watch_paths, log_path, job.environment).items():
             _write(os.path.join(folder, name), text)
         watch = f"{rules.UNIT_NAME}.path"
         code = 0

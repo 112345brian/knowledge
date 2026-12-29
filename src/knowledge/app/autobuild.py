@@ -29,11 +29,17 @@ class ScriptBuild:
         return self._scripts.build()
 
 
+def _input_files(locations):
+    """The client inputs, which live outside the data folder: a change to one also makes the database out of date."""
+    return tuple(sorted(set(locations.client_inputs.values())))
+
+
 def compose(locations, scripts):
     """The autobuild for `locations`, rebuilding through `scripts` (the script-backed commands)."""
     stem = os.path.join(locations.db_dir, "autobuild")
     world = autobuild_store.LocalAutobuildWorld(locations.private_data_dir, locks.lock_path(stem + "-waiting"),
-                                                locks.lock_path(stem + "-last-attempt"))
+                                                locks.lock_path(stem + "-last-attempt"),
+                                                _input_files(locations))
     return bind_all(autobuild_service, AutobuildDeps(world, ScriptBuild(scripts)), API)
 
 
@@ -42,6 +48,6 @@ def install(locations, scheduler=None):
     exit code of the command that failed)."""
     if locations.config_file is None:
         raise ValueError("these locations were not read from a config file, so the job could not find them again")
-    job = AutobuildJob(sys.executable, locations.private_data_dir,
+    job = AutobuildJob(sys.executable, (locations.private_data_dir, *_input_files(locations)),
                        script_runner.child_environment(ScriptSettings(locations.config_file), base={}))
     return (scheduler or autobuild_store.system_scheduler()).install(job)

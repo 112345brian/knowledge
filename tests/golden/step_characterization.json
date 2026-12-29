@@ -17,7 +17,7 @@
  },
  "client/measurements.py": {
   "lines": [
-   "[measurements] inserted 70 measurement rows (5 subjects, 48 metrics touched)",
+   "[measurements] inserted 71 measurement rows (6 subjects, 49 metrics touched)",
    "  plus 4 training_sets (3 exercises), 2 food_log_entries (2 foods), 1 meal_log_entries, 4 muscle_volume_weekly rows (3 muscles)"
   ],
   "commits": 1,

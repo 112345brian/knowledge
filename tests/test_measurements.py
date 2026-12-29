@@ -41,6 +41,8 @@ class FakeVault:
         self.calls.append(name)
         return self.t.get(name, default)
 
+    def dexa_dates(self): return list(self.t.get("dexa", {}))
+
     def dexa_scan(self, scan_date):
         self.calls.append(f"dexa_scan:{scan_date}")
         return self.t.get("dexa", {}).get(scan_date)
@@ -240,6 +242,33 @@ def test_a_missing_manual_source_names_the_citekey_and_writes_nothing():
 def test_a_configured_scan_the_vault_lacks_fails_naming_its_date():
     with pytest.raises(RuntimeError, match="2027-05-05"):
         load(scans=(("2026-01-01", "dexa"), ("2027-05-05", "dexa")))
+
+
+def lab(date, analyte="LH", unit="mIU/mL", doc=None, notes=None, value=3.1):
+    return {"date": date, "analyte": analyte, "value": value, "unit": unit, "ref_low": None, "ref_high": None,
+            "flag": None, "notes": notes, "on_medication": None, "source_doc": doc}
+
+
+def test_a_scan_the_config_does_not_name_is_loaded_with_its_own_source():
+    new = {**DEXA, "date": "2026-05-05", "provider": "Clinic", "source_doc": "scans/new.pdf"}
+    _, _, w = load(FakeVault(dexa={"2026-01-01": DEXA, "2026-05-05": new}))
+    got = [m for m in w.state.measurements if m.measured_at == "2026-05-05"]
+    assert len(got) == len(measurement_rules.dexa_measurements(DEXA, "2026-05-05", "x"))
+    assert {m.source_id for m in got} == {w.source_id("dexa-2026-05-05")} != {w.source_id("ck-dexa")}
+
+
+def test_a_later_draw_never_cites_the_configured_lab_report():
+    rows = [lab("2025-01-24", doc="labs/old.pdf"), lab("2026-03-03", doc="labs/2026-03-03-new.pdf"),
+            lab("2026-03-03", analyte="Albumin", unit="g/dL", notes="pasted"), lab("2026-03-03", analyte="ALT", value=None),
+            lab("2024-01-01", notes="SOURCE DOCUMENT NOT FOUND")]
+    keys = {**MANUAL, "labcorp": "labcorp-2025-01-24"}
+    _, _, w = load(FakeVault(dexa={"2026-01-01": DEXA}, bloodwork=rows), world=World(sources=keys.values()), sources=keys)
+    got = [(m.measured_at, m.source_id, m.trust_level) for m in w.state.measurements if m.measured_at != "2026-01-01"]
+    assert got == [("2025-01-24", w.source_id("labcorp-2025-01-24"), "verified"),
+                   ("2026-03-03", w.source_id("labs-2026-03-03-new"), "verified"),
+                   ("2026-03-03", w.source_id("labs-2026-03-03-no-document"), "medium"),
+                   ("2024-01-01", w.source_id("ck-unl"), "unverified")]
+    assert w.metric("albumin_g_dl").unit == "g/dL"
 
 
 def test_a_reading_for_a_source_key_the_config_did_not_name_is_an_error_not_a_guess():

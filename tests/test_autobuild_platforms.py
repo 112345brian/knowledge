@@ -35,7 +35,7 @@ class Commands:
 
 
 def job(tmp_path, python="/venv/bin/python"):
-    return rules.AutobuildJob(python=python, watch_dir=str(tmp_path / "my data"),
+    return rules.AutobuildJob(python=python, watch_paths=(str(tmp_path / "my data"),),
                               environment={"KNOWLEDGE_CONFIG": str(tmp_path / "con fig.toml")})
 
 
@@ -54,7 +54,7 @@ def test_macos_writes_the_launch_agent_and_loads_it(tmp_path):
 def test_linux_writes_a_path_unit_and_a_service_and_enables_the_watch(tmp_path):
     run = Commands()
     scheduler = store.SystemdScheduler(str(tmp_path / "config"), str(tmp_path / "state"), run)
-    posix = rules.AutobuildJob("/venv/bin/python", "/home/a/my data", {"KNOWLEDGE_CONFIG": "/home/a/con fig.toml"})
+    posix = rules.AutobuildJob("/venv/bin/python", ["/home/a/my data"], {"KNOWLEDGE_CONFIG": "/home/a/con fig.toml"})
     path, code = scheduler.install(posix)          # fixed paths: a unit escapes the backslashes of a Windows one
     units = tmp_path / "config" / "systemd" / "user"
     watch = (units / "knowledge-autobuild.path").read_text(encoding="utf-8")
@@ -77,15 +77,16 @@ def test_linux_stops_at_the_first_command_that_fails(tmp_path):
 
 
 def test_systemd_values_keep_their_specifier_and_variable_characters_literally():
-    units = rules.systemd_units(["/p/%h/$x/py", 'a"b\\c'], "/d/100%", "/l/o", {"K": "50%$v"})
+    units = rules.systemd_units(["/p/%h/$x/py", 'a"b\\c'], ["/d/100%", "/in/vault.db"], "/l/o", {"K": "50%$v"})
     service, watch = units["knowledge-autobuild.service"], units["knowledge-autobuild.path"]
     assert 'ExecStart="/p/%%h/$$x/py" "a\\"b\\\\c"\n' in service
     assert 'Environment="K=50%%$v"\n' in service and "PathChanged=/d/100%%\n" in watch
+    assert "PathChanged=/in/vault.db\nPathModified=/in/vault.db\n" in watch
 
 
 def test_a_line_break_in_a_systemd_value_is_refused():
     with pytest.raises(ValueError, match="line break"):
-        rules.systemd_units(["py"], "/d\nExecStart=evil", "/log", {})
+        rules.systemd_units(["py"], ["/d\nExecStart=evil"], "/log", {})
 
 
 def test_windows_writes_a_launcher_and_schedules_it_every_two_minutes(tmp_path, monkeypatch):

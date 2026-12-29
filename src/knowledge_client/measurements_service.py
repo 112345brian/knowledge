@@ -130,7 +130,8 @@ def load_measurements(deps: MeasurementsDeps, *, snapshot_date: str, vault_dir: 
                       ) -> measurement_rules.LoadSummary:
     """Insert the vault's readings, in the vault tables' own order, and return what was written. `vault_dir` is the
     folder of the vault database in its stored form (the origin the created sources record). `manual_sources`
-    maps a source key to the citekey step 01 seeded; `scans` is [(scan date, source key)] of the DEXA scans."""
+    maps a source key to the citekey step 01 seeded; `scans` is [(scan date, source key)] of the DEXA scans that have
+    a seeded source. Any other scan or blood draw in the vault is loaded too, with a source created from its row."""
     vault, repo = deps.vault, deps.measurements
     run = _Run(deps, snapshot_date)
     inserted_before = repo.totals().measurements
@@ -142,18 +143,29 @@ def load_measurements(deps: MeasurementsDeps, *, snapshot_date: str, vault_dir: 
             raise RuntimeError(f"source citekey not found: {citekey} (run seed_sources.py first)")
         ids[name] = source_id
 
-    # ---------------- DEXA: both scans, full field set from bodycomp_dexa ----------------
+    # ---------------- DEXA: every scan, full field set from bodycomp_dexa ----------------
     for scan_date, source in scans:
         scan = vault.dexa_scan(scan_date)
         if scan is None:
             raise RuntimeError(f"no bodycomp_dexa row dated {scan_date} in the vault (measurements_config.json scans)")
         run.add_measurements(measurement_rules.dexa_measurements(scan, scan_date, source), ids)
+    configured = {scan_date for scan_date, _ in scans}
+    for scan_date in vault.dexa_dates():
+        if scan_date in configured:
+            continue
+        scan = vault.dexa_scan(scan_date)
+        source, described = measurement_rules.dexa_source(scan, vault_dir)
+        ids.update(run.create_sources({source: described}))
+        run.add_measurements(measurement_rules.dexa_measurements(scan, scan_date, source), ids)
 
     # ---------------- Bloodwork ----------------
     for row in vault.bloodwork():
-        m = measurement_rules.bloodwork_measurement(row)
-        if m is not None:
-            run.add_measurements([m], ids)
+        if row["value"] is None:
+            continue
+        source, described = measurement_rules.bloodwork_source(row, manual_sources["labcorp"], vault_dir)
+        if described is not None and source not in ids:
+            ids.update(run.create_sources({source: described}))
+        run.add_measurements([measurement_rules.bloodwork_measurement(row, source)], ids)
 
     # ---------------- Manual tape measurements ----------------
     for row in vault.body_measurements():

@@ -23,7 +23,9 @@ METRIC_META = {
     "lmi": ("LMI", None), "almi": ("ALMI", None), "rmr_kcal": ("RMR", None), "vat_mass_lb": ("Visceral fat mass", -1),
     "lh_miu_ml": ("LH", None), "fsh_miu_ml": ("FSH", None), "testosterone_total_ng_dl": ("Testosterone (total)", None),
     "testosterone_free_pg_ml": ("Testosterone (free)", None), "estradiol_pg_ml": ("Estradiol", None),
-    "crp_mg_l": ("CRP", None), "esr_mm_hr": ("ESR", None),
+    "crp_mg_l": ("CRP", None), "esr_mm_hr": ("ESR", None), "alt_iu_l": ("ALT", None), "ast_iu_l": ("AST", None),
+    "bun_mg_dl": ("BUN", None), "bun_creatinine_ratio": ("BUN/creatinine ratio", None),
+    "egfr_ml_min_1_73": ("eGFR", None),
     "neck_in": ("Neck", None), "shoulders_in": ("Shoulders", None), "chest_in": ("Chest", None),
     "upper_arm_in": ("Upper arm", None), "forearm_in": ("Forearm", None), "waist_in": ("Waist", -1),
     "hips_in": ("Hips", None), "thigh_in": ("Thigh", None), "calf_in": ("Calf", None),
@@ -193,31 +195,77 @@ BLOOD_METRIC_MAP = {"LH": "lh_miu_ml", "FSH": "fsh_miu_ml", "Testosterone total"
 FSH_RECHECK_RATIONALE = ("An older lab result may need review against current context.")
 
 
-def bloodwork_measurement(row):
-    """The reading of one bloodwork row, or None for an analyte this step does not ingest. A value whose
-    source document the vault could not locate is carried forward as unverified."""
-    metric = BLOOD_METRIC_MAP.get(row["analyte"])
-    if not metric:
-        return None
-    unlocated = "SOURCE DOCUMENT NOT FOUND" in (row["notes"] or "")
+HORMONE_METRICS = frozenset(BLOOD_METRIC_MAP.values())
+UNLOCATED_NOTE = "SOURCE DOCUMENT NOT FOUND"
+
+
+def _slug(text, separator):
+    return re.sub(r"[^a-z0-9]+", separator, (text or "").lower()).strip(separator)
+
+
+def bloodwork_metric(analyte, unit):
+    """The metric key of an analyte: its curated key, else one made from its name and unit (two units of one
+    analyte are two metrics, so their values are never compared as if they were the same)."""
+    return BLOOD_METRIC_MAP.get(analyte) or _slug(f"{analyte} {unit or ''}", "_")
+
+
+def dexa_source(scan, vault_dir):
+    """(source key, its description for `create_sources`) of a DEXA scan the config names no source for."""
+    provider = scan.get("provider") or "Unknown provider"
+    key = f"dexa-{scan['date']}"
+    document = scan.get("source_doc")
+    origin = f"{vault_dir}/{document}" if document else f"{vault_dir}/source.db#bodycomp_dexa"
+    return key, (key, f"{provider} DEXA scan, {scan['date']}", "Clinical DEXA body-composition scan.", origin)
+
+
+def bloodwork_source(row, configured_citekey, vault_dir):
+    """(source key, its description or None when the config already has the source) of one bloodwork row.
+
+    The configured lab report covers only the draw its citekey is dated for: a later draw must not cite it. An
+    undated citekey covers every draw. A row with no document is its own source, so it never borrows another's."""
+    if UNLOCATED_NOTE in (row["notes"] or ""):
+        return "unlocated", None
+    dated = re.search(r"\d{4}-\d{2}-\d{2}$", configured_citekey)
+    if dated is None or dated.group() == row["date"]:
+        return "labcorp", None
+    document = row.get("source_doc")
+    if document:
+        stem = _slug(document.rsplit("/", 1)[-1].rsplit(".", 1)[0], "-")
+        key = f"labs-{row['date']}-{stem.removeprefix(row['date'] + '-')}"
+        # lab documents are filed beside the vault's data folder, not in it
+        origin = f"{vault_dir.rsplit('/', 1)[0]}/{document}"
+        return key, (key, f"Lab results, {row['date']}", "Laboratory blood test results.", origin)
+    key = f"labs-{row['date']}-no-document"
+    return key, (key, f"Lab results, {row['date']} (no document on file)",
+                 "Blood test results entered by hand; no document on file.", f"{vault_dir}/source.db#bloodwork")
+
+
+def bloodwork_measurement(row, source):
+    """The reading of one bloodwork row, cited to `source` (`bloodwork_source`). A value whose source document the
+    vault could not locate is carried forward as unverified; one entered without a document is not `verified`."""
+    metric = bloodwork_metric(row["analyte"], row["unit"])
+    subject = "hormones-endocrinology" if metric in HORMONE_METRICS else "bloodwork"
     note_parts = []
     if row["ref_low"] is not None and row["ref_high"] is not None:
         note_parts.append(f"Reference range {row['ref_low']}-{row['ref_high']} {row['unit']}.")
     if row["flag"]:
         note_parts.append(f"Flagged {row['flag']}.")
-    if row["notes"] and not unlocated:
+    if row["notes"] and source != "unlocated":
         note_parts.append(row["notes"])
     if row["on_medication"]:
         note_parts.append(f"Drawn while on {row['on_medication']}.")
+    note = " ".join(note_parts)
+    if source == "unlocated":
+        return Measurement(subject, metric, row["value"], row["unit"], row["date"], source, "unverified",
+                           "Value was carried forward from a prior record; the underlying source document was not available.",
+                           note)
+    if source.endswith("-no-document"):
+        return Measurement(subject, metric, row["value"], row["unit"], row["date"], source, "medium",
+                           "Entered by hand from the lab's results; no document on file.", note)
     recheck_by = "as soon as possible" if metric == "fsh_miu_ml" else None
     recheck_rationale = FSH_RECHECK_RATIONALE if metric == "fsh_miu_ml" else None
-    if unlocated:
-        return Measurement("hormones-endocrinology", metric, row["value"], row["unit"], row["date"], "unlocated", "unverified",
-                           "Value was carried forward from a prior record; the underlying source document was not available.",
-                           " ".join(note_parts))
-    return Measurement("hormones-endocrinology", metric, row["value"], row["unit"], row["date"], "labcorp", "verified",
-                       "Direct result from a structured source record.",
-                       " ".join(note_parts), recheck_by, recheck_rationale)
+    return Measurement(subject, metric, row["value"], row["unit"], row["date"], source, "verified",
+                       "Direct result from a structured source record.", note, recheck_by, recheck_rationale)
 
 
 # ---------------------------------------------------------------- tape, strength

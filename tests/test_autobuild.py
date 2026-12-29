@@ -15,6 +15,7 @@ from knowledge.autobuild import autobuild_rules as rules
 from knowledge.autobuild import autobuild_service
 from knowledge.autobuild import autobuild_store
 from knowledge.base import locks
+from knowledge.base.locations import Locations
 from knowledge.autobuild.autobuild_service import AutobuildDeps
 
 
@@ -170,6 +171,24 @@ def test_newest_change_sees_edits_additions_and_a_missing_folder(tmp_path):
     assert autobuild_store.LocalAutobuildWorld(str(tmp_path / "missing"), "x", str(tmp_path) + ".attempt").newest_change() is None
 
 
+def test_a_client_input_outside_the_data_folder_is_watched_too(tmp_path):
+    data, vault = tmp_path / "data", tmp_path / "vault.db"
+    data.mkdir()
+    vault.write_text("x")
+    os.utime(data, (100, 100))
+    os.utime(vault, (500, 500))
+    locations = Locations(knowledge_db_dir=str(tmp_path), private_data_dir=str(data), config_file="/c.toml",
+                          client_inputs={"VAULT_DB": str(vault), "GONE_CSV": str(tmp_path / "gone.csv")})
+    world = autobuild_store.LocalAutobuildWorld(str(data), "x", "y", autobuild._input_files(locations))
+    assert world.newest_change() == 500
+
+    class Scheduler:
+        def install(self, job):
+            return job, 0
+    job, _ = autobuild.install(locations, Scheduler())
+    assert list(job.watch_paths) == [str(data), str(tmp_path / "gone.csv"), str(vault)]
+
+
 def test_only_one_process_holds_the_waiting_slot(tmp_path):
     path = str(tmp_path / "slot.lock")
     a = autobuild_store.LocalAutobuildWorld(str(tmp_path), path, str(tmp_path) + ".attempt")
@@ -218,7 +237,6 @@ def test_the_container_composes_it_against_the_real_ports(tmp_path):
     """The composition root's port check runs at composition: a dependency it does not know fails here, not in
     the launch agent."""
     from knowledge.app import container
-    from knowledge.base.locations import Locations
     app = container.Container(Locations(knowledge_db_dir=str(tmp_path), private_data_dir=str(tmp_path)))
     assert callable(app.autobuild.run)
     assert isinstance(app.autobuild.deps.builder, autobuild.ScriptBuild)

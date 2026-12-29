@@ -601,11 +601,11 @@
    ],
    [
     2,
-    45
+    46
    ],
    [
     2,
-    52
+    53
    ]
   ]
  },
@@ -1006,7 +1006,7 @@
   "rows": [
    [
     1,
-    6,
+    7,
     "Example fact one.",
     1,
     1,
@@ -1036,7 +1036,7 @@
    ],
    [
     10,
-    13,
+    14,
     "Mentions Zorblax by name.",
     0,
     0,
@@ -1066,7 +1066,7 @@
    ],
    [
     11,
-    14,
+    15,
     "Normal one.",
     0,
     1,
@@ -1096,7 +1096,7 @@
    ],
    [
     2,
-    7,
+    8,
     "A sample measurement was recorded.",
     0,
     1,
@@ -1126,7 +1126,7 @@
    ],
    [
     3,
-    8,
+    9,
     "Example fact about a process.",
     0,
     0,
@@ -1156,7 +1156,7 @@
    ],
    [
     4,
-    9,
+    10,
     "Example result changed over time.",
     0,
     0,
@@ -1186,7 +1186,7 @@
    ],
    [
     5,
-    10,
+    11,
     "Example result was outside its reference range.",
     0,
     0,
@@ -1216,7 +1216,7 @@
    ],
    [
     6,
-    8,
+    9,
     "A sample threshold is documented.",
     0,
     0,
@@ -1246,7 +1246,7 @@
    ],
    [
     7,
-    11,
+    12,
     "A legacy fact without keys.",
     0,
     0,
@@ -1276,7 +1276,7 @@
    ],
    [
     8,
-    12,
+    13,
     "Example origin marker.",
     0,
     0,
@@ -1306,7 +1306,7 @@
    ],
    [
     9,
-    13,
+    14,
     "Coffee fact.",
     0,
     1,
@@ -1835,19 +1835,19 @@
    ],
    [
     29,
-    1,
+    5,
     17,
-    15.0,
-    "2026-01-01",
-    4,
-    "high",
-    "A direct measurement that may vary with collection technique.",
+    1.0,
+    "2025-01-24",
+    3,
+    "verified",
+    "Direct result from a structured source record.",
     1,
     "2026-09-11",
     null,
     null,
     null,
-    null
+    ""
    ],
    [
     3,
@@ -1869,7 +1869,7 @@
     30,
     1,
     18,
-    45.0,
+    15.0,
     "2026-01-01",
     4,
     "high",
@@ -1885,7 +1885,7 @@
     31,
     1,
     19,
-    40.0,
+    45.0,
     "2026-01-01",
     4,
     "high",
@@ -1901,7 +1901,7 @@
     32,
     1,
     20,
-    14.0,
+    40.0,
     "2026-01-01",
     4,
     "high",
@@ -1917,7 +1917,7 @@
     33,
     1,
     21,
-    11.0,
+    14.0,
     "2026-01-01",
     4,
     "high",
@@ -1933,7 +1933,7 @@
     34,
     1,
     22,
-    32.0,
+    11.0,
     "2026-01-01",
     4,
     "high",
@@ -1949,7 +1949,7 @@
     35,
     1,
     23,
-    38.0,
+    32.0,
     "2026-01-01",
     4,
     "high",
@@ -1965,7 +1965,7 @@
     36,
     1,
     24,
-    22.0,
+    38.0,
     "2026-01-01",
     4,
     "high",
@@ -1981,7 +1981,7 @@
     37,
     1,
     25,
-    15.0,
+    22.0,
     "2026-01-01",
     4,
     "high",
@@ -1997,7 +1997,7 @@
     38,
     1,
     26,
-    6.5,
+    15.0,
     "2026-01-01",
     4,
     "high",
@@ -2011,19 +2011,19 @@
    ],
    [
     39,
-    5,
+    1,
     27,
-    300.0,
-    "2026-02-20",
-    5,
+    6.5,
+    "2026-01-01",
+    4,
     "high",
-    "Estimated from recorded activity data; it is not a direct measurement.",
+    "A direct measurement that may vary with collection technique.",
     1,
     "2026-09-11",
     null,
-    "as soon as the next working set of this lift is logged",
-    "The vault's own scripts/strength_checkpoint.py flags this specific figure stale as of the 2026-03-01 snapshot.",
-    "checkpoint as of 2026-03-01 snapshot"
+    null,
+    null,
+    null
    ],
    [
     4,
@@ -2043,8 +2043,24 @@
    ],
    [
     40,
-    5,
+    6,
     28,
+    300.0,
+    "2026-02-20",
+    5,
+    "high",
+    "Estimated from recorded activity data; it is not a direct measurement.",
+    1,
+    "2026-09-11",
+    null,
+    "as soon as the next working set of this lift is logged",
+    "The vault's own scripts/strength_checkpoint.py flags this specific figure stale as of the 2026-03-01 snapshot.",
+    "checkpoint as of 2026-03-01 snapshot"
+   ],
+   [
+    41,
+    6,
+    29,
     1.8,
     "2026-02-20",
     5,
@@ -2058,9 +2074,9 @@
     "checkpoint as of 2026-03-01 snapshot"
    ],
    [
-    41,
-    5,
-    29,
+    42,
+    6,
+    30,
     200.0,
     "2026-02-21",
     5,
@@ -2074,9 +2090,9 @@
     "checkpoint as of 2026-03-01 snapshot"
    ],
    [
-    42,
-    5,
-    30,
+    43,
+    6,
+    31,
     1.2,
     "2026-02-21",
     5,
@@ -2090,9 +2106,9 @@
     "checkpoint as of 2026-03-01 snapshot"
    ],
    [
-    43,
-    5,
-    31,
+    44,
+    6,
+    32,
     400.0,
     "2026-02-22",
     5,
@@ -2106,9 +2122,9 @@
     "checkpoint as of 2026-03-01 snapshot"
    ],
    [
-    44,
-    5,
-    32,
+    45,
+    6,
+    33,
     2.4,
     "2026-02-22",
     5,
@@ -2122,7 +2138,7 @@
     "checkpoint as of 2026-03-01 snapshot"
    ],
    [
-    45,
+    46,
     1,
     1,
     161.0,
@@ -2138,26 +2154,10 @@
     null
    ],
    [
-    46,
-    1,
-    33,
-    160.0,
-    "2026-02-01",
-    12,
-    "verified",
-    "Imported daily summary from a local source.",
-    1,
-    "2026-09-11",
-    null,
-    null,
-    null,
-    null
-   ],
-   [
     47,
-    3,
+    1,
     34,
-    2400.0,
+    160.0,
     "2026-02-01",
     12,
     "verified",
@@ -2173,7 +2173,7 @@
     48,
     3,
     35,
-    150.0,
+    2400.0,
     "2026-02-01",
     12,
     "verified",
@@ -2189,7 +2189,7 @@
     49,
     3,
     36,
-    70.0,
+    150.0,
     "2026-02-01",
     12,
     "verified",
@@ -2221,7 +2221,7 @@
     50,
     3,
     37,
-    250.0,
+    70.0,
     "2026-02-01",
     12,
     "verified",
@@ -2237,7 +2237,7 @@
     51,
     3,
     38,
-    2500.0,
+    250.0,
     "2026-02-01",
     12,
     "verified",
@@ -2251,6 +2251,22 @@
    ],
    [
     52,
+    3,
+    39,
+    2500.0,
+    "2026-02-01",
+    12,
+    "verified",
+    "Imported daily summary from a local source.",
+    1,
+    "2026-09-11",
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    53,
     1,
     1,
     162.0,
@@ -2266,26 +2282,10 @@
     null
    ],
    [
-    53,
-    3,
-    34,
-    2300.0,
-    "2026-02-02",
-    12,
-    "verified",
-    "Imported daily summary from a local source.",
-    1,
-    "2026-09-11",
-    null,
-    null,
-    null,
-    null
-   ],
-   [
     54,
     3,
-    36,
-    60.0,
+    35,
+    2300.0,
     "2026-02-02",
     12,
     "verified",
@@ -2301,7 +2301,7 @@
     55,
     3,
     37,
-    240.0,
+    60.0,
     "2026-02-02",
     12,
     "verified",
@@ -2315,8 +2315,24 @@
    ],
    [
     56,
+    3,
+    38,
+    240.0,
+    "2026-02-02",
+    12,
+    "verified",
+    "Imported daily summary from a local source.",
     1,
-    39,
+    "2026-09-11",
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    57,
+    1,
+    40,
     160.5,
     "2026-02-02",
     13,
@@ -2330,9 +2346,9 @@
     null
    ],
    [
-    57,
+    58,
     1,
-    40,
+    41,
     18.5,
     "2026-02-02",
     13,
@@ -2346,9 +2362,9 @@
     "Not a reference scan."
    ],
    [
-    58,
+    59,
     1,
-    40,
+    41,
     19.0,
     "2026-02-03",
     13,
@@ -2360,22 +2376,6 @@
     null,
     null,
     "Not a reference scan."
-   ],
-   [
-    59,
-    1,
-    39,
-    161.0,
-    "2026-02-04",
-    14,
-    "high",
-    "Scale-reported weight; measurement accuracy depends on the device.",
-    1,
-    "2026-09-11",
-    null,
-    null,
-    null,
-    null
    ],
    [
     6,
@@ -2397,23 +2397,23 @@
     60,
     1,
     40,
-    21.0,
+    161.0,
     "2026-02-04",
     14,
-    "low",
-    "Device-generated composition estimate; compare with a reference method.",
+    "high",
+    "Scale-reported weight; measurement accuracy depends on the device.",
     1,
     "2026-09-11",
     null,
     null,
     null,
-    "Not a reference scan."
+    null
    ],
    [
     61,
     1,
     41,
-    127.0,
+    21.0,
     "2026-02-04",
     14,
     "low",
@@ -2428,7 +2428,23 @@
    [
     62,
     1,
-    39,
+    42,
+    127.0,
+    "2026-02-04",
+    14,
+    "low",
+    "Device-generated composition estimate; compare with a reference method.",
+    1,
+    "2026-09-11",
+    null,
+    null,
+    null,
+    "Not a reference scan."
+   ],
+   [
+    63,
+    1,
+    40,
     160.0,
     "2026-02-04",
     18,
@@ -2442,9 +2458,9 @@
     null
    ],
    [
-    63,
+    64,
     1,
-    42,
+    43,
     18.0,
     "2026-02-04",
     18,
@@ -2458,9 +2474,9 @@
     null
    ],
    [
-    64,
+    65,
     1,
-    43,
+    44,
     9000.0,
     "2026-02-04",
     18,
@@ -2474,9 +2490,9 @@
     null
    ],
    [
-    65,
+    66,
     1,
-    44,
+    45,
     420.0,
     "2026-02-04",
     18,
@@ -2490,9 +2506,9 @@
     null
    ],
    [
-    66,
+    67,
     3,
-    45,
+    46,
     300.0,
     "2026-02-05",
     19,
@@ -2506,9 +2522,9 @@
     "Activity: Run (cardio)"
    ],
    [
-    67,
+    68,
     3,
-    46,
+    47,
     30.0,
     "2026-02-05",
     19,
@@ -2522,30 +2538,14 @@
     "Activity: Run (cardio)"
    ],
    [
-    68,
+    69,
     3,
-    46,
+    47,
     20.0,
     "2026-02-06",
     19,
     "high",
     "Self-recorded activity duration.",
-    1,
-    "2026-09-11",
-    null,
-    null,
-    null,
-    null
-   ],
-   [
-    69,
-    3,
-    47,
-    12.5,
-    "2026-02-05",
-    22,
-    "verified",
-    "Imported daily summary from a local source.",
     1,
     "2026-09-11",
     null,
@@ -2573,6 +2573,22 @@
     70,
     3,
     48,
+    12.5,
+    "2026-02-05",
+    22,
+    "verified",
+    "Imported daily summary from a local source.",
+    1,
+    "2026-09-11",
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    71,
+    3,
+    49,
     80.0,
     "2026-02-05",
     22,
@@ -2686,22 +2702,22 @@
    ],
    [
     17,
+    "unmapped_u",
+    "Unmapped u",
+    "u",
+    null
+   ],
+   [
+    18,
     "neck_in",
     "Neck",
     "in",
     null
    ],
    [
-    18,
+    19,
     "shoulders_in",
     "Shoulders",
-    "in",
-    null
-   ],
-   [
-    19,
-    "chest_in",
-    "Chest",
     "in",
     null
    ],
@@ -2714,72 +2730,72 @@
    ],
    [
     20,
+    "chest_in",
+    "Chest",
+    "in",
+    null
+   ],
+   [
+    21,
     "upper_arm_in",
     "Upper arm",
     "in",
     null
    ],
    [
-    21,
+    22,
     "forearm_in",
     "Forearm",
     "in",
     null
    ],
    [
-    22,
+    23,
     "waist_in",
     "Waist",
     "in",
     -1
    ],
    [
-    23,
+    24,
     "hips_in",
     "Hips",
     "in",
     null
    ],
    [
-    24,
+    25,
     "thigh_in",
     "Thigh",
     "in",
     null
    ],
    [
-    25,
+    26,
     "calf_in",
     "Calf",
     "in",
     null
    ],
    [
-    26,
+    27,
     "wrist_in",
     "Wrist",
     "in",
     null
    ],
    [
-    27,
+    28,
     "squat_e1rm_lb",
     "Squat e1RM",
     "lb",
     1
    ],
    [
-    28,
+    29,
     "squat_bw_ratio",
     "Squat : BW",
     "ratio",
-    1
-   ],
-   [
-    29,
-    "bench_e1rm_lb",
-    "Bench e1RM",
-    "lb",
     1
    ],
    [
@@ -2791,72 +2807,72 @@
    ],
    [
     30,
+    "bench_e1rm_lb",
+    "Bench e1RM",
+    "lb",
+    1
+   ],
+   [
+    31,
     "bench_bw_ratio",
     "Bench : BW",
     "ratio",
     1
    ],
    [
-    31,
+    32,
     "deadlift_e1rm_lb",
     "Deadlift e1RM",
     "lb",
     1
    ],
    [
-    32,
+    33,
     "deadlift_bw_ratio",
     "Deadlift : BW",
     "ratio",
     1
    ],
    [
-    33,
+    34,
     "trend_weight_lb",
     "Trend weight",
     "lb",
     null
    ],
    [
-    34,
+    35,
     "logged_calories_kcal",
     "Logged calories",
     "kcal",
     null
    ],
    [
-    35,
+    36,
     "logged_protein_g",
     "Logged protein",
     "g",
     null
    ],
    [
-    36,
+    37,
     "logged_fat_g",
     "Logged fat",
     "g",
     null
    ],
    [
-    37,
+    38,
     "logged_carbs_g",
     "Logged carbs",
     "g",
     null
    ],
    [
-    38,
+    39,
     "modeled_expenditure_kcal",
     "Modeled expenditure",
     "kcal",
-    null
-   ],
-   [
-    39,
-    "scale_weight_lb",
-    "Scale weight",
-    "lb",
     null
    ],
    [
@@ -2868,62 +2884,69 @@
    ],
    [
     40,
+    "scale_weight_lb",
+    "Scale weight",
+    "lb",
+    null
+   ],
+   [
+    41,
     "scale_bodyfat_pct",
     "Scale body fat %",
     "%",
     -1
    ],
    [
-    41,
+    42,
     "scale_fat_free_mass_lb",
     "Scale fat-free mass",
     "lb",
     null
    ],
    [
-    42,
+    43,
     "fitbit_bodyfat_pct",
     "Fitbit body fat %",
     "%",
     null
    ],
    [
-    43,
+    44,
     "fitbit_steps",
     "Fitbit steps",
     "steps",
     null
    ],
    [
-    44,
+    45,
     "fitbit_sleep_minutes",
     "Fitbit sleep",
     "min",
     null
    ],
    [
-    45,
+    46,
     "cardio_calories_kcal",
     "Cardio calories",
     "kcal",
     null
    ],
    [
-    46,
+    47,
     "cardio_minutes",
     "Cardio minutes",
     "min",
     null
    ],
    [
-    47,
+    48,
     "iron_mg",
     "Iron mg",
     "mg",
     null
    ],
    [
-    48,
+    49,
     "vitamin_c_mg",
     "Vitamin c mg",
     "mg",
@@ -3976,7 +3999,7 @@
    ],
    [
     10,
-    "topic-e",
+    "topic-d",
     "health-and-fitness",
     null,
     0,
@@ -3988,7 +4011,7 @@
    ],
    [
     11,
-    "legacy",
+    "topic-e",
     "health-and-fitness",
     null,
     0,
@@ -4000,6 +4023,18 @@
    ],
    [
     12,
+    "legacy",
+    "health-and-fitness",
+    null,
+    0,
+    null,
+    "broader",
+    0,
+    null,
+    0
+   ],
+   [
+    13,
     "topic-f",
     "health-and-fitness",
     null,
@@ -4011,7 +4046,7 @@
     0
    ],
    [
-    13,
+    14,
     "coffee",
     "general",
     null,
@@ -4023,7 +4058,7 @@
     0
    ],
    [
-    14,
+    15,
     "tea",
     "general",
     null,
@@ -4072,6 +4107,18 @@
    ],
    [
     5,
+    "bloodwork",
+    "health-and-fitness",
+    null,
+    0,
+    null,
+    "broader",
+    0,
+    null,
+    0
+   ],
+   [
+    6,
     "strength-progression-norms",
     "health-and-fitness",
     null,
@@ -4083,7 +4130,7 @@
     0
    ],
    [
-    6,
+    7,
     "topic-a",
     "health-and-fitness",
     null,
@@ -4095,10 +4142,10 @@
     1
    ],
    [
-    7,
+    8,
     "topic-a-law",
     "health-and-fitness",
-    6,
+    7,
     0,
     null,
     "part-of",
@@ -4107,7 +4154,7 @@
     1
    ],
    [
-    8,
+    9,
     "topic-b",
     "health-and-fitness",
     null,
@@ -4117,18 +4164,6 @@
     0,
     null,
     1
-   ],
-   [
-    9,
-    "topic-d",
-    "health-and-fitness",
-    null,
-    0,
-    null,
-    "broader",
-    0,
-    null,
-    0
    ]
   ]
  },

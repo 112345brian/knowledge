@@ -33,6 +33,9 @@ class SqliteVaultReader:
                         if d[0] not in skip)
         return ColumnTable(columns, self._rows(table))
 
+    def dexa_dates(self):
+        return [date for (date,) in self._con.execute("SELECT date FROM bodycomp_dexa")]
+
     def dexa_scan(self, scan_date: str) -> Optional[VaultRow]:
         row = self._con.execute("SELECT * FROM bodycomp_dexa WHERE date = ?", (scan_date,)).fetchone()
         return dict(row) if row is not None else None

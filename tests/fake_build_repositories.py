@@ -335,6 +335,9 @@ class FakeVault:
     def _rows(self, table):
         return list(self.tables.get(table, []))
 
+    def dexa_dates(self):
+        return [row["date"] for row in self._rows("bodycomp_dexa")]
+
     def dexa_scan(self, date):
         return next((row for row in self._rows("bodycomp_dexa") if row["date"] == date), None)
 

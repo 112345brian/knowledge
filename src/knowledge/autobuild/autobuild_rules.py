@@ -19,9 +19,9 @@ TASK_COMMAND_LIMIT = 261              # the longest command `schtasks /TR` accep
 
 @dataclass(frozen=True)
 class AutobuildJob:
-    """What an installed background rebuild runs: this interpreter, watching this folder, with this environment."""
+    """What an installed background rebuild runs: this interpreter, watching these paths, with this environment."""
     python: str
-    watch_dir: str
+    watch_paths: Sequence[str]
     environment: Mapping[str, str]
 
     def program(self, *options: str) -> list:
@@ -45,16 +45,17 @@ def _quoted(value: str) -> str:
     return '"' + _systemd_text(value).replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def systemd_units(program: Sequence[str], watch_dir: str, log_path: str, environment: Mapping[str, str]) -> dict:
-    """{file name: text} of the systemd user units: the path unit watches `watch_dir` (not its subfolders) and starts
+def systemd_units(program: Sequence[str], watch_paths: Sequence[str], log_path: str, environment: Mapping[str, str]) -> dict:
+    """{file name: text} of the systemd user units: the path unit watches `watch_paths` (not their subfolders) and starts
     the service, which runs `program` once; systemd starts no second copy while it runs."""
     command = " ".join(_quoted(a).replace("$", "$$") for a in program)
     variables = "".join(f"Environment={_quoted(f'{k}={v}')}\n" for k, v in environment.items())
     service = ("[Unit]\nDescription=Rebuild the knowledge database\n\n[Service]\nType=oneshot\nNice=10\n"
                f"IOSchedulingClass=idle\n{variables}ExecStart={command}\n"
                f"StandardOutput=append:{_systemd_text(log_path)}\nStandardError=append:{_systemd_text(log_path)}\n")
+    watches = "".join(f"PathChanged={_systemd_text(p)}\nPathModified={_systemd_text(p)}\n" for p in watch_paths)
     watch = ("[Unit]\nDescription=Rebuild the knowledge database when its data changes\n\n[Path]\n"
-             f"PathChanged={_systemd_text(watch_dir)}\nPathModified={_systemd_text(watch_dir)}\n\n"
+             f"{watches}\n"
              "[Install]\nWantedBy=default.target\n")
     return {f"{UNIT_NAME}.service": service, f"{UNIT_NAME}.path": watch}
 
