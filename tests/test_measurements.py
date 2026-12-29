@@ -257,6 +257,30 @@ def test_a_scan_the_config_does_not_name_is_loaded_with_its_own_source():
     assert {m.source_id for m in got} == {w.source_id("dexa-2026-05-05")} != {w.source_id("ck-dexa")}
 
 
+def test_one_days_weigh_in_is_kept_once_from_the_most_direct_source():
+    day = {"date": "2026-02-01", "weight_lbs": 160.0, "body_fat_pct": None, "fat_free_mass_lbs": None}
+    nutrition = {**{c: None for c, *_ in measurement_rules.NUTRITION_METRICS}, "date": "2026-02-01", "weight_lbs": 160.1, "steps": 9000}
+    _, _, w = load(FakeVault(renpho_scale_readings=[day, {**day, "weight_lbs": 161.0}],
+                             scale_readings=[{**day, "weight_lbs": 160.2}, {**day, "date": "2026-02-02", "weight_lbs": 159.0}],
+                             nutrition_daily=[nutrition, {**nutrition, "date": "2026-02-03", "steps": None}]), scans=())
+    weights = [(m.measured_at, m.value) for m in w.state.measurements if m.metric_id == w.measurements.find_metric("scale_weight_lb")]
+    assert sorted(weights) == [("2026-02-01", 160.0), ("2026-02-01", 161.0), ("2026-02-02", 159.0), ("2026-02-03", 160.1)]
+    assert w.measurements.find_metric("weight_lb") is None        # that metric is the DEXA total mass
+    assert w.metric("steps").unit == "steps"
+
+
+def test_muscle_volume_is_added_up_by_week():
+    rows = [{"date": "2026-06-01", "a": 2, "b": None}, {"date": "2026-06-07", "a": 3, "b": 1}, {"date": "2026-06-08", "a": 4, "b": None}]
+    assert measurement_rules.weekly_volume(rows, ("a", "b")) == [("2026-06-01", "a", 5), ("2026-06-01", "b", 1), ("2026-06-08", "a", 4)]
+    assert measurement_rules.weekly_volume([], ("a",)) == []
+
+
+def test_a_one_sided_reference_range_is_kept():
+    low = measurement_rules.bloodwork_measurement({**lab("2026-01-01", unit="u"), "ref_low": 59, "ref_high": None}, "labcorp")
+    high = measurement_rules.bloodwork_measurement({**lab("2026-01-01", unit="u"), "ref_low": None, "ref_high": 5}, "labcorp")
+    assert (low.notes, high.notes) == ("Reference range above 59 u.", "Reference range below 5 u.")
+
+
 def test_a_later_draw_never_cites_the_configured_lab_report():
     rows = [lab("2025-01-24", doc="labs/old.pdf"), lab("2026-03-03", doc="labs/2026-03-03-new.pdf"),
             lab("2026-03-03", analyte="Albumin", unit="g/dL", notes="pasted"), lab("2026-03-03", analyte="ALT", value=None),

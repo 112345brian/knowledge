@@ -180,21 +180,20 @@ def load_measurements(deps: MeasurementsDeps, *, snapshot_date: str, vault_dir: 
     summary, raw = measurement_rules.vault_db_sources(vault_dir, measurement_rules.stale_note(snapshot_date))
     ids.update(run.create_sources(summary))
 
-    for row in vault.nutrition_daily():
-        run.add_measurements(measurement_rules.nutrition_measurements(row), ids)
-    for row in vault.scale_readings():
-        run.add_measurements(measurement_rules.scale_measurements(row), ids)
-    for row in vault.renpho_scale_readings():
-        run.add_measurements(measurement_rules.renpho_measurements(row), ids)
+    renpho, scale, nutrition, mfp = measurement_rules.without_repeated_weigh_ins([
+        [m for row in rows for m in to_measurements(row)] for rows, to_measurements in (
+            (vault.renpho_scale_readings(), measurement_rules.renpho_measurements),
+            (vault.scale_readings(), measurement_rules.scale_measurements),
+            (vault.nutrition_daily(), measurement_rules.nutrition_measurements),
+            (vault.mfp_measurements(), measurement_rules.mfp_measurements))])
+    for group in (nutrition, scale, renpho):
+        run.add_measurements(group, ids)
 
     volume = vault.muscle_volume_weekly()
-    for row in volume.rows:
-        for col in volume.columns:
-            if row[col] is None:
-                continue
-            muscle_id = run.muscle_id(measurement_rules.muscle_name(col))
-            repo.add_muscle_volume(mr.NewMuscleVolume(muscle_id=muscle_id, week_start=row["date"], sets=row[col],
-                                                     source_id=ids["volume"]))
+    for week_start, col, sets in measurement_rules.weekly_volume(volume.rows, volume.columns):
+        muscle_id = run.muscle_id(measurement_rules.muscle_name(col))
+        repo.add_muscle_volume(mr.NewMuscleVolume(muscle_id=muscle_id, week_start=week_start, sets=sets,
+                                                 source_id=ids["volume"]))
 
     # ---------------- Raw per-set / per-food / Fitbit / micronutrient logs ----------------
     ids.update(run.create_sources(raw))
@@ -210,8 +209,7 @@ def load_measurements(deps: MeasurementsDeps, *, snapshot_date: str, vault_dir: 
             exercise_id=run.exercise_id(j.exercise or "Unknown exercise"), measured_at=j.date, weight=j.weight,
             weight_unit=j.weight_unit or "lb", reps=j.reps, rir=None, is_warmup=0, source_id=ids["jefit"], notes=None))
 
-    for row in vault.mfp_measurements():
-        run.add_measurements(measurement_rules.mfp_measurements(row), ids)
+    run.add_measurements(mfp, ids)
 
     for row in vault.mfp_exercise_log():
         run.add_measurements(measurement_rules.exercise_log_measurements(row), ids)

@@ -5,7 +5,7 @@ Pure rules for mapping structured measurement records into normalized knowledge 
 import json
 import re
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import Optional
 
 MEASUREMENTS_SNAPSHOT_FILE = "measurements_snapshot.json"
@@ -246,8 +246,12 @@ def bloodwork_measurement(row, source):
     metric = bloodwork_metric(row["analyte"], row["unit"])
     subject = "hormones-endocrinology" if metric in HORMONE_METRICS else "bloodwork"
     note_parts = []
-    if row["ref_low"] is not None and row["ref_high"] is not None:
-        note_parts.append(f"Reference range {row['ref_low']}-{row['ref_high']} {row['unit']}.")
+    low, high = row["ref_low"], row["ref_high"]
+    if low is not None and high is not None:
+        note_parts.append(f"Reference range {low}-{high} {row['unit']}.")
+    elif low is not None or high is not None:
+        bound = f"above {low}" if low is not None else f"below {high}"
+        note_parts.append(f"Reference range {bound} {row['unit']}.")
     if row["flag"]:
         note_parts.append(f"Flagged {row['flag']}.")
     if row["notes"] and source != "unlocated":
@@ -312,18 +316,45 @@ def strength_measurements(latest):
 
 # ---------------------------------------------------------------- daily / weekly summaries
 
+SCALE_METRICS = frozenset({"scale_weight_lb", "scale_bodyfat_pct"})
+
 NUTRITION_METRICS = [
-    ("weight_lbs", "weight_lb", "lb", "body-composition"), ("trend_weight_lbs", "trend_weight_lb", "lb", "body-composition"),
+    ("weight_lbs", "scale_weight_lb", "lb", "body-composition"), ("trend_weight_lbs", "trend_weight_lb", "lb", "body-composition"),
     ("calories_kcal", "logged_calories_kcal", "kcal", "nutrition-energy-balance"), ("protein_g", "logged_protein_g", "g", "nutrition-energy-balance"),
     ("fat_g", "logged_fat_g", "g", "nutrition-energy-balance"), ("carbs_g", "logged_carbs_g", "g", "nutrition-energy-balance"),
     ("expenditure_kcal", "modeled_expenditure_kcal", "kcal", "nutrition-energy-balance"),
+    ("steps", "steps", "steps", "body-composition"),
 ]
 
 
+def without_repeated_weigh_ins(groups):
+    """The scale readings of each source in `groups` (most direct source first), without those for a day an earlier
+    source already has: the sources are copies of one scale's readings, so keeping each would count a day twice."""
+    seen, kept = set(), []
+    for group in groups:
+        group = list(group)
+        kept.append([m for m in group if m.metric not in SCALE_METRICS or (m.metric, m.measured_at) not in seen])
+        seen.update((m.metric, m.measured_at) for m in group)
+    return kept
+
+
+def weekly_volume(rows, columns):
+    """[(Monday of the week, column, sets)] in date order: the vault's rows are dated by workout day, so the days of
+    a week are added up."""
+    totals = {}
+    for row in rows:
+        day = date.fromisoformat(row["date"])
+        monday = (day - timedelta(days=day.weekday())).isoformat()
+        for col in columns:
+            if row[col] is not None:
+                totals[monday, col] = totals.get((monday, col), 0) + row[col]
+    return [(monday, col, sets) for (monday, col), sets in sorted(totals.items())]
+
+
 def nutrition_measurements(row):
-    return [Measurement(subject, metric, row[col], unit, row["date"], "nutrition", "verified",
+    return [Measurement(subject, metric, row[col], unit, row["date"], "nutrition", "high" if metric == "scale_weight_lb" else "verified",
                         "Imported daily summary from a local source.")
-            for col, metric, unit, subject in NUTRITION_METRICS if row[col] is not None]
+            for col, metric, unit, subject in NUTRITION_METRICS if row.get(col) is not None]
 
 
 def scale_measurements(row):

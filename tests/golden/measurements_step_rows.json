@@ -710,11 +710,11 @@
   [
    38,
    1,
-   1,
+   25,
    161.0,
    "2026-02-01",
    7,
-   "verified",
+   "high",
    "Imported daily summary from a local source.",
    1,
    "2026-09-11",
@@ -726,7 +726,7 @@
   [
    39,
    1,
-   25,
+   26,
    160.0,
    "2026-02-01",
    7,
@@ -742,7 +742,7 @@
   [
    40,
    3,
-   26,
+   27,
    2400.0,
    "2026-02-01",
    7,
@@ -758,7 +758,7 @@
   [
    41,
    3,
-   27,
+   28,
    150.0,
    "2026-02-01",
    7,
@@ -774,7 +774,7 @@
   [
    42,
    3,
-   28,
+   29,
    70.0,
    "2026-02-01",
    7,
@@ -790,7 +790,7 @@
   [
    43,
    3,
-   29,
+   30,
    250.0,
    "2026-02-01",
    7,
@@ -806,7 +806,7 @@
   [
    44,
    3,
-   30,
+   31,
    2500.0,
    "2026-02-01",
    7,
@@ -822,7 +822,7 @@
   [
    45,
    1,
-   31,
+   25,
    160.5,
    "2026-02-02",
    8,
@@ -854,7 +854,7 @@
   [
    47,
    1,
-   31,
+   25,
    160.0,
    "2026-02-04",
    13,
@@ -1103,51 +1103,51 @@
   ],
   [
    25,
+   "scale_weight_lb",
+   "Scale weight",
+   "lb",
+   null
+  ],
+  [
+   26,
    "trend_weight_lb",
    "Trend weight",
    "lb",
    null
   ],
   [
-   26,
+   27,
    "logged_calories_kcal",
    "Logged calories",
    "kcal",
    null
   ],
   [
-   27,
+   28,
    "logged_protein_g",
    "Logged protein",
    "g",
    null
   ],
   [
-   28,
+   29,
    "logged_fat_g",
    "Logged fat",
    "g",
    null
   ],
   [
-   29,
+   30,
    "logged_carbs_g",
    "Logged carbs",
    "g",
    null
   ],
   [
-   30,
+   31,
    "modeled_expenditure_kcal",
    "Modeled expenditure",
    "kcal",
-   null
-  ],
-  [
-   31,
-   "scale_weight_lb",
-   "Scale weight",
-   "lb",
    null
   ],
   [
