@@ -1,0 +1,1 @@
+Add a reproducible LearnHarness plugin build and cross-platform local installation target. The tutor can search active normal-tier facts and their sources and submit sourced claims to the existing pending-review workflow.

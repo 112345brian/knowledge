@@ -22,6 +22,7 @@ with a CLI for ingesting, reviewing, searching, and auditing them.
 - [Usage](#usage)
 - [Backup, export and restore](#backup-export-and-restore)
 - [Using it from Claude](#using-it-from-claude)
+- [Using it from LearnHarness](#using-it-from-learnharness)
 - [How the build works](#how-the-build-works)
 - [Project layout](#project-layout)
 - [Development](#development)
@@ -286,6 +287,20 @@ mobile apps cannot reach it.
 - **Skills:** `knowledge-recall` (search before answering), `knowledge-record` (save sourced claims from
   research without asking each time, and report them) and `knowledge-freshness` (find facts past their recheck date). Install them as described in
   [docs/skills.md](docs/skills.md).
+
+## Using it from LearnHarness
+
+The [LearnHarness integration](integrations/learnharness/README.md) is an optional build target for the desktop AI tutor.
+It gives the tutor read-only access to approved normal-tier facts and their sources, and lets it submit sourced claims to
+the existing pending-review workflow. After setting up Knowledge and opening LearnHarness once, install from this checkout:
+
+```sh
+uv run python integrations/learnharness/build.py install
+```
+
+Enable **Knowledge Database** under LearnHarness's Community plugins settings. The same command installs or upgrades the
+plugin on macOS, Windows and Linux. Run the `build` target instead of `install` to produce a reproducible plugin ZIP with no
+machine-specific data. See the [integration guide](integrations/learnharness/README.md) for configuration and review details.
 
 ## How the build works
 

@@ -1,0 +1,10 @@
+{
+  "apiVersion": 1,
+  "id": "knowledge-bridge",
+  "name": "Knowledge Database",
+  "version": "1.1.0",
+  "minAppVersion": "0.9.3",
+  "description": "Search approved knowledge facts and citations and submit sourced claims to your existing review queue.",
+  "icon": "book-open",
+  "backend": "backend.cjs"
+}
