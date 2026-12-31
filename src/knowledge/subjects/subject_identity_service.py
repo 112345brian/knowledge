@@ -1,6 +1,6 @@
 """Which subject a name means: the one definition of find-or-create, shared by every step that files something.
 
-Application ring (tach layer `application`): it orchestrates `subject_files_port.SubjectRepository` with
+Application ring (tach layer `application`): it orchestrates `subject_files_port.SubjectDirectory` with
 `subject_rules`; imports no adapter. Constructed per step run, so its cache never survives a step.
 
 Exact name first; the alias table is consulted only when asked (`via_aliases`); only then is a subject created, with
@@ -13,11 +13,11 @@ from typing import Dict, Optional
 
 from knowledge.base import build_records as r
 from knowledge.subjects import subject_rules
-from knowledge.subjects.subject_files_port import SubjectRepository
+from knowledge.subjects.subject_files_port import SubjectDirectory
 
 
 class SubjectIdentity:
-    def __init__(self, subjects: SubjectRepository):
+    def __init__(self, subjects: SubjectDirectory):
         self._subjects = subjects
         self._cache: Dict[str, r.SubjectId] = {}
 

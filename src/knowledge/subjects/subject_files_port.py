@@ -22,12 +22,19 @@ class SubjectMerge(Protocol):
         """`edit` is the file edit that renames `old` to `new`."""
 
 
-class SubjectRepository(Protocol):
+class SubjectDirectory(Protocol):
+    """Resolve or create subjects without requiring hierarchy editing operations."""
+
     def find_by_name(self, name: str) -> Optional[r.SubjectId]: ...
     def find_by_alias(self, alias: str) -> Optional[r.SubjectId]:
         """The canonical subject an alias belongs to."""
     def add(self, name: str, domain: Optional[str] = None) -> r.SubjectId:
         """Insert a subject; `domain` None leaves the column to the schema default."""
+
+
+class SubjectRepository(SubjectDirectory, Protocol):
+    """The subject directory plus hierarchy and source-file operations."""
+
     def ensure(self, name: str, domain: str) -> None:
         """INSERT OR IGNORE: an existing subject keeps the domain it has."""
     def ids_by_name(self) -> Mapping[str, r.SubjectId]: ...

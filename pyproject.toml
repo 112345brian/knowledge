@@ -1510,7 +1510,7 @@ python = "3.11"
 preset = "standard"
 sources = ["src"]
 source_roots = ["src"]
-exclude = ["tests", ".venv", "knowledge_client", "docs", "scripts", "knowledge_mcp", "mcp_server.py"]
+exclude = ["tests", ".venv", "knowledge_client", "docs", "scripts", "integrations", "knowledge_mcp", "mcp_server.py"]
 classify_from = "tach.toml"
 
 rings = ["model", "domain_services", "application", "infrastructure", "composition", "pipeline", "cli", "serving"]

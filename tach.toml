@@ -1163,7 +1163,7 @@ depends_on = []
 [[modules]]
 path = "knowledge.app.cli_main"      # the Typer app; the only module that imports typer besides cli_*
 layer = "cli"
-depends_on = ["knowledge.recall.fact_reads_port", 
+depends_on = ["knowledge.recall.fact_reads_port",
     "knowledge.app.cli_export",        # registration lines (CLI-internal)
     "knowledge.app.cli_snapshot",      # registration lines (CLI-internal)
     "knowledge.app.cli_add_fact",

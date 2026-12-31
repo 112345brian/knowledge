@@ -12,6 +12,7 @@ from typing import Any, Dict, Iterable, Mapping, Optional, Protocol, Sequence
 
 from knowledge.base import build_records as r
 from knowledge.subjects.subject_identity_service import SubjectIdentity
+from knowledge.subjects.subject_files_port import SubjectDirectory
 from knowledge.sources.sources_port import SourceRepository
 from knowledge.base.build_steps_port import UnitOfWork
 from knowledge_client import measurement_rules
@@ -25,13 +26,6 @@ SOURCE_TYPE = "primary"     # and their source_type
 # the nutrient columns of a meal log row, by the name the vault and the table share
 MEAL_LOG_NUTRIENTS = ("calories_kcal", "fat_g", "saturated_fat_g", "carbs_g", "fiber_g", "sugar_g", "protein_g",
                       "sodium_mg", "potassium_mg", "cholesterol_mg", "vitamin_a", "vitamin_c", "calcium", "iron")
-
-
-class SubjectDirectory(Protocol):
-    """The members of `subject_files_port.SubjectRepository` the load calls."""
-    def find_by_name(self, name: str) -> Optional[r.SubjectId]: ...
-    def find_by_alias(self, alias: str) -> Optional[r.SubjectId]: ...
-    def add(self, name: str, domain: Optional[str] = None) -> r.SubjectId: ...
 
 
 class FactLinks(Protocol):
