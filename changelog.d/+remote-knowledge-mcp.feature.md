@@ -1,0 +1,1 @@
+Serve the authoritative knowledge database through Cloudflare Access-managed OAuth and Streamable HTTP. Agents can use shared connection, recall, capture and freshness skills with either the registered MCP server or the mode-aware local command.

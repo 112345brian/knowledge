@@ -1,11 +1,11 @@
 # Design proposal: `knowledge.db` as the source of truth
 
-Status: **going ahead; the switch is not built.** The owner chose the recommended option for all four decisions in
+Status: **implemented.** The owner chose the recommended option for all four decisions in
 "Decisions to settle" ((a) db first with a one-way export, (b) importer + verifier, (c) the revision-log/privacy model
 as proposed, (d) local live db plus snapshots), and on 2026-12-22 chose to go ahead after an outside review. Export,
-import, snapshots, restore, schema migrations and the refresh of imported tables are built; the files are still the
-source of truth. "Gaps to close" below amends the
-increments.
+import, snapshots, restore, schema migrations, refresh and the cutover command are built. For the current deployment
+procedure see [Persistent MCP server](mcp.md#persistent-mcp-server). The following records the original design and
+implementation milestones.
 
 ## Today
 

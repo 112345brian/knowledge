@@ -150,6 +150,8 @@ def test_tools_list_matches_the_catalog_and_every_schema_is_an_object():
     for t in tools:
         assert t["inputSchema"]["type"] == "object" and t["description"]
         assert set(t["inputSchema"].get("required", [])) <= set(t["inputSchema"]["properties"])
+        assert t["annotations"]["readOnlyHint"] == (t["name"] != "add_fact")
+        assert t["annotations"]["openWorldHint"] == (t["name"] == "add_fact")
 
 
 def test_add_fact_schema_does_not_expose_provenance_or_review_fields_the_server_owns():

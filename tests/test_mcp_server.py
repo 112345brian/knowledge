@@ -47,6 +47,34 @@ def test_a_session_over_real_stdio_adds_a_pending_private_committed_fact(tmp_pat
     assert g.status() == "" and g.log()[0] == "add-fact: supplements (medium)"
 
 
+def test_local_one_shot_calls_use_the_same_review_and_mode_rules(tmp_path):
+    g = GitEnv(tmp_path)
+    command = [sys.executable, os.path.join(REPO, "mcp_server.py"), "--call", "add_fact"]
+    refused = subprocess.run(command, input=json.dumps(FACT), capture_output=True, text=True,
+                             env={**g.env, "KNOWLEDGE_MCP_MODE": "off"}, cwd=REPO, timeout=60)
+    assert refused.returncode == 1 and json.loads(refused.stdout)["result"]["isError"] is True
+    assert not os.path.exists(g.facts)
+    accepted = subprocess.run(command, input=json.dumps(FACT), capture_output=True, text=True,
+                              env=g.env, cwd=REPO, timeout=60)
+    assert accepted.returncode == 0 and json.loads(accepted.stdout)["result"]["isError"] is False
+    with open(g.facts, encoding="utf-8") as file:
+        entry, = json.load(file)
+    assert entry["status"] == "pending" and entry["visibility"] == "private"
+    assert entry["captured_via"] == "mcp" and entry["session_id"].startswith("mcp-local-")
+    assert g.status() == ""
+
+
+def test_local_one_shot_refuses_a_cutover_marker_without_its_live_database(tmp_path):
+    g = GitEnv(tmp_path)
+    with open(os.path.join(g.data_dir, "source_of_truth.json"), "w", encoding="utf-8") as file:
+        file.write("{}")
+    r = subprocess.run([sys.executable, os.path.join(REPO, "mcp_server.py"), "--call", "add_fact"],
+                       input=json.dumps(FACT), capture_output=True, text=True, env=g.env, cwd=REPO, timeout=60)
+    assert r.returncode == 1
+    assert "source of truth" in json.loads(r.stdout)["error"]["message"]
+    assert not os.path.exists(g.facts)
+
+
 def test_a_dirty_private_repo_is_refused_through_the_server_and_nothing_is_written(tmp_path):
     g = GitEnv(tmp_path)
     with open(os.path.join(g.data_dir, "other.json"), "w") as f:

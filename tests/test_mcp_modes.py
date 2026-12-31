@@ -47,7 +47,65 @@ def lookup(db, mode):
 def test_normal_mode_search_hides_private_facts_and_subjects(db):
     rows = lookup(db, "normal").search_facts("creatine", limit=10)
     assert [r["id"] for r in rows] == [1] and rows[0]["recheck_by"] == "2031-01-02"
+    assert rows[0]["source_key"] == "k1" and rows[0]["sources"] == []
     assert [s["name"] for s in lookup(db, "normal").list_subjects()] == ["open"]
+
+
+def test_http_transport_authenticates_and_retains_mode_filters(db, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from threading import Thread
+    from types import SimpleNamespace
+    from urllib.error import HTTPError
+    from urllib.request import Request, urlopen
+    import jwt
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from knowledge.app import mcp_server
+    from knowledge.sources.source_page_store import SourcePages
+
+    issuer = "https://test.cloudflareaccess.com"
+    audience = "a" * 64
+    validator = mcp_server.AccessAssertion(issuer, audience)
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    monkeypatch.setattr(validator.keys, "get_signing_key_from_jwt", lambda assertion: SimpleNamespace(key=key.public_key()))
+    claims = {"iss": issuer, "aud": [audience], "sub": "user", "exp": datetime.now(timezone.utc) + timedelta(minutes=5)}
+    token = jwt.encode(claims, key, algorithm="RS256")
+    assert validator.valid(token)
+    assert not validator.valid(jwt.encode({**claims, "aud": ["wrong"]}, key, algorithm="RS256"))
+    assert not validator.valid(jwt.encode({**claims, "iss": "https://other.cloudflareaccess.com"}, key, algorithm="RS256"))
+    assert not validator.valid(jwt.encode({**claims, "exp": datetime.now(timezone.utc) - timedelta(seconds=1)}, key, algorithm="RS256"))
+    assert not validator.valid(jwt.encode(claims, rsa.generate_private_key(public_exponent=65537, key_size=2048), algorithm="RS256"))
+    app = SimpleNamespace(mcp_lookup=lookup(db, "normal"), mcp_capture=Recorder(),
+                          mcp_source_pages=SourcePages(modes.Session(mode="normal")))
+    with mcp_server.http_server(app, validator, port=0) as server:
+        worker = Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        try:
+            url = f"http://127.0.0.1:{server.server_port}/mcp"
+            payload = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {
+                "name": "search_facts", "arguments": {"terms": "creatine"}}}
+            body = json.dumps(payload).encode()
+            headers = {"Content-Type": "application/json"}
+            with pytest.raises(HTTPError) as error:
+                urlopen(Request(url, body, headers), timeout=5)
+            assert error.value.code == 401
+            headers["Authorization"] = f"Bearer {token}"
+            with pytest.raises(HTTPError) as error:
+                urlopen(Request(url, body, headers), timeout=5)
+            assert error.value.code == 401
+            headers["Cf-Access-Jwt-Assertion"] = token
+            with urlopen(Request(url, body, headers), timeout=5) as response:
+                result = json.load(response)["result"]
+                rows = json.loads(result["content"][0]["text"])
+                assert [r["id"] for r in rows] == [1]
+            with pytest.raises(HTTPError) as error:
+                urlopen(Request(url, body, {**headers, "Origin": "https://untrusted.example"}), timeout=5)
+            assert error.value.code == 403
+            notification = json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}).encode()
+            with urlopen(Request(url, notification, headers), timeout=5) as response:
+                assert response.status == 202 and response.read() == b""
+        finally:
+            server.shutdown()
+            worker.join()
 
 
 def test_private_mode_sees_everything(db):

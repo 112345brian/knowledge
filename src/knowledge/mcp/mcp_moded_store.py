@@ -38,14 +38,23 @@ class ModedFactLookup:
 
     def search_facts(self, terms, **filters):
         """Matching facts under the mode: private facts and private subjects never appear in normal mode."""
-        if "status" in filters or self._session.mode is not modes.Mode.private:
-            return self._read(modes_store.search_facts, terms, **filters)
-        # Private mode has no status restriction in `modes_store`; this tool promises active facts (plus pending when
-        # asked), so fetch the best matches, keep those statuses, and cut to the requested limit.
-        limit = filters.pop("limit", 20)
-        kept = ("active", "pending") if filters.get("include_pending") else ("active",)
-        rows = self._read(modes_store.search_facts, terms, limit=modes.MAX_LIMIT, **filters)
-        return [r for r in rows if r["status"] in kept][:limit]
+        def search(session, con):
+            if "status" in filters or session.mode is not modes.Mode.private:
+                rows = modes_store.search_facts(session, con, terms, **filters)
+            else:
+                # Private mode has no status restriction. Filter before applying the requested limit.
+                limit = filters.pop("limit", 20)
+                kept = ("active", "pending") if filters.get("include_pending") else ("active",)
+                matches = modes_store.search_facts(session, con, terms, limit=modes.MAX_LIMIT, **filters)
+                rows = [r for r in matches if r["status"] in kept][:limit]
+            results = []
+            for row in rows:
+                detail = modes_store.get_fact(session, con, row["id"], filters.get("include_pending", False))
+                if detail is not None:
+                    results.append({**row, "source_key": detail["source_key"], "sources": detail["sources"]})
+            return results
+
+        return self._read(search)
 
     def list_subjects(self, include_pending=False):
         """The subjects the mode may see, with their visible-fact counts."""

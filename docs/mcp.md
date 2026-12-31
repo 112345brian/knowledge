@@ -2,6 +2,46 @@
 
 `mcp_server.py` lets Claude research a topic and add what it finds to the knowledge repository.
 
+## Persistent MCP server
+
+Run the service on the computer holding the authoritative database. Keep the writable SQLite database outside any
+file-sync directory. If the installation still builds from files, take a snapshot, confirm the input repository
+contains the latest facts and run `know db switch --dry-run` followed by `know db switch`. Use `know db refresh`
+when derived input data needs to be imported, and `know db snapshot` for backups.
+
+Create a Cloudflare Zero Trust Access application for the HTTPS hostname. Add an Allow policy for the intended
+account identities, enable Managed OAuth and allow localhost and loopback redirects. Obtain the team's HTTPS URL
+and the application's AUD tag from Access application settings. Start the HTTP transport with those values:
+
+```sh
+uv run python mcp_server.py --http --port 8790 --access-issuer https://TEAM.cloudflareaccess.com --access-audience AUD_TAG
+```
+
+It binds only to loopback and serves stateless Streamable HTTP at `http://127.0.0.1:8790/mcp`. Configure a named
+Cloudflare tunnel to publish a dedicated HTTPS hostname forwarding `/mcp` to that origin. Use `mcp_mode = "normal"`
+for shared agents, and keep the local review inbox on loopback. Cloudflare handles client OAuth discovery,
+authentication and token renewal. The origin verifies each signed `Cf-Access-Jwt-Assertion` against the configured
+team keys, issuer, audience and expiry before allowing a tool request.
+
+Run the server using the host's service manager with restart-on-failure and schedule daily verified snapshots.
+On Windows, Task Scheduler can start the server at sign-in with no execution time limit, and a separate daily task
+can run `know db snapshot --dir BACKUP_DIR --keep 30`. Boot-time execution under a service account requires
+appropriate Windows permissions and access to the configured data paths.
+
+On each client computer, register the endpoint, replacing the example hostname, then sign in through Cloudflare:
+
+```sh
+codex mcp add knowledge --url https://knowledge.example.com/mcp --oauth-client-registration dcr
+claude mcp add --scope user --transport http knowledge https://knowledge.example.com/mcp
+claude mcp login knowledge
+```
+
+Every connected agent uses the same database. Search before researching and before recording a new fact. Writes
+appear in the authoritative database immediately, subject to visibility and review status. Never run the build on a
+client to update this database. Install the composable knowledge skills and optionally configure the expected endpoint in `agent.toml` as described in [Skills](skills.md).
+
+## Local stdio transport
+
 Register it as a local stdio server for every folder you work in (use absolute paths for `uv` and for your checkout):
 
 ```bash
@@ -13,11 +53,20 @@ claude mcp add --scope user knowledge -- /path/to/uv run --project /path/to/know
 - `claude mcp get knowledge`, run from another folder, shows whether it connects. Sessions already open see the server after a restart.
 - The server runs the code that is checked out at that path, whatever branch it is on.
 
+For local-only clients without an MCP registration, install the `knowledge-mcp` command (`uv tool install -e .` in the checkout) or run it through `uv run --project /path/to/knowledge`. It accepts exactly one JSON arguments object on stdin and returns the same JSON-RPC result as MCP, including `result.isError`, with exit status 1 for a refused tool call. It loads the user's existing configuration and honors `mcp_mode` and fact review rules.
+
+```sh
+echo '{}' | knowledge-mcp --call list_subjects
+echo '{"terms":"example terms","limit":5}' | knowledge-mcp --call search_facts
+```
+
+Use this path only for the intended local database when there is no registered MCP server, or when the user explicitly requests local access.
+
 ## Tools
 
 | Tool | CLI twin | What it does |
 | --- | --- | --- |
-| `search_facts` | `search` | Full-text search of the built `knowledge.db`; check it before adding. |
+| `search_facts` | `search` | Full-text search with fact keys, source names and locators, trust and freshness; check it before adding. |
 | `list_subjects` | `subjects` | Existing subjects, to file a new fact under one. |
 | `add_fact` | `add-fact` | Record one fact with its source quote, trust level and freshness. |
 
@@ -46,13 +95,13 @@ Set `mcp_mode = "private"` if you want the assistant to see your private facts. 
 - Freshness is required: `recheck_by`, or `no_decay` with a `recheck_rationale`.
 - Arguments the schema does not list are refused, not ignored. A dirty private repo refuses the write; a fact written but not committed comes back as an error naming the file.
 - A fact with the same subject and statement as a recorded one (ignoring case and spacing) is refused, with the recorded fact's key, even when search cannot show that fact because it is pending or private. A reworded claim is not caught.
-- Search reads the last built database. With the background rebuild installed (`know autobuild --install`), a new fact shows up about two minutes after the last change; otherwise after `know build`.
+- Search reads the authoritative database immediately in database mode. In file mode it reads the last build.
 
 ## Layers
 
 | Module | Layer | I/O |
 | --- | --- | --- |
-| `mcp_server` | serving | the only one: reads lines from stdin, writes replies to stdout |
+| `mcp_server` | serving | reads and writes stdio or authenticated HTTP requests |
 | `mcp` | composition | none; binds the use case to the mode-aware adapters below |
 | `mcp_moded_store` | infrastructure | reads the database read-only (`modes_store`) and wraps `add_fact`; refuses everything when the mode is `off` |
 | `source_page_store` | infrastructure | reads the page a fact cites over https |
@@ -61,4 +110,4 @@ Set `mcp_mode = "private"` if you want the assistant to see your private facts. 
 
 `tests/test_mcp_service.py` fails if a core module imports an I/O module or calls `print`/`open`.
 
-The server runs as the user and can read private facts: keep it a stdio child of your own client, never a network service.
+The HTTP transport requires a valid Cloudflare Access JWT for every request, rejects browser origins, and listens exclusively on loopback. Use an HTTPS tunnel for remote connections.

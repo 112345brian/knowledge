@@ -1,27 +1,15 @@
 ---
 name: knowledge-freshness
-description: "Check whether facts in the user's personal knowledge base (the `knowledge` MCP server) are past their recheck date, and offer to re-verify them. Use when the user asks what is stale or due for review, or when a fact you relied on from knowledge-recall is past its recheck_by or about to be. Re-verification is proposed to the user, never silently rewritten."
+description: Check recalled knowledge for due or overdue verification, or respond to a request to review stale facts. Propose re-verification and preserve fact history.
 ---
 
 # Knowledge freshness
 
-Perishable facts carry a `recheck_by` date. Past that date the fact is a lead, not an answer.
+Use `knowledge-recall` in lookup-only mode for the relevant topic, or reuse its existing results and connection. Obtain today's date from the environment; compare dated `recheck_by` values and distinguish overdue, due within two weeks, current, and no-decay. Report statement, subject, trust and date for relevant overdue or soon-due facts. If freshness is absent or a date cannot be resolved, say so.
 
-## Requires
+When the user requests re-verification, consult the original source where possible:
 
-The `knowledge` MCP server, and search results that carry `recheck_by`. If results lack it, say so and stop; do not guess dates.
+- If still true, explain the evidence and proposed date. With authorization on the authoritative host, `know edit <source_key> --recheck-by YYYY-MM-DD --reason "..."` appends a revision. A remote MCP client cannot edit an existing fact, so ask the owner to curate it on the host.
+- If changed, show the old and new claim side by side. Invoke `knowledge-record` only after the user approves the conflicting claim; leave the old revision intact.
 
-## Steps
-
-1. Get today's date from the conversation or system context. Never assume one.
-2. `search_facts` (by subject, or by the topic the user cares about) and compare each fact's `recheck_by` with today. Group the results: overdue, due within about two weeks, fine, and no-decay.
-3. Present overdue and soon-due facts: statement, subject, recheck date, trust.
-4. For the ones the user wants re-checked, research each from the original source where possible (the recorded source quote and locator say where it came from), then:
-   - still true: tell the user, and give them the command that moves the date: `uv run --project <checkout> know edit <id> --recheck-by YYYY-MM-DD --reason "..."` (the checkout is the path `claude mcp get knowledge` shows). Do not record the claim again; `add_fact` refuses a repeat;
-   - changed: show old and new side by side; ask before recording the new claim through `knowledge-record`, since it conflicts with a recorded fact. Do not edit or delete the old one; a person supersedes facts with the CLI (`know`).
-5. If the user wants every stale fact across the whole base, give them the CLI: `uv run --project <checkout> know audit-claims` lists claims whose premises are past `recheck_by`.
-
-## Do not
-
-- Do not treat an overdue fact as false, only as unchecked.
-- Do not re-verify dozens at once; do the ones the user picks.
+MCP search is topic-based with a result limit. For an exhaustive audit, explain that the remote interface has no full freshness listing. On the authoritative host `know audit-claims` checks stale claim premises. Never equate overdue with false or silently re-verify and rewrite many facts.

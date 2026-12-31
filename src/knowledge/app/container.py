@@ -21,6 +21,7 @@ from knowledge.app import db_snapshot
 from knowledge.app import docs
 from knowledge.app import facts_batch
 from knowledge.app import lifecycle
+from knowledge.app import live_storage
 from knowledge.facts import local_datafiles
 from knowledge.build import local_inputs
 from knowledge.app import migrate_memory
@@ -146,6 +147,10 @@ class Container:
     def mcp_session(self):
         """The mode the MCP server runs under (`mcp_mode` in the config file): fixed for the life of the process."""
         return modes.Session(mode=self.locations.mcp_mode)
+
+    def check_local_mcp_storage(self):
+        """Refuse a local fallback if cutover markers expect a different or missing live database."""
+        live_storage.is_live(self.locations)
 
     @cached_property
     def mcp_lookup(self):

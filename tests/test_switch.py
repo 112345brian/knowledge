@@ -6,6 +6,7 @@ import os
 import sqlite3
 import subprocess
 import sys
+from contextlib import closing
 
 import pytest
 
@@ -114,7 +115,7 @@ def test_the_switch_installs_the_live_tables_marks_the_database_and_keeps_both_c
 
 
 def test_the_switch_builds_afresh_and_never_reuses_the_old_database(built):
-    with sqlite3.connect(built.db) as con:
+    with closing(sqlite3.connect(built.db)) as con, con:
         con.execute("UPDATE facts SET statement = 'edited in the old database'")
     built.ok("db", "switch")
     assert built.rows("SELECT COUNT(*) FROM facts WHERE statement = 'edited in the old database'") == [(0,)]
@@ -236,7 +237,7 @@ def test_a_switch_that_died_around_publishing_is_loud_or_live_and_a_rerun_finish
         json.dump({"pending": True, "data_commit": "abc"}, f)
     git(switched.data, "commit", "-qam", "drop the marker")
     if not published:
-        with sqlite3.connect(switched.db) as con:
+        with closing(sqlite3.connect(switched.db)) as con, con:
             con.execute("PRAGMA application_id = 0")
         r = switched.cli("retract", "p-1", "--reason", "r")
         assert r.returncode == 1 and "db switch" in r.stderr, r.stderr

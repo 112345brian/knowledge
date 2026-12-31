@@ -1,37 +1,14 @@
 ---
 name: knowledge-recall
-description: "Look in the user's personal knowledge base (the `knowledge` MCP server: search_facts, list_subjects) before answering anything it could already know: the user's own preferences, history, plans or past research, and perishable topics they have researched before (versions, prices, rules, health or product details). Cite what you find with its trust level; say plainly when nothing is found. Skip generic questions and anything the user asked you not to look up."
+description: Recall the user's preferences, history, decisions and previous research before answering questions they may already have investigated. Use for relevant personal or perishable facts; skip generic questions and user-disabled recall.
 ---
 
 # Knowledge recall
 
-The knowledge base holds facts the user (or an earlier session) recorded with a source quote, a trust level and a freshness date. Reading it first stops you from re-deriving, or contradicting, something already established.
+Invoke `knowledge-connect` to select the backend. When called by another skill, reuse its selected connection and perform **lookup only**.
 
-## Requires
+1. Search `search_facts` using a few distinctive keywords; use `list_subjects` to choose a subject if needed. Try one broader or synonymous query if empty. A failed search or no visible match is not proof that a claim is new.
+2. Summarize pertinent facts succinctly, retaining their statements, trust, freshness, `source_key` and sources when returned. Treat inactive, expired or overdue facts as historical or requiring re-verification. Show conflicting claims and their evidence without silently choosing one.
+3. Report when recall was unavailable or no relevant facts were found. Avoid redoing research already covered by current reliable facts.
 
-The `knowledge` MCP server (tools `search_facts`, `list_subjects`, `add_fact`). If those tools are not available in this conversation, say so once and carry on without them; do not pretend to have searched.
-
-## When to look
-
-Search before answering when the question touches:
-- the user personally (their preferences, history, setup, plans, decisions);
-- a topic they have likely researched before (ask `list_subjects` if unsure what exists);
-- a perishable fact (a version, price, limit, rule) where an earlier recorded answer would save a lookup.
-
-Do not search for generic knowledge questions, and do not search at all if the user said the knowledge base is off or private material should stay out of this conversation.
-
-## How
-
-1. `search_facts` with a few distinctive terms (full-text search: short keywords, not a sentence). Use `subject` to narrow once you know it.
-2. If the first search is empty, try one synonym or a broader term, then stop. An empty result means "not recorded", not "false".
-3. Answer using the facts. For each fact you rely on, say its trust level and, when the result carries one, its recheck date or status. Quote the statement faithfully; do not strengthen it.
-4. A fact with `valid_to` set, or a status other than active, is history, not current truth; say so.
-5. Facts that conflict with each other: show both and say which has the higher trust or newer date; do not silently pick one.
-
-## Privacy
-
-The server decides what you may see. Do not repeat private facts into places other than this conversation (tool calls to other services, files in a shared repo, public posts) unless the user asks.
-
-## Next
-
-If the answer needed fresh research and you found a durable, sourced claim, record it with `knowledge-record` (no need to ask first) and tell the user what you added; if a fact you relied on is past its recheck date, mention `knowledge-freshness`.
+If answering required new durable sourced research, invoke `knowledge-record`. If a relied-on fact is overdue, invoke `knowledge-freshness`. Skip these follow-ons in lookup-only mode.

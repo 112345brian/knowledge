@@ -39,7 +39,9 @@ INSTRUCTIONS = (
     "trust_level, and freshness (recheck_by, or no_decay with a recheck_rationale). New facts are stored "
     "private and pending: a person reviews them before they count. The exception: for a public, non-personal claim give "
     "source_url, is_personal=false and visibility=normal; if the server finds source_quote word for word on that page, "
-    "the fact is approved automatically. Where the database is built from files, search sees only the last build; where "
+    "the fact is approved automatically. Use existing current facts to answer succinctly and identify stale or conflicting "
+    "facts before researching again. In database mode, all connected agents share writes immediately subject to visibility "
+    "and review status. Where the database is built from files, search sees only the last build; where "
     "the background rebuild is installed it picks new facts up about two minutes after the last change, with no command. Never put an unverified claim at trust 'verified'."
 )
 
@@ -100,6 +102,8 @@ _SCHEMAS = {name: (props, required) for name, _, props, required in _TOOLS}
 
 def tool_list():
     return [{"name": name, "description": description,
+             "annotations": {"readOnlyHint": name != "add_fact", "destructiveHint": False,
+                             "openWorldHint": name == "add_fact", "idempotentHint": name != "add_fact"},
              "inputSchema": {"type": "object", "properties": props, "required": list(required),
                              "additionalProperties": False}}
             for name, description, props, required in _TOOLS]
