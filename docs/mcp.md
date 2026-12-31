@@ -36,6 +36,11 @@ claude mcp add --scope user --transport http knowledge https://knowledge.example
 claude mcp login knowledge
 ```
 
+For claude.ai and the Claude mobile apps, first add `https://claude.ai/api/mcp/auth_callback` to the Access
+application's Managed OAuth **Allowed redirect URIs**; allowing localhost and loopback does not cover it. Then, on
+claude.ai, add a custom connector with the same `/mcp` URL and sign in through Cloudflare. The connector is then
+available in the mobile apps too, while the computer running the server is on.
+
 Every connected agent uses the same database. Search before researching and before recording a new fact. Writes
 appear in the authoritative database immediately, subject to visibility and review status. Never run the build on a
 client to update this database. Install the composable knowledge skills and optionally configure the expected endpoint in `agent.toml` as described in [Skills](skills.md).
