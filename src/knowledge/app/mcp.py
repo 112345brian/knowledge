@@ -9,6 +9,7 @@ __arbor__ = {"ring": "composition"}
 from dataclasses import dataclass
 
 from knowledge.mcp import mcp_service
+from knowledge.mcp.access_assertion import AccessAssertion
 from knowledge.app.wiring import bind_all
 
 
@@ -23,3 +24,8 @@ def compose(add_fact_api, queries_api, session_id, source_pages):
     deps = mcp_service.McpDeps(capture=add_fact_api, lookup=queries_api, session=RunSession(session_id),
                               source_pages=source_pages)
     return bind_all(mcp_service, deps, ("handle_line",))
+
+
+def access_assertion(issuer, audience, key_client):
+    """The check the HTTP transport runs on every request (`access_assertion.AccessAssertion`)."""
+    return AccessAssertion(issuer, audience, key_client)

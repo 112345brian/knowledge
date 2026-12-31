@@ -38,6 +38,8 @@ def connection(locations):
 
 FACT_FIELDS = """f.source_key, f.id, sub.name AS subject, f.statement, f.trust_level,
     f.kind, f.freshness, f.recheck_by, f.valid_from, f.valid_to, f.applies_to"""
+# Never looser than normal mode (tests/test_learnharness_visibility.py). Private subjects and their children are
+# not in the normal database at all; pending and retired facts are, so the status test is needed here.
 VISIBLE = "f.visibility = 'normal' AND f.status = 'active'"
 
 

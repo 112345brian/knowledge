@@ -196,6 +196,7 @@ after it keeps the new `knowledge.db` and removes the old `knowledge-normal.db`.
 | `scripts` | composition | composition root | Composition root for the script-backed commands: binds `scripts_service` to `script_runner`. |
 | `subjects` | composition | composition root | Composition root for subject command use cases. |
 | `wiring` | composition | composition helper | Composition helper: verify a service's dependencies, then publish its functions with them bound. |
+| `access_assertion` | infrastructure | infrastructure | Validate the application-specific assertion issued by Cloudflare Access, for the MCP server's HTTP transport. |
 | `acquisition_store` | infrastructure | infrastructure | Custodial history for sources and vault files (#46): when and how a file came into the collection. |
 | `add_fact_store` | infrastructure | infrastructure | Adapter for adding facts: the locked, atomically written JSON array file, plus the two db lookups (a source citekey, the subject tree). |
 | `autobuild_store` | infrastructure | infrastructure | Adapter for the background rebuild (tach layer `infrastructure`): the watched data folder's change times, the wall clock, sleeping, the… |

@@ -19,7 +19,7 @@ from knowledge.base import validtime
 from knowledge.privacy.modes import InvalidQuery
 from knowledge.base.timestamps import parse_as_of
 
-__all__ = ["search_facts", "get_fact", "list_facts", "list_subjects", "get_history", "get_fact_as_of"]
+__all__ = ["search_facts", "search_hits", "get_fact", "list_facts", "list_subjects", "get_history", "get_fact_as_of"]
 
 
 def _gate(mode, include_pending, alias="f", sub="sub"):
@@ -66,10 +66,11 @@ def _filters(sql, params, subject, trust, status, personal, kind=None, valid_at=
 
 
 def search_facts(session, con, terms, subject=None, trust=None, personal=None, limit=20,
-                 include_pending=False, kind=None, valid_at=None, entity=None, identifier=None):
+                 include_pending=False, kind=None, valid_at=None, entity=None, identifier=None, current_only=False):
     """Full-text search, best match first, visible facts only. Same row shape as
     knowledge.search_facts. An empty/blank query or invalid FTS syntax (unbalanced quote, ...)
-    raises InvalidQuery with a generic message; the sqlite error text is not passed on."""
+    raises InvalidQuery with a generic message; the sqlite error text is not passed on.
+    `current_only` keeps only `modes.search_statuses`, in SQL, so the limit counts only rows that are returned."""
     mode = modes.readable(session, "searching")
     modes.check_search_terms(terms)
     limit = modes.check_limit(limit)
@@ -81,6 +82,10 @@ def search_facts(session, con, terms, subject=None, trust=None, personal=None, l
         JOIN subjects sub ON sub.id = f.subject_id
         WHERE facts_fts MATCH ?""" + gate
     params = [terms] + gparams
+    if current_only:
+        statuses = modes.search_statuses(include_pending)
+        sql += f" AND f.status IN ({','.join('?' for _ in statuses)})"
+        params.extend(statuses)
     sql, params = _filters(sql, params, subject, trust, None, personal, kind, valid_at, entity, identifier)
     sql += " ORDER BY rank LIMIT ?"
     params.append(limit)
@@ -91,6 +96,15 @@ def search_facts(session, con, terms, subject=None, trust=None, personal=None, l
             raise InvalidQuery("The search text is not valid search syntax (check quotes and "
                                "operators), or has no searchable words.") from None
         raise
+
+
+def search_hits(session, con, terms, **filters):
+    """`search_facts` over current facts only, each row complete with its `source_key` and `sources`."""
+    rows = search_facts(session, con, terms, current_only=True, **filters)
+    for row in rows:   # the ids came through the gate above
+        row["source_key"] = con.execute("SELECT source_key FROM facts WHERE id = ?", (row["id"],)).fetchone()[0]
+        row["sources"] = _sources(con, row["id"])
+    return rows
 
 
 def list_facts(session, con, subject=None, trust=None, status=None, personal=None, limit=50,
@@ -129,11 +143,16 @@ def get_fact(session, con, ref, include_pending=False):
     if not f:
         return None
     out = modes.hide_fields(dict(f), mode)
-    out["sources"] = [dict(s) for s in con.execute(
+    out["sources"] = _sources(con, f["id"])
+    return out
+
+
+def _sources(con, fact_id):
+    """The sources of a fact the caller has already found visible."""
+    return [dict(s) for s in con.execute(
         """SELECT s.name, fs.locator
            FROM fact_sources fs JOIN sources s ON s.id = fs.source_id
-           WHERE fs.fact_id = ?""", (f["id"],)).fetchall()]
-    return out
+           WHERE fs.fact_id = ?""", (fact_id,)).fetchall()]
 
 
 def list_subjects(session, con):

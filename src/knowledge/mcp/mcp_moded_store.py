@@ -20,14 +20,19 @@ from knowledge.recall.fact_reads_port import FactQueryError
 
 
 class ModedFactLookup:
-    """`mcp_port.FactLookup` over `modes_store`: each call opens a read-only connection and closes it."""
+    """`mcp_port.FactLookup` over `modes_store`: each call opens a read-only connection and closes it.
 
-    def __init__(self, db_path, session):
+    `check_storage()` is asked before every read and raises when the database at `db_path` is not the one to read
+    (a marked install whose live database is missing or stale); its error reaches the caller as it is."""
+
+    def __init__(self, db_path, session, check_storage):
         self._db_path = db_path
         self._session = session
+        self._check_storage = check_storage
 
     def _read(self, fn, *args, **kwargs):
         modes.readable(self._session, "reading the knowledge base")   # off: refuse before the file is even opened
+        self._check_storage()
         con = fact_queries.connect(self._db_path)
         try:
             return fn(self._session, con, *args, **kwargs)
@@ -38,23 +43,7 @@ class ModedFactLookup:
 
     def search_facts(self, terms, **filters):
         """Matching facts under the mode: private facts and private subjects never appear in normal mode."""
-        def search(session, con):
-            if "status" in filters or session.mode is not modes.Mode.private:
-                rows = modes_store.search_facts(session, con, terms, **filters)
-            else:
-                # Private mode has no status restriction. Filter before applying the requested limit.
-                limit = filters.pop("limit", 20)
-                kept = ("active", "pending") if filters.get("include_pending") else ("active",)
-                matches = modes_store.search_facts(session, con, terms, limit=modes.MAX_LIMIT, **filters)
-                rows = [r for r in matches if r["status"] in kept][:limit]
-            results = []
-            for row in rows:
-                detail = modes_store.get_fact(session, con, row["id"], filters.get("include_pending", False))
-                if detail is not None:
-                    results.append({**row, "source_key": detail["source_key"], "sources": detail["sources"]})
-            return results
-
-        return self._read(search)
+        return self._read(modes_store.search_hits, terms, **filters)
 
     def list_subjects(self, include_pending=False):
         """The subjects the mode may see, with their visible-fact counts."""

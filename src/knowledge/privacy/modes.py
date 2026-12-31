@@ -40,7 +40,7 @@ from knowledge.base.timestamps import parse_as_of, parse_timestamp
 __all__ = [
     "Mode", "Session", "ModeError", "ModeOff", "InvalidMode", "WriteRefused", "InvalidQuery",
     "get_mode", "set_mode", "with_mode", "check_write", "prepare_write",
-    "readable", "visible_statuses", "check_limit", "check_search_terms", "hide_fields",
+    "readable", "visible_statuses", "search_statuses", "check_limit", "check_search_terms", "hide_fields",
     "visible_revisions", "revision_in_force", "visible_subjects", "NORMAL_HIDDEN_FIELDS",
 ]
 
@@ -193,6 +193,12 @@ def visible_statuses(mode, include_pending):
     """The fact statuses `mode` may see, or None for no restriction (private mode)."""
     if mode is Mode.private:
         return None
+    return search_statuses(include_pending)
+
+
+def search_statuses(include_pending):
+    """The statuses a search for current facts returns, in every mode: superseded and retracted facts are history,
+    and pending ones are included only when asked for. Visibility is `visible_statuses`' matter, not this one's."""
     return ["active", "pending"] if include_pending else ["active"]
 
 

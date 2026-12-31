@@ -1293,6 +1293,11 @@ layer = "infrastructure"
 depends_on = ["knowledge.recall.fact_queries", "knowledge.recall.fact_reads_port", "knowledge.privacy.modes", "knowledge.recall.modes_store"]
 
 [[modules]]
+path = "knowledge.mcp.access_assertion"   # INFRASTRUCTURE: checks the Cloudflare Access assertion (fetches the team's signing keys)
+layer = "infrastructure"
+depends_on = []
+
+[[modules]]
 path = "knowledge.app.mcp_server"         # #2 SERVING: the only code of the MCP feature that reads or writes (stdio); the use case is pure text in, text out
 layer = "serving"
 depends_on = ["knowledge.app.container", "knowledge.app.mcp", "knowledge.mcp.mcp_rules"]
@@ -1300,7 +1305,7 @@ depends_on = ["knowledge.app.container", "knowledge.app.mcp", "knowledge.mcp.mcp
 [[modules]]
 path = "knowledge.app.mcp"                # COMPOSITION ROOT: binds mcp_service to the add_fact and queries use cases
 layer = "composition"
-depends_on = ["knowledge.mcp.mcp_service", "knowledge.app.wiring"]
+depends_on = ["knowledge.mcp.mcp_service", "knowledge.mcp.access_assertion", "knowledge.app.wiring"]
 
 [[modules]]
 path = "knowledge.mcp.mcp_service"        # USE CASE: one JSON-RPC message in, one reply out, through ports only

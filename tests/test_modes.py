@@ -627,10 +627,43 @@ FACT_READERS_ALLOWED = {
     # moves merged subjects' facts and applies the floor; serves nothing
     "curation_store.py",
 }
+# Code under integrations/ that may read fact tables, by repo-relative path, each with the reason.
+INTEGRATION_FACT_READERS_ALLOWED = {
+    # Ships as a plugin asset and keeps its own visibility rule: it opens only knowledge-normal.db (the physically
+    # filtered build), never the full database. tests/test_learnharness_visibility.py holds it to normal mode.
+    "integrations/learnharness/plugin/assets/knowledge_bridge.py",
+}
 FACT_TABLE_RE = re.compile(
     r"\b(?:FROM|JOIN|INTO|UPDATE)\s+(?:facts|fact_revisions|claim_facts)\b"
     r"|\bfacts_fts\b|\bfact_revisions\b|\bv_facts\b|\bv_fact_tags\b|\bv_claims_with_stale_premises\b",
     re.IGNORECASE)
+
+
+def _integration_files():
+    """Source files under integrations/, as repo-relative paths with forward slashes."""
+    found = []
+    for base, dirs, files in os.walk(os.path.join(REPO, "integrations")):
+        dirs[:] = [d for d in dirs if d not in ("node_modules", "__pycache__")]
+        found += [os.path.relpath(os.path.join(base, f), REPO).replace(os.sep, "/")
+                  for f in files if f.endswith((".py", ".js", ".cjs", ".mjs", ".ts"))]
+    return found
+
+
+def _reads_fact_tables(path):
+    with open(path, encoding="utf-8", errors="replace") as handle:
+        return bool(FACT_TABLE_RE.search(handle.read()))
+
+
+def test_no_integration_outside_the_allowlist_reads_fact_tables():
+    files = _integration_files()
+    # A walk that finds nothing passes, and so would an allowlist entry that no longer names a reader.
+    stale = [rel for rel in INTEGRATION_FACT_READERS_ALLOWED
+             if rel not in files or not _reads_fact_tables(os.path.join(REPO, rel))]
+    assert not stale, f"allowlisted integration readers that the scan does not find: {stale}"
+    offenders = [rel for rel in files if rel not in INTEGRATION_FACT_READERS_ALLOWED
+                 and _reads_fact_tables(os.path.join(REPO, rel))]
+    assert not offenders, ("these integrations read fact tables directly and would bypass the mode filter: "
+                           f"{offenders}")
 
 
 def test_no_module_outside_the_allowlist_reads_fact_tables():

@@ -130,6 +130,7 @@ files = [
     "src/knowledge/review/lifecycle_service.py",
     "src/knowledge/database/live_schema_store.py",
     "src/knowledge/app/mcp.py",
+    "src/knowledge/mcp/access_assertion.py",
     "src/knowledge/mcp/mcp_moded_store.py",
     "src/knowledge/mcp/mcp_port.py",
     "src/knowledge/mcp/mcp_rules.py",
@@ -292,6 +293,7 @@ source_modules = [
     "kn.music_service",
     "kn.fact_reads_port",
     "kn.fact_reads_store",
+    "kn.access_assertion",
     "kn.mcp_moded_store",
     "kn.source_page_store",
     "kn.queries",
@@ -560,6 +562,7 @@ source_modules = [
     "kn.music_service",
     "kn.fact_reads_port",
     "kn.fact_reads_store",
+    "kn.access_assertion",
     "kn.mcp_moded_store",
     "kn.source_page_store",
     "kn.queries",
@@ -914,6 +917,7 @@ forbidden_modules = [
     "kn.music_service",
     "kn.fact_reads_port",
     "kn.fact_reads_store",
+    "kn.access_assertion",
     "kn.mcp_moded_store",
     "kn.source_page_store",
     "kn.queries",
@@ -1461,6 +1465,7 @@ forbidden_modules = [
     "kn.entity_queries_store",
     "kn.fact_queries",
     "kn.fact_reads_store",
+    "kn.access_assertion",
     "kn.mcp_moded_store",
     "kn.source_page_store",
     "kn.leak_scan_store",
@@ -1532,7 +1537,7 @@ may_import = ["model", "domain_services"]
 
 [tool.arborescent.ring.infrastructure]
 may_import = ["model", "domain_services", "application"]
-external = ["ctypes", "os", "pathlib", "platform", "pydantic", "pydantic_settings", "shutil", "socket", "sqlite3", "subprocess", "tempfile", "tomllib", "urllib"]
+external = ["ctypes", "jwt", "os", "pathlib", "platform", "pydantic", "pydantic_settings", "shutil", "socket", "sqlite3", "subprocess", "tempfile", "tomllib", "urllib"]
 os_branching = true
 forbid = []        # adapters: environment, processes, sleeping and dynamic loading are their job
 

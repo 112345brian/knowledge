@@ -88,25 +88,30 @@ _SEARCH_PROPS = {
 }
 _SUBJECTS_PROPS = {"include_pending": _prop("boolean", "Count facts awaiting review too.")}
 
+# Each entry: (name, description, input properties, required arguments, MCP annotations). The annotations are declared
+# per tool, never derived from the name, so a new write tool cannot be advertised as read-only by accident.
+# tests/test_mcp_annotations.py pins every entry.
 _TOOLS = (
     ("search_facts", "Search the built knowledge database. Use it before add_fact to avoid duplicates.",
-     _SEARCH_PROPS, ("terms",)),
-    ("list_subjects", "List the subjects that exist, to file a new fact under an existing one.", _SUBJECTS_PROPS, ()),
+     _SEARCH_PROPS, ("terms",),
+     {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False, "idempotentHint": True}),
+    ("list_subjects", "List the subjects that exist, to file a new fact under an existing one.", _SUBJECTS_PROPS, (),
+     {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False, "idempotentHint": True}),
     ("add_fact", "Record one researched fact. It waits for a person to approve it, unless it is normal, not personal and its "
      "quote is found word for word at source_url.",
-     _ADD_FACT_PROPS, _ADD_FACT_REQUIRED),
+     _ADD_FACT_PROPS, _ADD_FACT_REQUIRED,
+     {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": True, "idempotentHint": False}),
 )
 TOOL_NAMES = tuple(t[0] for t in _TOOLS)
-_SCHEMAS = {name: (props, required) for name, _, props, required in _TOOLS}
+_SCHEMAS = {name: (props, required) for name, _, props, required, _ in _TOOLS}
 
 
 def tool_list():
     return [{"name": name, "description": description,
-             "annotations": {"readOnlyHint": name != "add_fact", "destructiveHint": False,
-                             "openWorldHint": name == "add_fact", "idempotentHint": name != "add_fact"},
+             "annotations": dict(annotations),
              "inputSchema": {"type": "object", "properties": props, "required": list(required),
                              "additionalProperties": False}}
-            for name, description, props, required in _TOOLS]
+            for name, description, props, required, annotations in _TOOLS]
 
 
 # ------------------------------------------------------------------ envelopes

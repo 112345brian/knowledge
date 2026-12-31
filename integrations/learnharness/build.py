@@ -136,7 +136,7 @@ def install(data: Path, config: dict[str, str]) -> None:
                 previous_dist.replace(dist)
             raise
     print(f"Installed {target}")
-    print("Open LearnHarness Settings → Community plugins, refresh the list, and enable Knowledge Database. Restart when upgrading an already loaded plugin.")
+    print("Open LearnHarness Settings > Community plugins, refresh the list, and enable Knowledge Database. Restart when upgrading an already loaded plugin.")
 
 
 def _configuration_options(parser: argparse.ArgumentParser) -> None:

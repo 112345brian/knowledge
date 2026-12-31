@@ -110,6 +110,7 @@ Set `mcp_mode = "private"` if you want the assistant to see your private facts. 
 | `mcp` | composition | none; binds the use case to the mode-aware adapters below |
 | `mcp_moded_store` | infrastructure | reads the database read-only (`modes_store`) and wraps `add_fact`; refuses everything when the mode is `off` |
 | `source_page_store` | infrastructure | reads the page a fact cites over https |
+| `access_assertion` | infrastructure | fetches the team's signing keys and checks each HTTP request's assertion |
 | `mcp_service` | application | none; one JSON-RPC line in, one reply out, through ports |
 | `mcp_rules`, `quote_check_rules`, `mcp_port` | domain services | none; tool catalog, argument checks, reply wording, the quote match, ports |
 

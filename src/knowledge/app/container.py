@@ -148,13 +148,10 @@ class Container:
         """The mode the MCP server runs under (`mcp_mode` in the config file): fixed for the life of the process."""
         return modes.Session(mode=self.locations.mcp_mode)
 
-    def check_local_mcp_storage(self):
-        """Refuse a local fallback if cutover markers expect a different or missing live database."""
-        live_storage.is_live(self.locations)
-
     @cached_property
     def mcp_lookup(self):
-        return mcp_moded_store.ModedFactLookup(self.locations.db_path, self.mcp_session)
+        return mcp_moded_store.ModedFactLookup(self.locations.db_path, self.mcp_session,
+                                               lambda: live_storage.is_live(self.locations))
 
     @cached_property
     def mcp_capture(self):

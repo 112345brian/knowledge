@@ -16,7 +16,6 @@ __arbor__ = {"ring": "serving"}
 import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
-import re
 import sys
 import uuid
 
@@ -24,6 +23,7 @@ import jwt
 
 from knowledge.app import container
 from knowledge.app import mcp
+from knowledge.mcp import mcp_rules
 from knowledge.mcp.mcp_rules import PARITY_ACTIONS, TOOL_NAMES  # noqa: F401  (the actions this layer exposes; tests/test_cli_parity.py)
 
 
@@ -44,30 +44,6 @@ def serve(app, reader, writer, session_id, errors):
 
 
 MAX_REQUEST_BYTES = 256 * 1024
-
-
-class AccessAssertion:
-    """Validate the application-specific assertion issued by Cloudflare Access."""
-
-    def __init__(self, issuer, audience):
-        if not re.fullmatch(r"https://[a-z0-9-]+\.cloudflareaccess\.com", issuer):
-            raise ValueError("Access issuer must be an HTTPS Cloudflare Access team URL")
-        if not re.fullmatch(r"[a-f0-9]{64}", audience):
-            raise ValueError("Access audience must be the application's AUD tag")
-        self.issuer = issuer
-        self.audience = audience
-        self.keys = jwt.PyJWKClient(f"{issuer}/cdn-cgi/access/certs", timeout=5)
-
-    def valid(self, assertion):
-        if not assertion or len(assertion) > 16384:
-            return False
-        try:
-            key = self.keys.get_signing_key_from_jwt(assertion)
-            jwt.decode(assertion, key.key, algorithms=["RS256"], audience=self.audience,
-                       issuer=self.issuer, options={"require": ["exp", "iss", "aud", "sub"]})
-        except (jwt.PyJWTError, OSError, ValueError):
-            return False
-        return True
 
 
 def http_server(app, assertion_validator, port=8790):
@@ -123,9 +99,7 @@ def http_server(app, assertion_validator, port=8790):
             except (UnicodeError, OSError):
                 self.reply(400)
                 return
-            handler = mcp.compose(app.mcp_capture, app.mcp_lookup, f"mcp-http-{uuid.uuid4().hex[:12]}",
-                                  app.mcp_source_pages).handle_line
-            reply = handler(line)
+            reply = handle_line(line)
             if reply is None:
                 self.reply(202)
             else:
@@ -137,8 +111,9 @@ def http_server(app, assertion_validator, port=8790):
 
         do_DELETE = do_GET
 
-    # Initialize the adapters before accepting concurrent requests.
-    app.mcp_capture, app.mcp_lookup, app.mcp_source_pages
+    # One session id per server run. Composing here also initializes the adapters before concurrent requests.
+    handle_line = mcp.compose(app.mcp_capture, app.mcp_lookup, f"mcp-http-{uuid.uuid4().hex[:12]}",
+                              app.mcp_source_pages).handle_line
     return ThreadingHTTPServer(("127.0.0.1", port), Handler)
 
 
@@ -162,12 +137,11 @@ def main():
         request = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
                    "params": {"name": args.call, "arguments": arguments}}
         try:
-            app.check_local_mcp_storage()
             handler = mcp.compose(app.mcp_capture, app.mcp_lookup, f"mcp-local-{uuid.uuid4().hex[:12]}",
                                   app.mcp_source_pages).handle_line
             response = json.loads(handler(json.dumps(request)))
         except Exception as e:
-            response = {"jsonrpc": "2.0", "id": 1, "error": {"code": -32603, "message": str(e)}}
+            response = mcp_rules.error_message(1, mcp_rules.INTERNAL_ERROR, str(e))
         print(json.dumps(response, ensure_ascii=True))
         return 1 if response.get("error") or response.get("result", {}).get("isError") else 0
     if not args.http:
@@ -175,7 +149,7 @@ def main():
         return
     if not args.access_issuer or not args.access_audience:
         parser.error("--http requires --access-issuer and --access-audience")
-    with http_server(app, AccessAssertion(args.access_issuer, args.access_audience), args.port) as server:
+    with http_server(app, mcp.access_assertion(args.access_issuer, args.access_audience, jwt.PyJWKClient), args.port) as server:
         server.serve_forever()
 
 

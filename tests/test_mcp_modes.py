@@ -41,7 +41,7 @@ def db(tmp_path):
 
 
 def lookup(db, mode):
-    return mcp_moded_store.ModedFactLookup(db, modes.Session(mode=mode))
+    return mcp_moded_store.ModedFactLookup(db, modes.Session(mode=mode), lambda: None)
 
 
 def test_normal_mode_search_hides_private_facts_and_subjects(db):
@@ -51,7 +51,7 @@ def test_normal_mode_search_hides_private_facts_and_subjects(db):
     assert [s["name"] for s in lookup(db, "normal").list_subjects()] == ["open"]
 
 
-def test_http_transport_authenticates_and_retains_mode_filters(db, monkeypatch):
+def test_http_transport_authenticates_and_retains_mode_filters(db):
     from datetime import datetime, timedelta, timezone
     from threading import Thread
     from types import SimpleNamespace
@@ -59,14 +59,14 @@ def test_http_transport_authenticates_and_retains_mode_filters(db, monkeypatch):
     from urllib.request import Request, urlopen
     import jwt
     from cryptography.hazmat.primitives.asymmetric import rsa
-    from knowledge.app import mcp_server
+    from knowledge.app import mcp, mcp_server
     from knowledge.sources.source_page_store import SourcePages
 
     issuer = "https://test.cloudflareaccess.com"
     audience = "a" * 64
-    validator = mcp_server.AccessAssertion(issuer, audience)
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    monkeypatch.setattr(validator.keys, "get_signing_key_from_jwt", lambda assertion: SimpleNamespace(key=key.public_key()))
+    keys = SimpleNamespace(get_signing_key_from_jwt=lambda assertion: SimpleNamespace(key=key.public_key()))
+    validator = mcp.access_assertion(issuer, audience, lambda url, timeout: keys)
     claims = {"iss": issuer, "aud": [audience], "sub": "user", "exp": datetime.now(timezone.utc) + timedelta(minutes=5)}
     token = jwt.encode(claims, key, algorithm="RS256")
     assert validator.valid(token)
